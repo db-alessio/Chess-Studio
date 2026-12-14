@@ -7,6 +7,12 @@ export type PromotionPiece = Extract<
   "q" | "r" | "b" | "n"
 >;
 
+export type ChessMoveRecord = {
+  from: Square;
+  to: Square;
+  promotion?: PromotionPiece;
+};
+
 export type DrawReason =
   | "stalemate"
   | "threefold-repetition"
@@ -18,6 +24,18 @@ export type GameOutcome =
   | { type: "active"; turn: Color; inCheck: boolean }
   | { type: "checkmate"; winner: Color; loser: Color }
   | { type: "draw"; reason: DrawReason };
+
+export function isChessSquare(value: string): value is Square {
+  return /^[a-h][1-8]$/.test(value);
+}
+
+export function createGameFromMoves(moves: readonly ChessMoveRecord[]): Chess {
+  const game = new Chess();
+  for (const move of moves) {
+    game.move(move);
+  }
+  return game;
+}
 
 export function getLegalMoves(game: Chess, square: Square): Move[] {
   return game.moves({ square, verbose: true });

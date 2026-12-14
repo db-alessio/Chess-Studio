@@ -1,6 +1,11 @@
 import { Chess } from "chess.js";
 import { describe, expect, it } from "vitest";
-import { getGameOutcome, getLegalMoves } from "./index";
+import {
+  createGameFromMoves,
+  getGameOutcome,
+  getLegalMoves,
+  type ChessMoveRecord,
+} from "./index";
 
 describe("legal chess moves", () => {
   it("starts with the standard twenty legal moves", () => {
@@ -59,19 +64,17 @@ describe("game outcomes", () => {
   });
 
   it("recognizes threefold repetition", () => {
-    const game = new Chess();
-    for (const [from, to] of [
-      ["g1", "f3"],
-      ["g8", "f6"],
-      ["f3", "g1"],
-      ["f6", "g8"],
-      ["g1", "f3"],
-      ["g8", "f6"],
-      ["f3", "g1"],
-      ["f6", "g8"],
-    ] as const) {
-      game.move({ from, to });
-    }
+    const moves: ChessMoveRecord[] = [
+      { from: "g1", to: "f3" },
+      { from: "g8", to: "f6" },
+      { from: "f3", to: "g1" },
+      { from: "f6", to: "g8" },
+      { from: "g1", to: "f3" },
+      { from: "g8", to: "f6" },
+      { from: "f3", to: "g1" },
+      { from: "f6", to: "g8" },
+    ];
+    const game = createGameFromMoves(moves);
 
     expect(getGameOutcome(game)).toEqual({ type: "draw", reason: "threefold-repetition" });
   });

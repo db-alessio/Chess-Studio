@@ -247,19 +247,14 @@
   border: 1px solid oklch(0.37 0.015 153);
   border-radius: 12px;
   background: oklch(0.22 0.016 153);
-  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
-  font-size: 25px;
-  line-height: 1;
 }
 
 .player-avatar--white {
   color: #fbf8ed;
-  text-shadow: 0 1px 2px #202820;
 }
 
 .player-avatar--black {
   color: #5c7160;
-  text-shadow: 0 1px 0 #111;
 }
 
 .player-details {
@@ -322,127 +317,13 @@
     0 2px 0 oklch(1 0 0 / 3%) inset;
 }
 
-.chessboard {
-  display: grid;
-  width: 100%;
-  aspect-ratio: 1;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  overflow: hidden;
-  border: 1px solid oklch(0.18 0.015 153);
-  border-radius: 8px;
-  background: #d7d2c2;
-  touch-action: manipulation;
-}
-
-.chess-square {
-  position: relative;
-  display: grid;
-  min-width: 0;
-  aspect-ratio: 1;
-  place-items: center;
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  cursor: pointer;
-  outline: none;
-  transition: filter 100ms ease;
-}
-
-.chess-square:focus-visible {
-  z-index: 3;
-  box-shadow: inset 0 0 0 3px #f4d36a;
-}
-
-.chess-square:hover {
-  filter: brightness(1.08);
-}
-
-.chess-square--light {
-  background: #e5dfce;
-  color: #718c75;
-}
-
-.chess-square--dark {
-  background: #72917a;
-  color: #e4dec9;
-}
-
-.chess-square--last-move.chess-square--light {
-  background: #e8d993;
-}
-
-.chess-square--last-move.chess-square--dark {
-  background: #a4aa68;
-}
-
-.chess-square--selected {
-  background: #c5b85f !important;
-}
-
-.chess-square--check {
-  background: #b94f4c !important;
-}
-
-.chess-piece,
-.promotion-glyph {
+.empty-board-mark {
   position: relative;
   z-index: 1;
   display: block;
-  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", "DejaVu Sans", sans-serif;
-  font-size: clamp(27px, 6.2vw, 66px);
-  line-height: 1;
-  user-select: none;
-}
-
-.piece-white {
-  color: #fffdf5;
-  filter: drop-shadow(0 2px 1px rgb(22 28 22 / 65%));
-  -webkit-text-stroke: 0.3px #202820;
-}
-
-.piece-black {
-  color: #27382b;
-  filter: drop-shadow(0 1px 0 rgb(255 255 255 / 28%));
-  -webkit-text-stroke: 0.3px #17231a;
-}
-
-.move-indicator {
-  position: absolute;
-  z-index: 2;
-  width: 24%;
-  height: 24%;
-  border-radius: 50%;
-  background: oklch(0.26 0.025 153 / 42%);
-  pointer-events: none;
-}
-
-.move-indicator--capture {
-  width: 88%;
-  height: 88%;
-  border: clamp(3px, 0.55vw, 6px) solid oklch(0.25 0.025 153 / 40%);
-  background: transparent;
-}
-
-.rank-label,
-.file-label {
-  position: absolute;
-  z-index: 3;
-  color: currentColor;
-  font-size: clamp(7px, 1.1vw, 11px);
-  font-weight: 750;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.rank-label {
-  top: 4px;
-  left: 4px;
-}
-
-.file-label {
-  right: 4px;
-  bottom: 4px;
+  width: 32px;
+  height: 32px;
+  color: oklch(0.42 0.035 145);
 }
 
 .board-hint {
@@ -572,12 +453,6 @@
   gap: 8px;
   color: oklch(0.57 0.015 145);
   font-size: 11px;
-}
-
-.empty-board-mark {
-  color: oklch(0.42 0.035 145);
-  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
-  font-size: 32px;
 }
 
 .move-list-empty p {
@@ -733,7 +608,15 @@
 }
 
 .promotion-glyph {
-  font-size: 35px;
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+}
+
+.promotion-glyph svg {
+  width: 100%;
+  height: 100%;
 }
 
 @media (min-width: 1500px) {
@@ -820,7 +703,6 @@
   .player-avatar {
     width: 33px;
     height: 33px;
-    font-size: 22px;
   }
 
   .board-frame {
@@ -861,9 +743,6 @@
     padding: 6px;
   }
 
-  .chess-piece {
-    font-size: clamp(24px, 7.3vw, 30px);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
