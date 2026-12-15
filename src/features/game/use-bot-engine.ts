@@ -1,0 +1,193 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Chess, type Move } from "chess.js";
+import { UciEngine, type EngineSearchLimits } from "@/lib/engine";
+import type { ChessMoveRecord, Color } from "@/lib/chess";
+
+export type BotLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+export type BotLevelConfig = {
+  label: string;
+  description: string;
+  skill: number;
+  depth: number;
+  movetime: number;
+  randomChance: number;
+};
+
+export const BOT_LEVELS: Record<BotLevel, BotLevelConfig> = {
+  1: { label: "Principiante", description: "Mosse molto semplici", skill: 0, depth: 3, movetime: 240, randomChance: 0.32 },
+  2: { label: "Base", description: "Qualche idea tattica", skill: 3, depth: 4, movetime: 320, randomChance: 0.16 },
+  3: { label: "Intermedio", description: "Gioco equilibrato", skill: 7, depth: 6, movetime: 460, randomChance: 0.06 },
+  4: { label: "Esperto", description: "Calcolo più preciso", skill: 11, depth: 8, movetime: 620, randomChance: 0 },
+  5: { label: "Avanzato", description: "Partite impegnative", skill: 15, depth: 10, movetime: 820, randomChance: 0 },
+  6: { label: "Forte", description: "Massima forza", skill: 20, depth: 12, movetime: 1050, randomChance: 0 },
+};
+
+type UseBotEngineOptions = {
+  enabled: boolean;
+  botColor: Color;
+  level: BotLevel;
+  moves: readonly ChessMoveRecord[];
+  turn: Color;
+  isGameOver: boolean;
+  onMove: (move: ChessMoveRecord) => void;
+};
+
+export type BotEngineStatus = "idle" | "loading" | "ready" | "error";
+
+function parseBestMove(move: string): ChessMoveRecord {
+  const match = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(move);
+  if (!match) {
+    throw new Error(`Mossa del bot non valida: ${move}`);
+  }
+  return {
+    from: match[1] as ChessMoveRecord["from"],
+    to: match[2] as ChessMoveRecord["to"],
+    ...(match[3] ? { promotion: match[3] as NonNullable<ChessMoveRecord["promotion"]> } : {}),
+  };
+}
+
+function toChessMoveRecord(move: Move): ChessMoveRecord {
+  if (move.promotion && !["q", "r", "b", "n"].includes(move.promotion)) {
+    throw new Error(`Promozione del bot non valida: ${move.promotion}`);
+  }
+  return {
+    from: move.from,
+    to: move.to,
+    ...(move.promotion
+      ? { promotion: move.promotion as NonNullable<ChessMoveRecord["promotion"]> }
+      : {}),
+  };
+}
+
+function randomMove(moves: readonly ChessMoveRecord[]): ChessMoveRecord {
+  const move = moves[Math.floor(Math.random() * moves.length)];
+  if (!move) {
+    throw new Error("Nessuna mossa disponibile per il bot");
+  }
+  return move;
+}
+
+export function useBotEngine({
+  enabled,
+  botColor,
+  level,
+  moves,
+  turn,
+  isGameOver,
+  onMove,
+}: UseBotEngineOptions) {
+  const engineRef = useRef<UciEngine | null>(null);
+  const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
+  const [isThinking, setIsThinking] = useState(false);
+
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+
+    let active = true;
+    const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
+    const engine = new UciEngine(worker, { timeoutMs: 20_000 });
+    engineRef.current = engine;
+
+    void (async () => {
+      try {
+        if (active) {
+          setEngineStatus("loading");
+        }
+        await engine.initialize();
+        await engine.setOptions({
+          "UCI_LimitStrength": false,
+          "Skill Level": BOT_LEVELS[level].skill,
+        });
+        if (active) {
+          setEngineStatus("ready");
+        }
+      } catch (error) {
+        if (active) {
+          console.error("Impossibile inizializzare Stockfish", error);
+          setEngineStatus("error");
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+      engineRef.current = null;
+      engine.close();
+    };
+  }, [enabled, level]);
+
+  useEffect(() => {
+    const engine = engineRef.current;
+    if (
+      !enabled
+      || engineStatus !== "ready"
+      || isGameOver
+      || turn !== botColor
+      || !engine
+    ) {
+      return;
+    }
+
+    let active = true;
+    const config = BOT_LEVELS[level];
+    const naturalDelay = 650 + (level - 1) * 90 + Math.floor(Math.random() * 300);
+    queueMicrotask(() => {
+      if (active) {
+        setIsThinking(true);
+      }
+    });
+
+    const timer = setTimeout(() => {
+      void (async () => {
+        try {
+          const game = new Chess();
+          for (const move of moves) {
+            game.move(move);
+          }
+
+          let move: ChessMoveRecord;
+          if (Math.random() < config.randomChance) {
+            move = randomMove(game.moves({ verbose: true }).map(toChessMoveRecord));
+          } else {
+            const limits: EngineSearchLimits = {
+              depth: config.depth,
+              movetime: config.movetime,
+            };
+            engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
+            move = parseBestMove(await engine.go(limits));
+          }
+
+          if (active) {
+            onMove(move);
+          }
+        } catch (error) {
+          if (active) {
+            console.error("Stockfish non è riuscito a calcolare una mossa", error);
+            setEngineStatus("error");
+          }
+        } finally {
+          if (active) {
+            setIsThinking(false);
+          }
+        }
+      })();
+    }, naturalDelay);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      queueMicrotask(() => setIsThinking(false));
+      void engine.stop();
+    };
+  }, [botColor, engineStatus, enabled, isGameOver, level, moves, onMove, turn]);
+
+  return {
+    engineStatus,
+    isThinking,
+  };
+}

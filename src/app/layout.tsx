@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Chess Studio — Partita locale",
-  description: "Una partita di scacchi in locale, sullo stesso dispositivo.",
+  title: "Chess Studio — Gioca a scacchi",
+  description: "Una partita locale a scacchi, contro un altro giocatore o Stockfish.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

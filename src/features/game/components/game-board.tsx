@@ -14,6 +14,7 @@ type GameBoardProps = {
   flipped: boolean;
   fen: string;
   isGameOver: boolean;
+  interactionLocked: boolean;
   legalMoves: Move[];
   lastMove?: Move;
   onDropPiece: (from: string, to: string) => boolean;
@@ -29,6 +30,7 @@ export function GameBoard({
   flipped,
   fen,
   isGameOver,
+  interactionLocked,
   legalMoves,
   lastMove,
   onDropPiece,
@@ -88,8 +90,9 @@ export function GameBoard({
       pieces: defaultPieces,
       showNotation: true,
       showAnimations: true,
-      allowDragging: !isGameOver,
-      canDragPiece: ({ piece }) => !isGameOver && piece.pieceType.startsWith(turn),
+      allowDragging: !isGameOver && !interactionLocked,
+      canDragPiece: ({ piece }) =>
+        !isGameOver && !interactionLocked && piece.pieceType.startsWith(turn),
       boardStyle: {
         width: "100%",
         height: "100%",
@@ -108,7 +111,7 @@ export function GameBoard({
       lightSquareNotationStyle: { color: "#72917a", fontWeight: 700 },
       dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(245, 220, 126, 0.8)" },
       onSquareClick: ({ square }) => {
-        if (isChessSquare(square)) {
+        if (!interactionLocked && isChessSquare(square)) {
           onSquareClick(square);
         }
       },
@@ -119,12 +122,15 @@ export function GameBoard({
       },
       onPieceDragCancel: onDragCancel,
       onPieceDrop: ({ sourceSquare, targetSquare }) =>
-        targetSquare !== null && onDropPiece(sourceSquare, targetSquare),
+        !interactionLocked
+        && targetSquare !== null
+        && onDropPiece(sourceSquare, targetSquare),
     }),
     [
       fen,
       flipped,
       isGameOver,
+      interactionLocked,
       onDragCancel,
       onDragPiece,
       onDropPiece,

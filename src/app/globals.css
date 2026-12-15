@@ -220,6 +220,101 @@
   height: 6px;
 }
 
+.game-config {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: -5px 0 24px;
+  border: 1px solid oklch(0.31 0.016 153);
+  border-radius: 14px;
+  background: oklch(0.185 0.014 153 / 85%);
+  padding: 11px;
+}
+
+.mode-picker,
+.compact-picker {
+  display: flex;
+  gap: 6px;
+}
+
+.mode-option,
+.compact-option {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: oklch(0.66 0.016 145);
+  cursor: pointer;
+  font: inherit;
+  transition: 150ms ease;
+}
+
+.mode-option {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.mode-option:hover,
+.compact-option:hover {
+  color: oklch(0.91 0.01 100);
+}
+
+.mode-option--active,
+.compact-option--active {
+  border-color: oklch(0.44 0.07 145 / 45%);
+  background: oklch(0.69 0.1 145 / 11%);
+  color: oklch(0.83 0.13 145);
+}
+
+.bot-options {
+  display: flex;
+  align-items: end;
+  gap: 18px;
+}
+
+.bot-option-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  color: oklch(0.61 0.015 145);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.bot-option-group legend {
+  margin-bottom: 6px;
+}
+
+.compact-option {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 9px;
+}
+
+.bot-level-field select {
+  min-width: 220px;
+  height: 30px;
+  border: 1px solid oklch(0.34 0.016 153);
+  border-radius: 8px;
+  background: oklch(0.22 0.014 153);
+  color: oklch(0.82 0.01 100);
+  padding: 0 8px;
+  font-size: 10px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
 .game-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.28fr) minmax(320px, 0.72fr);
@@ -527,6 +622,10 @@
   gap: 9px;
 }
 
+.resign-button {
+  color: oklch(0.72 0.12 25);
+}
+
 .action-button {
   height: 37px;
   flex: 1;
@@ -585,6 +684,15 @@
 .promotion-dialog [data-slot="dialog-title"] {
   color: oklch(0.95 0.01 100);
   font-size: 17px;
+}
+
+.resign-dialog {
+  border-color: oklch(0.38 0.035 25);
+  background: oklch(0.2 0.015 153);
+}
+
+.resign-dialog [data-slot="dialog-title"] {
+  color: oklch(0.95 0.01 100);
 }
 
 .promotion-choices {
@@ -685,6 +793,36 @@
 
   .game-mode-badge {
     display: none;
+  }
+
+  .game-config {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .mode-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mode-option {
+    justify-content: center;
+  }
+
+  .bot-options {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .compact-picker {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .bot-level-field select {
+    width: 100%;
   }
 
   .game-layout {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { Move } from "chess.js";
 import {
   createGameFromMoves,
@@ -22,7 +22,7 @@ export type PromotionRequest = {
   color: Color;
 };
 
-export function useLocalGame() {
+export function useLocalGame({ interactionLocked = false }: { interactionLocked?: boolean } = {}) {
   const [moveSequence, setMoveSequence] = useState<ChessMoveRecord[]>([]);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
   const [promotionRequest, setPromotionRequest] = useState<PromotionRequest | null>(null);
@@ -35,7 +35,7 @@ export function useLocalGame() {
     : undefined;
 
   function attemptMove(from: Square, to: Square, promotion?: PromotionPiece): MoveAttempt {
-    if (outcome.type !== "active") {
+    if (interactionLocked || outcome.type !== "active") {
       return "illegal";
     }
 
@@ -73,7 +73,12 @@ export function useLocalGame() {
   }
 
   function selectSquare(square: string) {
-    if (!isChessSquare(square) || outcome.type !== "active" || promotionRequest) {
+    if (
+      interactionLocked
+      || !isChessSquare(square)
+      || outcome.type !== "active"
+      || promotionRequest
+    ) {
       return;
     }
 
@@ -89,7 +94,12 @@ export function useLocalGame() {
   }
 
   function dragPiece(square: string) {
-    if (isChessSquare(square) && outcome.type === "active" && game.get(square)?.color === game.turn()) {
+    if (
+      !interactionLocked
+      && isChessSquare(square)
+      && outcome.type === "active"
+      && game.get(square)?.color === game.turn()
+    ) {
       setSelectedSquare(square);
     }
   }
@@ -101,7 +111,7 @@ export function useLocalGame() {
   }
 
   function dropPiece(from: string, to: string): boolean {
-    if (!isChessSquare(from) || !isChessSquare(to)) {
+    if (interactionLocked || !isChessSquare(from) || !isChessSquare(to)) {
       return false;
     }
     return attemptMove(from, to) === "moved";
@@ -124,11 +134,31 @@ export function useLocalGame() {
     setPromotionRequest(null);
   }
 
+  function undoBotMove(playerColor: Color) {
+    setMoveSequence((current) => {
+      const next = [...current];
+      const lastMove = createGameFromMoves(next).history({ verbose: true }).at(-1);
+      if (lastMove && lastMove.color !== playerColor) {
+        next.pop();
+      }
+      while (next.length > 0 && createGameFromMoves(next).turn() !== playerColor) {
+        next.pop();
+      }
+      return next;
+    });
+    setSelectedSquare(null);
+    setPromotionRequest(null);
+  }
+
   function resetGame() {
     setMoveSequence([]);
     setSelectedSquare(null);
     setPromotionRequest(null);
   }
+
+  const appendMove = useCallback((move: ChessMoveRecord) => {
+    setMoveSequence((current) => [...current, move]);
+  }, []);
 
   return {
     checkedKing,
@@ -147,5 +177,7 @@ export function useLocalGame() {
     cancelPromotion,
     resetGame,
     undoMove,
+    undoBotMove,
+    appendMove,
   };
 }

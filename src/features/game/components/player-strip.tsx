@@ -8,11 +8,15 @@ export function PlayerStrip({
   isActive,
   isWinner,
   isGameOver,
+  name,
+  isThinking = false,
 }: {
   color: Color;
   isActive: boolean;
   isWinner: boolean;
   isGameOver: boolean;
+  name: string;
+  isThinking?: boolean;
 }) {
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
@@ -20,14 +24,14 @@ export function PlayerStrip({
         <Crown size={21} strokeWidth={1.7} aria-hidden="true" />
       </div>
       <div className="player-details">
-        <span className="player-name">Giocatore {color === "w" ? "1" : "2"}</span>
+        <span className="player-name">{name}</span>
         <span className="player-color">{color === "w" ? "BIANCO" : "NERO"}</span>
       </div>
       <div className="player-turn">
         {isWinner ? (
           <Badge className="winner-badge">Vincitore</Badge>
         ) : isActive ? (
-          <span className="active-turn"><span /> Tocca a lui</span>
+          <span className="active-turn"><span /> {isThinking ? "Sta pensando…" : "Tocca a lui"}</span>
         ) : isGameOver ? (
           <span className="finished-label">Partita terminata</span>
         ) : null}

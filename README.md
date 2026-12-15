@@ -1,13 +1,14 @@
 # Chess Studio
 
-Chess Studio is a local, two-player chess game for one device. It uses `chess.js`
-for legal move generation and game rules. No account, server, engine, or clock is
+Chess Studio is a local chess app. It supports two players on one device or a
+game against Stockfish in the browser. It uses `chess.js` for legal move
+generation and game rules. No account, database, online service, or clock is
 required.
 
 ## Requirements
 
 - Node.js 20.9 or newer
-- npm
+- npm 11 or newer
 
 ## Start the app
 
@@ -16,9 +17,14 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Players take turns on the
-same board using click/tap or drag and drop. The game supports legal-move
-highlights, promotion, move history, undo, board rotation, and game outcomes.
+Open [http://localhost:3000](http://localhost:3000). Choose two players or play
+against the bot, select your color and one of six levels, then use click/tap or
+drag and drop. The game supports legal-move highlights, promotion, move history,
+undo, board rotation, resignation, and game outcomes.
+
+The `postinstall` and `predev` scripts copy the lite single-threaded Stockfish
+worker from the npm package into `public/stockfish/`. Generated binaries are not
+versioned.
 
 ## Checks
 
