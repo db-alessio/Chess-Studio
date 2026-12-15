@@ -2,12 +2,13 @@
 
 import { useMemo, type CSSProperties } from "react";
 import type { Move } from "chess.js";
-import { Chessboard, defaultPieces, type ChessboardOptions } from "react-chessboard";
+import { Chessboard, type ChessboardOptions } from "react-chessboard";
 import {
   isChessSquare,
   type Color,
   type Square,
 } from "@/lib/chess";
+import { cburnettPieces } from "./cburnett-pieces";
 
 type GameBoardProps = {
   checkedKing?: Square;
@@ -44,8 +45,8 @@ export function GameBoard({
     const styles: Record<string, CSSProperties> = {};
 
     if (lastMove) {
-      styles[lastMove.from] = { backgroundColor: "rgba(232, 217, 147, 0.62)" };
-      styles[lastMove.to] = { backgroundColor: "rgba(232, 217, 147, 0.62)" };
+      styles[lastMove.from] = { backgroundColor: "var(--board-last-move)" };
+      styles[lastMove.to] = { backgroundColor: "var(--board-last-move)" };
     }
 
     for (const move of legalMoves) {
@@ -57,8 +58,8 @@ export function GameBoard({
             ? `linear-gradient(${previousBackground}, ${previousBackground})`
             : "",
           move.isCapture()
-            ? "radial-gradient(circle, transparent 62%, rgba(32, 44, 34, 0.5) 64%)"
-            : "radial-gradient(circle, rgba(32, 44, 34, 0.42) 18%, transparent 20%)",
+            ? "radial-gradient(circle, transparent 62%, var(--board-legal-capture) 64%)"
+            : "radial-gradient(circle, var(--board-legal-dot) 18%, transparent 20%)",
         ].filter(Boolean).join(", "),
       };
     }
@@ -66,7 +67,7 @@ export function GameBoard({
     if (selectedSquare) {
       styles[selectedSquare] = {
         ...styles[selectedSquare],
-        backgroundColor: "rgba(197, 184, 95, 0.9)",
+        backgroundColor: "var(--board-selected)",
         backgroundImage: "none",
       };
     }
@@ -74,7 +75,7 @@ export function GameBoard({
     if (checkedKing) {
       styles[checkedKing] = {
         ...styles[checkedKing],
-        backgroundColor: "rgba(185, 79, 76, 0.84)",
+        backgroundColor: "var(--board-check)",
         backgroundImage: "none",
       };
     }
@@ -87,7 +88,7 @@ export function GameBoard({
       id: "local-chessboard",
       position: fen,
       boardOrientation: flipped ? "black" : "white",
-      pieces: defaultPieces,
+      pieces: cburnettPieces,
       showNotation: true,
       showAnimations: true,
       allowDragging: !isGameOver && !interactionLocked,
@@ -97,7 +98,7 @@ export function GameBoard({
         width: "100%",
         height: "100%",
         aspectRatio: "1 / 1",
-        borderRadius: "8px",
+        borderRadius: "var(--radius-board)",
       },
       squareStyle: {
         aspectRatio: "1 / 1",
@@ -105,11 +106,11 @@ export function GameBoard({
         cursor: isGameOver ? "default" : "pointer",
       },
       squareStyles,
-      darkSquareStyle: { backgroundColor: "#72917a" },
-      lightSquareStyle: { backgroundColor: "#e5dfce" },
-      darkSquareNotationStyle: { color: "#e5dfce", fontWeight: 700 },
-      lightSquareNotationStyle: { color: "#72917a", fontWeight: 700 },
-      dropSquareStyle: { boxShadow: "inset 0 0 0 3px rgba(245, 220, 126, 0.8)" },
+      darkSquareStyle: { backgroundColor: "var(--board-dark)" },
+      lightSquareStyle: { backgroundColor: "var(--board-light)" },
+      darkSquareNotationStyle: { color: "var(--board-light)", fontWeight: 700 },
+      lightSquareNotationStyle: { color: "var(--board-dark)", fontWeight: 700 },
+      dropSquareStyle: { boxShadow: "inset 0 0 0 3px var(--accent)" },
       onSquareClick: ({ square }) => {
         if (!interactionLocked && isChessSquare(square)) {
           onSquareClick(square);

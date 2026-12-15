@@ -1,6 +1,5 @@
 "use client";
 
-import { defaultPieces } from "react-chessboard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import type { PromotionPiece } from "@/lib/chess";
 import type { PromotionRequest } from "../use-local-game";
+import { cburnettPieces } from "./cburnett-pieces";
 
 const PROMOTION_PIECES: PromotionPiece[] = ["q", "r", "b", "n"];
 const PROMOTION_LABELS: Record<PromotionPiece, string> = {
@@ -48,7 +48,7 @@ export function PromotionDialog({
         <div className="promotion-choices">
           {request &&
             PROMOTION_PIECES.map((piece) => {
-              const PieceSvg = defaultPieces[`${request.color}${piece.toUpperCase()}`];
+              const PieceSvg = cburnettPieces[`${request.color}${piece.toUpperCase()}`];
               return (
                 <Button
                   key={piece}

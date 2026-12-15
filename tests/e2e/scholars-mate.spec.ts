@@ -12,7 +12,7 @@ test("plays Scholar's Mate to checkmate", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "Mobile Chrome";
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: "La scacchiera è vostra." })).toBeVisible();
+  await expect(page.getByText("Chess Studio", { exact: true }).first()).toBeVisible();
 
   for (const [from, to] of [
     ["e2", "e4"],

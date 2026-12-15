@@ -2,32 +2,21 @@
 
 import {
   ArrowLeftRight,
+  BarChart3,
+  Bot,
+  BookOpen,
   Check,
   Crown,
   Flag,
+  History,
+  Play,
   Plus,
   RotateCcw,
   Undo2,
-  Bot,
   Users,
 } from "lucide-react";
 import { useCallback, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { getGameOutcome } from "@/lib/chess";
-import type { ChessMoveRecord, Color } from "@/lib/chess";
-import { GameBoard } from "./components/game-board";
-import { MoveList } from "./components/move-list";
-import { PlayerStrip } from "./components/player-strip";
-import { PromotionDialog } from "./components/promotion-dialog";
-import { useLocalGame } from "./use-local-game";
-import { BOT_LEVELS, useBotEngine, type BotLevel } from "./use-bot-engine";
 import {
   Dialog,
   DialogContent,
@@ -36,9 +25,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { getGameOutcome } from "@/lib/chess";
+import type { ChessMoveRecord, Color } from "@/lib/chess";
+import { GameBoard } from "./components/game-board";
+import { MoveList } from "./components/move-list";
+import { PlayerStrip } from "./components/player-strip";
+import { PromotionDialog } from "./components/promotion-dialog";
+import { useLocalGame } from "./use-local-game";
+import { BOT_LEVELS, useBotEngine, type BotLevel } from "./use-bot-engine";
 
 type GameMode = "local" | "bot";
 type BotColorChoice = "w" | "b" | "random";
+type SidePanel = "new" | "game";
 
 function colorName(color: "w" | "b"): string {
   return color === "w" ? "Bianco" : "Nero";
@@ -79,6 +77,10 @@ export function GameScreen() {
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
   const [botLevel, setBotLevel] = useState<BotLevel>(3);
+  const [draftMode, setDraftMode] = useState<GameMode>("local");
+  const [draftBotColorChoice, setDraftBotColorChoice] = useState<BotColorChoice>("w");
+  const [draftBotLevel, setDraftBotLevel] = useState<BotLevel>(3);
+  const [activePanel, setActivePanel] = useState<SidePanel>("new");
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
   const {
@@ -105,6 +107,7 @@ export function GameScreen() {
   const botColor = mode === "bot" ? oppositeColor(playerColor) : undefined;
   const isGameOver = outcome.type !== "active" || hasResigned;
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
+    setActivePanel("game");
     appendMove(move);
   }, [appendMove]);
   const { engineStatus, isThinking } = useBotEngine({
@@ -118,14 +121,21 @@ export function GameScreen() {
   });
   const interactionLocked = mode === "bot" && (isThinking || game.turn() === botColor);
   const playerName = (color: Color) =>
-    color === playerColor && mode === "bot" ? "Tu" : mode === "bot" ? "Stockfish" : `Giocatore ${color === "w" ? "1" : "2"}`;
+    color === playerColor && mode === "bot"
+      ? "Tu"
+      : mode === "bot"
+        ? "Stockfish"
+        : `Giocatore ${color === "w" ? "1" : "2"}`;
 
-  function startBotGame(choice = botColorChoice) {
+  function startBotGame(choice = botColorChoice, level = botLevel) {
     const nextPlayerColor = choice === "random" ? randomColor() : choice;
     setMode("bot");
+    setBotColorChoice(choice);
+    setBotLevel(level);
     setPlayerColor(nextPlayerColor);
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
+    setActivePanel("game");
     resetGame();
   }
 
@@ -134,16 +144,22 @@ export function GameScreen() {
     setPlayerColor("w");
     setIsFlipped(false);
     setHasResigned(false);
+    setActivePanel("game");
     resetGame();
   }
 
-  function startNewGame() {
-    if (mode === "bot") {
-      startBotGame();
+  function startFromSetup() {
+    if (draftMode === "bot") {
+      startBotGame(draftBotColorChoice, draftBotLevel);
       return;
     }
+    startLocalGame();
+  }
+
+  function startNewGame() {
     resetGame();
     setHasResigned(false);
+    setActivePanel("new");
   }
 
   function undoCurrentMove() {
@@ -156,7 +172,23 @@ export function GameScreen() {
 
   function resign() {
     setHasResigned(true);
+    setActivePanel("game");
     setIsResignDialogOpen(false);
+  }
+
+  function handleSquareClick(square: string) {
+    setActivePanel("game");
+    selectSquare(square);
+  }
+
+  function handleDropPiece(from: string, to: string): boolean {
+    setActivePanel("game");
+    return dropPiece(from, to);
+  }
+
+  function handleDragPiece(square: string) {
+    setActivePanel("game");
+    dragPiece(square);
   }
 
   const statusLabel = hasResigned
@@ -171,224 +203,268 @@ export function GameScreen() {
 
   return (
     <main className="app-shell">
-      <header className="app-header">
-        <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">
-            <Crown size={19} strokeWidth={1.7} />
-          </div>
-          <div>
+      <aside className="side-nav" aria-label="Navigazione principale">
+        <div className="nav-brand" aria-label="Chess Studio">
+          <Crown aria-hidden="true" />
+        </div>
+        <nav className="nav-list">
+          <button className="nav-item nav-item--active" type="button" aria-current="page">
+            <Play aria-hidden="true" />
+            <span>Gioca</span>
+          </button>
+          <button className="nav-item" type="button" disabled title="In arrivo">
+            <BarChart3 aria-hidden="true" />
+            <span>Analisi</span>
+          </button>
+          <button className="nav-item" type="button" disabled title="In arrivo">
+            <BookOpen aria-hidden="true" />
+            <span>Teoria</span>
+          </button>
+          <button className="nav-item" type="button" disabled title="In arrivo">
+            <History aria-hidden="true" />
+            <span>Storico</span>
+          </button>
+        </nav>
+      </aside>
+
+      <div className="game-workspace">
+        <header className="app-header">
+          <div className="brand-lockup">
             <p className="brand-name">Chess Studio</p>
-            <p className="brand-caption">Il piacere di una partita, senza distrazioni</p>
+            <span className="brand-mode">
+              {mode === "bot" ? "Contro Stockfish" : "Partita locale"}
+            </span>
           </div>
-        </div>
-        <div className="local-badge">
-          <span className="local-indicator" />
-          <span>{mode === "bot" ? "CONTRO STOCKFISH" : "PARTITA LOCALE"}</span>
-          <span className="local-divider" />
-          {mode === "bot" ? <Bot size={14} aria-hidden="true" /> : <Users size={14} aria-hidden="true" />}
-          <span>{mode === "bot" ? "1 giocatore" : "2 giocatori"}</span>
-        </div>
-      </header>
-
-      <div className="game-heading">
-        <div>
-          <p className="eyebrow">{mode === "bot" ? "SFIDA IL MOTORE" : "ALLO STESSO DISPOSITIVO"}</p>
-          <h1>{mode === "bot" ? "La partita è tua." : "La scacchiera è vostra."}</h1>
-          <p className="heading-subtitle">
-            {mode === "bot"
-              ? "Gioca contro Stockfish, senza account né orologio."
-              : "Fate una mossa a turno e passate il dispositivo."}
-          </p>
-        </div>
-        <Badge variant="outline" className="game-mode-badge">
-          <span className="badge-dot" />
-          Nessun orologio
-        </Badge>
-      </div>
-
-      <section className="game-config" aria-label="Configurazione partita">
-        <div className="mode-picker" role="group" aria-label="Modalità">
-          <button
-            type="button"
-            className={mode === "local" ? "mode-option mode-option--active" : "mode-option"}
-            aria-pressed={mode === "local"}
-            onClick={startLocalGame}
-          >
-            <Users size={15} aria-hidden="true" />
-            2 giocatori
-          </button>
-          <button
-            type="button"
-            className={mode === "bot" ? "mode-option mode-option--active" : "mode-option"}
-            aria-pressed={mode === "bot"}
-            onClick={() => startBotGame()}
-          >
-            <Bot size={15} aria-hidden="true" />
-            Contro il bot
-          </button>
-        </div>
-
-        {mode === "bot" && (
-          <div className="bot-options">
-            <fieldset className="bot-option-group">
-              <legend>Il tuo colore</legend>
-              <div className="compact-picker">
-                {([
-                  ["w", "Bianco"],
-                  ["b", "Nero"],
-                  ["random", "Casuale"],
-                ] as const).map(([value, label]) => (
-                  <button
-                    type="button"
-                    key={value}
-                    className={botColorChoice === value ? "compact-option compact-option--active" : "compact-option"}
-                    aria-pressed={botColorChoice === value}
-                    onClick={() => {
-                      setBotColorChoice(value);
-                      startBotGame(value);
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-
-            <label className="bot-option-group bot-level-field">
-              <span>Livello</span>
-              <select
-                value={botLevel}
-                onChange={(event) => setBotLevel(Number(event.target.value) as BotLevel)}
-              >
-                {Object.entries(BOT_LEVELS).map(([value, config]) => (
-                  <option key={value} value={value}>
-                    {value}. {config.label} — {config.description}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <div className="header-status" aria-live="polite">
+            <span />
+            {isThinking ? "Il bot sta pensando" : statusLabel}
           </div>
-        )}
-      </section>
+        </header>
 
-      <div className="game-layout">
-        <section className="board-column" aria-label="Partita">
-          <PlayerStrip
-            color="b"
-            isActive={outcome.type === "active" && outcome.turn === "b"}
-            isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
-            isGameOver={isGameOver}
-            name={playerName("b")}
-            isThinking={isThinking && botColor === "b"}
-          />
-
-          <div className="board-frame" role="group" aria-label="Scacchiera">
-            <GameBoard
-              checkedKing={checkedKing}
-              flipped={isFlipped}
-              fen={game.fen()}
+        <div className="game-layout">
+          <section className="board-column" aria-label="Partita">
+            <PlayerStrip
+              color="b"
+              isActive={outcome.type === "active" && outcome.turn === "b"}
+              isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
               isGameOver={isGameOver}
-              interactionLocked={interactionLocked}
-              legalMoves={legalMoves}
-              lastMove={lastMove}
-              onDropPiece={dropPiece}
-              onDragPiece={dragPiece}
-              onDragCancel={clearSelection}
-              onSquareClick={selectSquare}
-              selectedSquare={selectedSquare}
-              turn={game.turn()}
+              name={playerName("b")}
+              isThinking={isThinking && botColor === "b"}
             />
-          </div>
 
-          <PlayerStrip
-            color="w"
-            isActive={outcome.type === "active" && outcome.turn === "w"}
-            isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
-            isGameOver={isGameOver}
-            name={playerName("w")}
-            isThinking={isThinking && botColor === "w"}
-          />
-          <p className="board-hint">
-            <span className="hint-dot" />
-            {mode === "bot" && isThinking
-              ? "Il bot sta valutando la posizione"
-              : "Seleziona un pezzo, poi una casa evidenziata"}
-          </p>
-        </section>
+            <div className="board-frame" role="group" aria-label="Scacchiera">
+              <GameBoard
+                checkedKing={checkedKing}
+                flipped={isFlipped}
+                fen={game.fen()}
+                isGameOver={isGameOver}
+                interactionLocked={interactionLocked}
+                legalMoves={legalMoves}
+                lastMove={lastMove}
+                onDropPiece={handleDropPiece}
+                onDragPiece={handleDragPiece}
+                onDragCancel={clearSelection}
+                onSquareClick={handleSquareClick}
+                selectedSquare={selectedSquare}
+                turn={game.turn()}
+              />
+            </div>
 
-        <aside className="game-sidebar">
-          <Card className="game-card">
-            <CardHeader className="game-card-header">
-              <div>
-                <p className="eyebrow">STATO DELLA PARTITA</p>
-                <CardTitle className="game-card-title">
-                  {statusLabel}
-                </CardTitle>
-              </div>
-              <span className={`turn-indicator${isGameOver ? " turn-indicator--finished" : ""}`} />
-            </CardHeader>
-            <CardContent className="game-card-content">
-              <div className="outcome-banner" role="status" aria-live="polite">
-                <span className={`outcome-icon${isGameOver ? " outcome-icon--finished" : ""}`}>
-                  {outcome.type === "checkmate" ? (
-                    <Crown size={17} />
-                  ) : outcome.type === "active" && outcome.inCheck ? (
-                    <Check size={17} />
-                  ) : (
-                    <ArrowLeftRight size={17} />
-                  )}
-                </span>
-                <span>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</span>
-              </div>
+            <PlayerStrip
+              color="w"
+              isActive={outcome.type === "active" && outcome.turn === "w"}
+              isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
+              isGameOver={isGameOver}
+              name={playerName("w")}
+              isThinking={isThinking && botColor === "w"}
+            />
+          </section>
 
-              <MoveList history={history} />
+          <aside className="game-sidebar">
+            <div className="panel-tabs" role="tablist" aria-label="Opzioni partita">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activePanel === "new"}
+                aria-controls="new-game-panel"
+                className={activePanel === "new" ? "panel-tab panel-tab--active" : "panel-tab"}
+                onClick={() => setActivePanel("new")}
+              >
+                Nuova partita
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activePanel === "game"}
+                aria-controls="game-panel"
+                className={activePanel === "game" ? "panel-tab panel-tab--active" : "panel-tab"}
+                onClick={() => setActivePanel("game")}
+              >
+                Partita
+              </button>
+            </div>
 
-              <div className="game-actions">
-                <Button className="new-game-button" onClick={startNewGame}>
-                  <Plus aria-hidden="true" />
-                  Nuova partita
-                </Button>
-                <div className="secondary-actions">
-                  <Button
-                    variant="outline"
-                    className="action-button"
-                    onClick={undoCurrentMove}
-                    disabled={history.length === 0}
-                  >
-                    <Undo2 aria-hidden="true" />
-                    Annulla
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="action-button rotate-button"
-                    onClick={() => setIsFlipped((flipped) => !flipped)}
-                    aria-pressed={isFlipped}
-                  >
-                    <RotateCcw aria-hidden="true" />
-                    Ruota
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="action-button resign-button"
-                    onClick={() => setIsResignDialogOpen(true)}
-                    disabled={isGameOver}
-                  >
-                    <Flag aria-hidden="true" />
-                    Abbandona
-                  </Button>
+            {activePanel === "new" ? (
+              <section
+                id="new-game-panel"
+                role="tabpanel"
+                className="side-panel setup-panel"
+                aria-label="Nuova partita"
+              >
+                <div className="panel-heading">
+                  <p className="eyebrow">IMPOSTAZIONI</p>
+                  <h2>Nuova partita</h2>
+                  <p>Scegli come vuoi giocare.</p>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
 
-          <div className="privacy-note">
-            <span className="privacy-icon" aria-hidden="true">✦</span>
-            <p>
-              <strong>{mode === "bot" ? "Una sfida locale contro Stockfish." : "Solo voi, la scacchiera e una sfida."}</strong>
-              <span>Nessun account. Nessuna partita online. Nessun orologio.</span>
-            </p>
-          </div>
-        </aside>
+                <fieldset className="setup-group">
+                  <legend>Modalità</legend>
+                  <div className="mode-picker">
+                    <button
+                      type="button"
+                      className={draftMode === "local" ? "mode-option mode-option--active" : "mode-option"}
+                      aria-pressed={draftMode === "local"}
+                      onClick={() => setDraftMode("local")}
+                    >
+                      <Users aria-hidden="true" />
+                      2 giocatori
+                    </button>
+                    <button
+                      type="button"
+                      className={draftMode === "bot" ? "mode-option mode-option--active" : "mode-option"}
+                      aria-pressed={draftMode === "bot"}
+                      onClick={() => setDraftMode("bot")}
+                    >
+                      <Bot aria-hidden="true" />
+                      Contro il bot
+                    </button>
+                  </div>
+                </fieldset>
+
+                {draftMode === "bot" && (
+                  <>
+                    <fieldset className="setup-group">
+                      <legend>Il tuo colore</legend>
+                      <div className="compact-picker">
+                        {([
+                          ["w", "Bianco"],
+                          ["b", "Nero"],
+                          ["random", "Casuale"],
+                        ] as const).map(([value, label]) => (
+                          <button
+                            type="button"
+                            key={value}
+                            className={
+                              draftBotColorChoice === value
+                                ? "compact-option compact-option--active"
+                                : "compact-option"
+                            }
+                            aria-pressed={draftBotColorChoice === value}
+                            onClick={() => setDraftBotColorChoice(value)}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+
+                    <label className="setup-group setup-level">
+                      <span>Livello</span>
+                      <select
+                        value={draftBotLevel}
+                        onChange={(event) => setDraftBotLevel(Number(event.target.value) as BotLevel)}
+                      >
+                        {Object.entries(BOT_LEVELS).map(([value, config]) => (
+                          <option key={value} value={value}>
+                            {value}. {config.label} — {config.description}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
+
+                <Button className="play-button" onClick={startFromSetup}>
+                  <Play aria-hidden="true" />
+                  Gioca
+                </Button>
+              </section>
+            ) : (
+              <section
+                id="game-panel"
+                role="tabpanel"
+                className="side-panel game-panel"
+                aria-label="Partita"
+              >
+                <div className="panel-heading">
+                  <p className="eyebrow">STATO DELLA PARTITA</p>
+                  <h2>{statusLabel}</h2>
+                </div>
+
+                <div className="outcome-banner" role="status" aria-live="polite">
+                  <span className={`outcome-icon${isGameOver ? " outcome-icon--finished" : ""}`}>
+                    {outcome.type === "checkmate" ? (
+                      <Crown aria-hidden="true" />
+                    ) : outcome.type === "active" && outcome.inCheck ? (
+                      <Check aria-hidden="true" />
+                    ) : (
+                      <ArrowLeftRight aria-hidden="true" />
+                    )}
+                  </span>
+                  <span>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</span>
+                </div>
+
+                <MoveList history={history} />
+
+                {isGameOver ? (
+                  <div className="result-panel">
+                    <p>Esito</p>
+                    <strong>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</strong>
+                    <Button className="play-button" onClick={startNewGame}>
+                      <Plus aria-hidden="true" />
+                      Nuova partita
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="game-actions">
+                    <Button className="new-game-button" onClick={startNewGame}>
+                      <Plus aria-hidden="true" />
+                      Nuova partita
+                    </Button>
+                    <div className="secondary-actions">
+                      <Button
+                        variant="outline"
+                        className="action-button"
+                        onClick={undoCurrentMove}
+                        disabled={history.length === 0}
+                      >
+                        <Undo2 aria-hidden="true" />
+                        Annulla
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="action-button"
+                        onClick={() => setIsFlipped((flipped) => !flipped)}
+                        aria-pressed={isFlipped}
+                      >
+                        <RotateCcw aria-hidden="true" />
+                        Ruota
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="action-button resign-button"
+                        onClick={() => setIsResignDialogOpen(true)}
+                      >
+                        <Flag aria-hidden="true" />
+                        Abbandona
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+          </aside>
+        </div>
       </div>
 
       <PromotionDialog

@@ -11,6 +11,13 @@ async function activate(page: Page, locator: Locator, isMobile: boolean) {
 async function chooseBotMode(page: Page, color: "Bianco" | "Nero", isMobile: boolean) {
   await activate(page, page.getByRole("button", { name: "Contro il bot" }), isMobile);
   await activate(page, page.getByRole("button", { name: color }), isMobile);
+  await activate(
+    page,
+    page
+      .getByRole("tabpanel", { name: "Nuova partita" })
+      .getByRole("button", { name: "Gioca", exact: true }),
+    isMobile,
+  );
 }
 
 test("the bot responds when the player is white", async ({ page }, testInfo) => {
@@ -22,7 +29,9 @@ test("the bot responds when the player is white", async ({ page }, testInfo) => 
   await activate(page, page.locator('[data-square="e2"]'), isMobile);
   await activate(page, page.locator('[data-square="e4"]'), isMobile);
 
-  await expect(page.getByText("Il bot sta pensando", { exact: true })).toBeVisible();
+  await expect(
+    page.locator(".header-status").filter({ hasText: "Il bot sta pensando" }),
+  ).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Muove il Bianco" })).toBeVisible({
     timeout: 15_000,
   });
@@ -47,7 +56,9 @@ test("the bot opens when the player is black", async ({ page }, testInfo) => {
   await activate(page, page.locator('[data-square="e7"]'), isMobile);
   await activate(page, page.locator('[data-square="e5"]'), isMobile);
 
-  await expect(page.getByText("Il bot sta pensando", { exact: true })).toBeVisible();
+  await expect(
+    page.locator(".header-status").filter({ hasText: "Il bot sta pensando" }),
+  ).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Muove il Nero" })).toBeVisible({
     timeout: 15_000,
   });
