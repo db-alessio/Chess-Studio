@@ -1,6 +1,6 @@
 import type { Move } from "chess.js";
 import { Badge } from "@/components/ui/badge";
-import { CircleDot } from "lucide-react";
+import { DotOutline } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
 
 export function MoveList({ history }: { history: Move[] }) {
@@ -29,13 +29,16 @@ export function MoveList({ history }: { history: Move[] }) {
       <div className="move-list" aria-label="Lista mosse">
         {rows.length === 0 ? (
           <div className="move-list-empty">
-            <CircleDot className="empty-board-mark" aria-hidden="true" />
+            <DotOutline className="empty-board-mark" size={28} weight="duotone" aria-hidden="true" />
             <p>La prima mossa è tutta vostra.</p>
           </div>
         ) : (
           <div className="move-list-table">
             {rows.map(({ number, white, black }) => (
-              <div className="move-row" key={number}>
+              <div
+                className={`move-row${latestMove === white || latestMove === black ? " move-row--current" : ""}`}
+                key={number}
+              >
                 <span className="move-number">{number}.</span>
                 <span className={cn("move-san", latestMove === white && "move-san--latest")}>
                   {white.san}

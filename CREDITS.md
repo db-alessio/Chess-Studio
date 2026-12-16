@@ -13,6 +13,11 @@ Stockfish è distribuito sotto licenza GNU GPLv3. Il codice sorgente è disponib
 La scacchiera interattiva usa [react-chessboard](https://github.com/Clariity/react-chessboard),
 distribuito con licenza MIT.
 
+## Phosphor Icons
+
+Le icone dell'interfaccia usano [Phosphor Icons](https://github.com/phosphor-icons/react),
+tramite `@phosphor-icons/react`, distribuito con licenza MIT.
+
 ## Pezzi Cburnett
 
 Il set SVG [Cburnett](https://github.com/lichess-org/lila/tree/master/public/piece/cburnett)

@@ -1,15 +1,15 @@
 "use client";
 
 import {
-  ArrowLeftRight,
+  ArrowCounterClockwise,
+  ArrowsLeftRight,
   Check,
   Crown,
   Flag,
   Play,
   Plus,
-  RotateCcw,
-  Undo2,
-} from "lucide-react";
+  ArrowUUpLeft,
+} from "@/components/ui/phosphor-icons";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useActiveGameStatus } from "@/components/app-shell";
@@ -174,6 +174,15 @@ export function GameScreen({ mode }: { mode: GameMode }) {
         : isGameOver
           ? "Partita terminata"
           : "Partita in corso";
+  const outcomeTone = hasResigned
+    ? "loss"
+    : outcome.type === "draw"
+      ? "draw"
+      : outcome.type === "checkmate"
+        ? mode === "bot" && outcome.winner !== playerColor
+          ? "loss"
+          : "win"
+        : undefined;
 
   useEffect(() => {
     setHasActiveGame(history.length > 0 && !isGameOver);
@@ -287,7 +296,7 @@ export function GameScreen({ mode }: { mode: GameMode }) {
                 </label>
 
                 <Button className="play-button" onClick={startBotGame}>
-                  <Play aria-hidden="true" />
+                  <Play weight="duotone" aria-hidden="true" />
                   Gioca
                 </Button>
               </section>
@@ -303,14 +312,18 @@ export function GameScreen({ mode }: { mode: GameMode }) {
                   <h2>{statusLabel}</h2>
                 </div>
 
-                <div className="outcome-banner" role="status" aria-live="polite">
+                <div
+                  className={`outcome-banner${outcomeTone ? ` outcome-banner--${outcomeTone}` : ""}`}
+                  role="status"
+                  aria-live="polite"
+                >
                   <span className={`outcome-icon${isGameOver ? " outcome-icon--finished" : ""}`}>
                     {outcome.type === "checkmate" ? (
-                      <Crown aria-hidden="true" />
+                      <Crown weight="duotone" aria-hidden="true" />
                     ) : outcome.type === "active" && outcome.inCheck ? (
-                      <Check aria-hidden="true" />
+                      <Check weight="duotone" aria-hidden="true" />
                     ) : (
-                      <ArrowLeftRight aria-hidden="true" />
+                      <ArrowsLeftRight weight="duotone" aria-hidden="true" />
                     )}
                   </span>
                   <span>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</span>
@@ -319,18 +332,18 @@ export function GameScreen({ mode }: { mode: GameMode }) {
                 <MoveList history={history} />
 
                 {isGameOver ? (
-                  <div className="result-panel">
+                  <div className={`result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>
                     <p>Esito</p>
                     <strong>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</strong>
                     <Button className="play-button" onClick={startNewGame}>
-                      <Plus aria-hidden="true" />
+                      <Plus weight="duotone" aria-hidden="true" />
                       Nuova partita
                     </Button>
                   </div>
                 ) : (
                   <div className="game-actions">
                     <Button className="new-game-button" onClick={startNewGame}>
-                      <Plus aria-hidden="true" />
+                      <Plus weight="duotone" aria-hidden="true" />
                       Nuova partita
                     </Button>
                     <div className="secondary-actions">
@@ -340,7 +353,7 @@ export function GameScreen({ mode }: { mode: GameMode }) {
                         onClick={undoCurrentMove}
                         disabled={history.length === 0}
                       >
-                        <Undo2 aria-hidden="true" />
+                        <ArrowUUpLeft weight="duotone" aria-hidden="true" />
                         Annulla
                       </Button>
                       <Button
@@ -349,7 +362,7 @@ export function GameScreen({ mode }: { mode: GameMode }) {
                         onClick={() => setIsFlipped((flipped) => !flipped)}
                         aria-pressed={isFlipped}
                       >
-                        <RotateCcw aria-hidden="true" />
+                        <ArrowCounterClockwise weight="duotone" aria-hidden="true" />
                         Ruota
                       </Button>
                       <Button
@@ -357,7 +370,7 @@ export function GameScreen({ mode }: { mode: GameMode }) {
                         className="action-button resign-button"
                         onClick={() => setIsResignDialogOpen(true)}
                       >
-                        <Flag aria-hidden="true" />
+                        <Flag weight="duotone" aria-hidden="true" />
                         Abbandona
                       </Button>
                     </div>

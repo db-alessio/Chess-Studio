@@ -1,4 +1,4 @@
-import { Crown } from "lucide-react";
+import { Crown } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Color } from "@/lib/chess";
@@ -21,7 +21,7 @@ export function PlayerStrip({
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
       <div className={cn("player-avatar", color === "w" ? "player-avatar--white" : "player-avatar--black")}>
-        <Crown size={21} strokeWidth={1.7} aria-hidden="true" />
+        <Crown size={24} weight="duotone" aria-hidden="true" />
       </div>
       <div className="player-details">
         <span className="player-name">{name}</span>

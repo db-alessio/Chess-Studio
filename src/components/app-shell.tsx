@@ -1,13 +1,13 @@
 "use client";
 
 import {
-  BarChart3,
   BookOpen,
+  ChartBar,
+  ClockCounterClockwise,
   Crown,
-  History,
   House,
   Play,
-} from "lucide-react";
+} from "@/components/ui/phosphor-icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -120,9 +120,9 @@ export function GuardedLink({
 }
 
 const comingSoonItems = [
-  { label: "Analisi", Icon: BarChart3 },
-  { label: "Teoria", Icon: BookOpen },
-  { label: "Storico", Icon: History },
+  { label: "Analisi", Icon: ChartBar, tone: "analysis" },
+  { label: "Teoria", Icon: BookOpen, tone: "theory" },
+  { label: "Storico", Icon: ClockCounterClockwise, tone: "history" },
 ];
 
 function DesktopNavigation({ pathname }: { pathname: string }) {
@@ -131,7 +131,7 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
     <aside className="desktop-sidebar" aria-label="Navigazione principale">
       <GuardedLink href="/" className="nav-brand-link">
         <span className="nav-brand" aria-hidden="true">
-          <Crown />
+          <Crown size={24} weight="duotone" />
         </span>
         <span className="nav-brand-name">Chess Studio</span>
       </GuardedLink>
@@ -141,26 +141,35 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           className={`desktop-nav-link${pathname === "/" ? " desktop-nav-link--active" : ""}`}
           ariaCurrent={pathname === "/" ? "page" : undefined}
         >
-          <House aria-hidden="true" />
+          <span className="nav-icon-tile nav-icon-tile--home" aria-hidden="true">
+            <House size={24} weight="duotone" />
+          </span>
           <span>Home</span>
         </GuardedLink>
 
-        <div className={`desktop-nav-group${isGameRoute ? " desktop-nav-group--active" : ""}`}>
+        <div
+          className={`desktop-nav-group${isGameRoute ? " desktop-nav-group--active" : ""}${pathname === "/gioca/locale" ? " desktop-nav-group--local" : ""}`}
+        >
           <span className="desktop-nav-heading">
-            <Play aria-hidden="true" />
+            <span
+              className={`nav-icon-tile nav-icon-tile--${pathname === "/gioca/locale" ? "local" : "bot"}`}
+              aria-hidden="true"
+            >
+              <Play size={24} weight="duotone" />
+            </span>
             Gioca
           </span>
           <div className="desktop-nav-subitems">
             <GuardedLink
               href="/gioca/bot"
-              className={`desktop-nav-sublink${pathname === "/gioca/bot" ? " desktop-nav-sublink--active" : ""}`}
+              className={`desktop-nav-sublink desktop-nav-sublink--bot${pathname === "/gioca/bot" ? " desktop-nav-sublink--active" : ""}`}
               ariaCurrent={pathname === "/gioca/bot" ? "page" : undefined}
             >
               Contro il bot
             </GuardedLink>
             <GuardedLink
               href="/gioca/locale"
-              className={`desktop-nav-sublink${pathname === "/gioca/locale" ? " desktop-nav-sublink--active" : ""}`}
+              className={`desktop-nav-sublink desktop-nav-sublink--local${pathname === "/gioca/locale" ? " desktop-nav-sublink--active" : ""}`}
               ariaCurrent={pathname === "/gioca/locale" ? "page" : undefined}
             >
               2 giocatori
@@ -168,15 +177,17 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           </div>
         </div>
 
-        {comingSoonItems.map(({ label, Icon }) => (
+        {comingSoonItems.map(({ label, Icon, tone }) => (
           <button
             key={label}
             type="button"
-            className="desktop-nav-link desktop-nav-link--disabled"
+            className={`desktop-nav-link desktop-nav-link--disabled desktop-nav-link--${tone}`}
             aria-disabled="true"
             disabled
           >
-            <Icon aria-hidden="true" />
+            <span className={`nav-icon-tile nav-icon-tile--${tone}`} aria-hidden="true">
+              <Icon size={24} weight="duotone" />
+            </span>
             <span>{label}</span>
             <span className="nav-coming-soon">In arrivo</span>
           </button>
@@ -189,33 +200,39 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
 function MobileNavigation({ pathname }: { pathname: string }) {
   const isGameRoute = pathname.startsWith("/gioca/");
   const items = [
-    { label: "Home", href: "/", Icon: House, active: pathname === "/" },
-    { label: "Gioca", href: "/gioca/bot", Icon: Play, active: isGameRoute },
+    { label: "Home", href: "/", Icon: House, active: pathname === "/", tone: "home" },
+    {
+      label: "Gioca",
+      href: "/gioca/bot",
+      Icon: Play,
+      active: isGameRoute,
+      tone: pathname === "/gioca/locale" ? "local" : "bot",
+    },
   ];
 
   return (
     <nav className="mobile-navigation" aria-label="Navigazione principale">
-      {items.map(({ label, href, Icon, active }) => (
+      {items.map(({ label, href, Icon, active, tone }) => (
         <GuardedLink
           key={label}
           href={href}
-          className={`mobile-nav-link${active ? " mobile-nav-link--active" : ""}`}
+          className={`mobile-nav-link mobile-nav-link--${tone}${active ? " mobile-nav-link--active" : ""}`}
           ariaCurrent={active ? "page" : undefined}
         >
-          <Icon aria-hidden="true" />
+          <Icon size={24} weight="duotone" aria-hidden="true" />
           <span>{label}</span>
         </GuardedLink>
       ))}
-      {comingSoonItems.map(({ label, Icon }) => (
+      {comingSoonItems.map(({ label, Icon, tone }) => (
         <button
           key={label}
           type="button"
-          className="mobile-nav-link mobile-nav-link--disabled"
+          className={`mobile-nav-link mobile-nav-link--disabled mobile-nav-link--${tone}`}
           aria-disabled="true"
           disabled
           title="In arrivo"
         >
-          <Icon aria-hidden="true" />
+          <Icon size={24} weight="duotone" aria-hidden="true" />
           <span>{label}</span>
           <span className="mobile-nav-coming-soon">In arrivo</span>
         </button>
