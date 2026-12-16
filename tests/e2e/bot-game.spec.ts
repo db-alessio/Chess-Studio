@@ -8,8 +8,7 @@ async function activate(page: Page, locator: Locator, isMobile: boolean) {
   }
 }
 
-async function chooseBotMode(page: Page, color: "Bianco" | "Nero", isMobile: boolean) {
-  await activate(page, page.getByRole("button", { name: "Contro il bot" }), isMobile);
+async function configureBotGame(page: Page, color: "Bianco" | "Nero", isMobile: boolean) {
   await activate(page, page.getByRole("button", { name: color }), isMobile);
   await activate(
     page,
@@ -22,9 +21,9 @@ async function chooseBotMode(page: Page, color: "Bianco" | "Nero", isMobile: boo
 
 test("the bot responds when the player is white", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "Mobile Chrome";
-  await page.goto("/");
+  await page.goto("/gioca/bot");
   await page.waitForLoadState("networkidle");
-  await chooseBotMode(page, "Bianco", isMobile);
+  await configureBotGame(page, "Bianco", isMobile);
 
   await activate(page, page.locator('[data-square="e2"]'), isMobile);
   await activate(page, page.locator('[data-square="e4"]'), isMobile);
@@ -44,9 +43,9 @@ test("the bot responds when the player is white", async ({ page }, testInfo) => 
 
 test("the bot opens when the player is black", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "Mobile Chrome";
-  await page.goto("/");
+  await page.goto("/gioca/bot");
   await page.waitForLoadState("networkidle");
-  await chooseBotMode(page, "Nero", isMobile);
+  await configureBotGame(page, "Nero", isMobile);
 
   await expect(page.getByRole("status").filter({ hasText: "Muove il Nero" })).toBeVisible({
     timeout: 15_000,

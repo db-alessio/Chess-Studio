@@ -2,21 +2,17 @@
 
 import {
   ArrowLeftRight,
-  BarChart3,
-  Bot,
-  BookOpen,
   Check,
   Crown,
   Flag,
-  History,
   Play,
   Plus,
   RotateCcw,
   Undo2,
-  Users,
 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useActiveGameStatus } from "@/components/app-shell";
 import {
   Dialog,
   DialogContent,
@@ -36,7 +32,6 @@ import { BOT_LEVELS, useBotEngine, type BotLevel } from "./use-bot-engine";
 
 type GameMode = "local" | "bot";
 type BotColorChoice = "w" | "b" | "random";
-type SidePanel = "new" | "game";
 
 function colorName(color: "w" | "b"): string {
   return color === "w" ? "Bianco" : "Nero";
@@ -71,18 +66,15 @@ function outcomeLabel(outcome: ReturnType<typeof getGameOutcome>): string {
     : `Muove il ${colorName(outcome.turn)}`;
 }
 
-export function GameScreen() {
+export function GameScreen({ mode }: { mode: GameMode }) {
   const [isFlipped, setIsFlipped] = useState(false);
-  const [mode, setMode] = useState<GameMode>("local");
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
   const [botLevel, setBotLevel] = useState<BotLevel>(3);
-  const [draftMode, setDraftMode] = useState<GameMode>("local");
-  const [draftBotColorChoice, setDraftBotColorChoice] = useState<BotColorChoice>("w");
-  const [draftBotLevel, setDraftBotLevel] = useState<BotLevel>(3);
-  const [activePanel, setActivePanel] = useState<SidePanel>("new");
+  const [isStarted, setIsStarted] = useState(mode === "local");
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
+  const setHasActiveGame = useActiveGameStatus();
   const {
     checkedKing,
     cancelPromotion,
@@ -104,14 +96,13 @@ export function GameScreen() {
     appendMove,
   } = useLocalGame();
   const lastMove = history.at(-1);
-  const botColor = mode === "bot" ? oppositeColor(playerColor) : undefined;
+  const botColor = mode === "bot" && isStarted ? oppositeColor(playerColor) : undefined;
   const isGameOver = outcome.type !== "active" || hasResigned;
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
-    setActivePanel("game");
     appendMove(move);
   }, [appendMove]);
   const { engineStatus, isThinking } = useBotEngine({
-    enabled: mode === "bot",
+    enabled: mode === "bot" && isStarted,
     botColor: botColor ?? "b",
     level: botLevel,
     moves: moveSequence,
@@ -119,7 +110,8 @@ export function GameScreen() {
     isGameOver,
     onMove: applyBotMove,
   });
-  const interactionLocked = mode === "bot" && (isThinking || game.turn() === botColor);
+  const interactionLocked = mode === "bot"
+    && (!isStarted || isThinking || game.turn() === botColor);
   const playerName = (color: Color) =>
     color === playerColor && mode === "bot"
       ? "Tu"
@@ -127,39 +119,23 @@ export function GameScreen() {
         ? "Stockfish"
         : `Giocatore ${color === "w" ? "1" : "2"}`;
 
-  function startBotGame(choice = botColorChoice, level = botLevel) {
-    const nextPlayerColor = choice === "random" ? randomColor() : choice;
-    setMode("bot");
-    setBotColorChoice(choice);
-    setBotLevel(level);
+  function startBotGame() {
+    const nextPlayerColor = botColorChoice === "random"
+      ? randomColor()
+      : botColorChoice;
     setPlayerColor(nextPlayerColor);
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
-    setActivePanel("game");
+    setIsStarted(true);
     resetGame();
-  }
-
-  function startLocalGame() {
-    setMode("local");
-    setPlayerColor("w");
-    setIsFlipped(false);
-    setHasResigned(false);
-    setActivePanel("game");
-    resetGame();
-  }
-
-  function startFromSetup() {
-    if (draftMode === "bot") {
-      startBotGame(draftBotColorChoice, draftBotLevel);
-      return;
-    }
-    startLocalGame();
   }
 
   function startNewGame() {
     resetGame();
     setHasResigned(false);
-    setActivePanel("new");
+    if (mode === "bot") {
+      setIsStarted(false);
+    }
   }
 
   function undoCurrentMove() {
@@ -172,26 +148,24 @@ export function GameScreen() {
 
   function resign() {
     setHasResigned(true);
-    setActivePanel("game");
     setIsResignDialogOpen(false);
   }
 
   function handleSquareClick(square: string) {
-    setActivePanel("game");
     selectSquare(square);
   }
 
   function handleDropPiece(from: string, to: string): boolean {
-    setActivePanel("game");
     return dropPiece(from, to);
   }
 
   function handleDragPiece(square: string) {
-    setActivePanel("game");
     dragPiece(square);
   }
 
-  const statusLabel = hasResigned
+  const statusLabel = !isStarted
+    ? "Pronto per giocare"
+    : hasResigned
     ? "Partita abbandonata"
     : isThinking
       ? "Il bot sta pensando"
@@ -201,33 +175,12 @@ export function GameScreen() {
           ? "Partita terminata"
           : "Partita in corso";
 
-  return (
-    <main className="app-shell">
-      <aside className="side-nav" aria-label="Navigazione principale">
-        <div className="nav-brand" aria-label="Chess Studio">
-          <Crown aria-hidden="true" />
-        </div>
-        <nav className="nav-list">
-          <button className="nav-item nav-item--active" type="button" aria-current="page">
-            <Play aria-hidden="true" />
-            <span>Gioca</span>
-          </button>
-          <button className="nav-item" type="button" disabled title="In arrivo">
-            <BarChart3 aria-hidden="true" />
-            <span>Analisi</span>
-          </button>
-          <button className="nav-item" type="button" disabled title="In arrivo">
-            <BookOpen aria-hidden="true" />
-            <span>Teoria</span>
-          </button>
-          <button className="nav-item" type="button" disabled title="In arrivo">
-            <History aria-hidden="true" />
-            <span>Storico</span>
-          </button>
-        </nav>
-      </aside>
+  useEffect(() => {
+    setHasActiveGame(history.length > 0 && !isGameOver);
+  }, [history.length, isGameOver, setHasActiveGame]);
 
-      <div className="game-workspace">
+  return (
+    <main className="game-workspace">
         <header className="app-header">
           <div className="brand-lockup">
             <p className="brand-name">Chess Studio</p>
@@ -281,30 +234,7 @@ export function GameScreen() {
           </section>
 
           <aside className="game-sidebar">
-            <div className="panel-tabs" role="tablist" aria-label="Opzioni partita">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activePanel === "new"}
-                aria-controls="new-game-panel"
-                className={activePanel === "new" ? "panel-tab panel-tab--active" : "panel-tab"}
-                onClick={() => setActivePanel("new")}
-              >
-                Nuova partita
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={activePanel === "game"}
-                aria-controls="game-panel"
-                className={activePanel === "game" ? "panel-tab panel-tab--active" : "panel-tab"}
-                onClick={() => setActivePanel("game")}
-              >
-                Partita
-              </button>
-            </div>
-
-            {activePanel === "new" ? (
+            {mode === "bot" && !isStarted ? (
               <section
                 id="new-game-panel"
                 role="tabpanel"
@@ -314,77 +244,49 @@ export function GameScreen() {
                 <div className="panel-heading">
                   <p className="eyebrow">IMPOSTAZIONI</p>
                   <h2>Nuova partita</h2>
-                  <p>Scegli come vuoi giocare.</p>
+                  <p>Imposta la partita contro il bot.</p>
                 </div>
 
                 <fieldset className="setup-group">
-                  <legend>Modalità</legend>
-                  <div className="mode-picker">
-                    <button
-                      type="button"
-                      className={draftMode === "local" ? "mode-option mode-option--active" : "mode-option"}
-                      aria-pressed={draftMode === "local"}
-                      onClick={() => setDraftMode("local")}
-                    >
-                      <Users aria-hidden="true" />
-                      2 giocatori
-                    </button>
-                    <button
-                      type="button"
-                      className={draftMode === "bot" ? "mode-option mode-option--active" : "mode-option"}
-                      aria-pressed={draftMode === "bot"}
-                      onClick={() => setDraftMode("bot")}
-                    >
-                      <Bot aria-hidden="true" />
-                      Contro il bot
-                    </button>
+                  <legend>Il tuo colore</legend>
+                  <div className="compact-picker">
+                    {([
+                      ["w", "Bianco"],
+                      ["b", "Nero"],
+                      ["random", "Casuale"],
+                    ] as const).map(([value, label]) => (
+                      <button
+                        type="button"
+                        key={value}
+                        className={
+                          botColorChoice === value
+                            ? "compact-option compact-option--active"
+                            : "compact-option"
+                        }
+                        aria-pressed={botColorChoice === value}
+                        onClick={() => setBotColorChoice(value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                 </fieldset>
 
-                {draftMode === "bot" && (
-                  <>
-                    <fieldset className="setup-group">
-                      <legend>Il tuo colore</legend>
-                      <div className="compact-picker">
-                        {([
-                          ["w", "Bianco"],
-                          ["b", "Nero"],
-                          ["random", "Casuale"],
-                        ] as const).map(([value, label]) => (
-                          <button
-                            type="button"
-                            key={value}
-                            className={
-                              draftBotColorChoice === value
-                                ? "compact-option compact-option--active"
-                                : "compact-option"
-                            }
-                            aria-pressed={draftBotColorChoice === value}
-                            onClick={() => setDraftBotColorChoice(value)}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
+                <label className="setup-group setup-level">
+                  <span>Livello</span>
+                  <select
+                    value={botLevel}
+                    onChange={(event) => setBotLevel(Number(event.target.value) as BotLevel)}
+                  >
+                    {Object.entries(BOT_LEVELS).map(([value, config]) => (
+                      <option key={value} value={value}>
+                        {value}. {config.label} — {config.description}
+                      </option>
+                    ))}
+                  </select>
+                </label>
 
-                    <label className="setup-group setup-level">
-                      <span>Livello</span>
-                      <select
-                        value={draftBotLevel}
-                        onChange={(event) => setDraftBotLevel(Number(event.target.value) as BotLevel)}
-                      >
-                        {Object.entries(BOT_LEVELS).map(([value, config]) => (
-                          <option key={value} value={value}>
-                            {value}. {config.label} — {config.description}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </>
-                )}
-
-                <Button className="play-button" onClick={startFromSetup}>
+                <Button className="play-button" onClick={startBotGame}>
                   <Play aria-hidden="true" />
                   Gioca
                 </Button>
@@ -465,8 +367,6 @@ export function GameScreen() {
             )}
           </aside>
         </div>
-      </div>
-
       <PromotionDialog
         request={promotionRequest}
         onChoose={choosePromotion}

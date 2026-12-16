@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+test("the home page does not contain a chessboard", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("group", { name: "Scacchiera" })).toHaveCount(0);
+});
+
 test("the complete board fits in a 1280x720 viewport", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "Desktop Chrome", "Desktop viewport check");
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/");
+  await page.goto("/gioca/bot");
   await page.waitForLoadState("networkidle");
 
   const board = page.getByRole("group", { name: "Scacchiera" });

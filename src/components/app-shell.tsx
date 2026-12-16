@@ -1,0 +1,252 @@
+"use client";
+
+import {
+  BarChart3,
+  BookOpen,
+  Crown,
+  History,
+  House,
+  Play,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  createContext,
+  type MouseEvent,
+  type ReactNode,
+  useContext,
+  useState,
+} from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+
+type NavigationGuard = {
+  hasActiveGame: boolean;
+  setHasActiveGame: (active: boolean) => void;
+};
+
+const NavigationGuardContext = createContext<NavigationGuard | null>(null);
+
+function useNavigationGuard() {
+  const context = useContext(NavigationGuardContext);
+  if (!context) {
+    throw new Error("I link protetti devono essere renderizzati dentro AppShell.");
+  }
+  return context;
+}
+
+export function GuardedLink({
+  href,
+  children,
+  className,
+  ariaCurrent,
+}: {
+  href: string;
+  children: ReactNode;
+  className?: string;
+  ariaCurrent?: "page";
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { hasActiveGame, setHasActiveGame } = useNavigationGuard();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  function handleClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.defaultPrevented
+      || event.button !== 0
+      || event.metaKey
+      || event.ctrlKey
+      || event.shiftKey
+      || event.altKey
+      || !hasActiveGame
+      || href === pathname
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    setPendingHref(href);
+  }
+
+  function leaveGame() {
+    if (!pendingHref) {
+      return;
+    }
+    setHasActiveGame(false);
+    router.push(pendingHref);
+    setPendingHref(null);
+  }
+
+  return (
+    <>
+      <Link href={href} className={className} aria-current={ariaCurrent} onClick={handleClick}>
+        {children}
+      </Link>
+      <Dialog
+        open={pendingHref !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingHref(null);
+          }
+        }}
+      >
+        <DialogContent className="exit-game-dialog">
+          <DialogHeader>
+            <DialogTitle>Hai una partita in corso. Uscire?</DialogTitle>
+            <DialogDescription>
+              Se esci, la partita corrente non verrà salvata.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPendingHref(null)}>
+              Resta
+            </Button>
+            <Button className="exit-game-confirm" onClick={leaveGame}>
+              Esci
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+const comingSoonItems = [
+  { label: "Analisi", Icon: BarChart3 },
+  { label: "Teoria", Icon: BookOpen },
+  { label: "Storico", Icon: History },
+];
+
+function DesktopNavigation({ pathname }: { pathname: string }) {
+  const isGameRoute = pathname.startsWith("/gioca/");
+  return (
+    <aside className="desktop-sidebar" aria-label="Navigazione principale">
+      <GuardedLink href="/" className="nav-brand-link">
+        <span className="nav-brand" aria-hidden="true">
+          <Crown />
+        </span>
+        <span className="nav-brand-name">Chess Studio</span>
+      </GuardedLink>
+      <nav className="desktop-nav">
+        <GuardedLink
+          href="/"
+          className={`desktop-nav-link${pathname === "/" ? " desktop-nav-link--active" : ""}`}
+          ariaCurrent={pathname === "/" ? "page" : undefined}
+        >
+          <House aria-hidden="true" />
+          <span>Home</span>
+        </GuardedLink>
+
+        <div className={`desktop-nav-group${isGameRoute ? " desktop-nav-group--active" : ""}`}>
+          <span className="desktop-nav-heading">
+            <Play aria-hidden="true" />
+            Gioca
+          </span>
+          <div className="desktop-nav-subitems">
+            <GuardedLink
+              href="/gioca/bot"
+              className={`desktop-nav-sublink${pathname === "/gioca/bot" ? " desktop-nav-sublink--active" : ""}`}
+              ariaCurrent={pathname === "/gioca/bot" ? "page" : undefined}
+            >
+              Contro il bot
+            </GuardedLink>
+            <GuardedLink
+              href="/gioca/locale"
+              className={`desktop-nav-sublink${pathname === "/gioca/locale" ? " desktop-nav-sublink--active" : ""}`}
+              ariaCurrent={pathname === "/gioca/locale" ? "page" : undefined}
+            >
+              2 giocatori
+            </GuardedLink>
+          </div>
+        </div>
+
+        {comingSoonItems.map(({ label, Icon }) => (
+          <button
+            key={label}
+            type="button"
+            className="desktop-nav-link desktop-nav-link--disabled"
+            aria-disabled="true"
+            disabled
+          >
+            <Icon aria-hidden="true" />
+            <span>{label}</span>
+            <span className="nav-coming-soon">In arrivo</span>
+          </button>
+        ))}
+      </nav>
+    </aside>
+  );
+}
+
+function MobileNavigation({ pathname }: { pathname: string }) {
+  const isGameRoute = pathname.startsWith("/gioca/");
+  const items = [
+    { label: "Home", href: "/", Icon: House, active: pathname === "/" },
+    { label: "Gioca", href: "/gioca/bot", Icon: Play, active: isGameRoute },
+  ];
+
+  return (
+    <nav className="mobile-navigation" aria-label="Navigazione principale">
+      {items.map(({ label, href, Icon, active }) => (
+        <GuardedLink
+          key={label}
+          href={href}
+          className={`mobile-nav-link${active ? " mobile-nav-link--active" : ""}`}
+          ariaCurrent={active ? "page" : undefined}
+        >
+          <Icon aria-hidden="true" />
+          <span>{label}</span>
+        </GuardedLink>
+      ))}
+      {comingSoonItems.map(({ label, Icon }) => (
+        <button
+          key={label}
+          type="button"
+          className="mobile-nav-link mobile-nav-link--disabled"
+          aria-disabled="true"
+          disabled
+          title="In arrivo"
+        >
+          <Icon aria-hidden="true" />
+          <span>{label}</span>
+          <span className="mobile-nav-coming-soon">In arrivo</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function ShellContent({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [hasActiveGame, setHasActiveGame] = useState(false);
+  const isGameRoute = pathname.startsWith("/gioca/");
+
+  return (
+    <NavigationGuardContext.Provider value={{
+      hasActiveGame: isGameRoute && hasActiveGame,
+      setHasActiveGame,
+    }}>
+      <div className="app-shell">
+        <DesktopNavigation pathname={pathname} />
+        <div className="shell-main">{children}</div>
+        <MobileNavigation pathname={pathname} />
+      </div>
+    </NavigationGuardContext.Provider>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  return <ShellContent>{children}</ShellContent>;
+}
+
+export function useActiveGameStatus() {
+  return useNavigationGuard().setHasActiveGame;
+}

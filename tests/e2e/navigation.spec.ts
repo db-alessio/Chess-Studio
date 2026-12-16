@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+test("the play cards open their matching game routes", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".play-card-link")).toHaveCount(2);
+  for (const name of ["Analisi", "Teoria", "Storico"]) {
+    const unavailable = page.getByRole("button", { name: new RegExp(`${name} In arrivo`) });
+    await expect(unavailable).toBeDisabled();
+    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
+  }
+  await page.locator(".play-card-link").filter({ hasText: "Contro il bot" }).click();
+  await expect(page).toHaveURL(/\/gioca\/bot$/);
+
+  await page.goto("/");
+  await page.locator(".play-card-link").filter({ hasText: "2 giocatori" }).click();
+  await expect(page).toHaveURL(/\/gioca\/locale$/);
+});
+
+test("each route has Italian page metadata", async ({ page }) => {
+  for (const [route, title] of [
+    ["/", "Home | Chess Studio"],
+    ["/gioca/bot", "Gioca contro il bot | Chess Studio"],
+    ["/gioca/locale", "Partita locale | Chess Studio"],
+  ]) {
+    await page.goto(route);
+    await expect(page).toHaveTitle(title);
+  }
+});
+
+test("the active navigation item follows the current route", async ({ page }, testInfo) => {
+  await page.goto("/");
+  const activeHome = testInfo.project.name === "Mobile Chrome"
+    ? page.locator(".mobile-nav-link[aria-current='page']")
+    : page.locator(".desktop-nav-link[aria-current='page']");
+  await expect(activeHome).toHaveText("Home");
+
+  await page.goto("/gioca/bot");
+  if (testInfo.project.name === "Mobile Chrome") {
+    await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
+  } else {
+    await expect(page.locator(".desktop-nav-sublink[aria-current='page']")).toHaveText("Contro il bot");
+  }
+
+  await page.goto("/gioca/locale");
+  if (testInfo.project.name === "Mobile Chrome") {
+    await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
+  } else {
+    await expect(page.locator(".desktop-nav-sublink[aria-current='page']")).toHaveText("2 giocatori");
+  }
+});
+
+test("navigation asks before leaving a game with moves", async ({ page }) => {
+  await page.goto("/gioca/locale");
+  await page.locator('[data-square="e2"]').click();
+  await page.locator('[data-square="e4"]').click();
+  await expect(page.locator(".move-row")).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page.getByRole("dialog")).toContainText("Hai una partita in corso. Uscire?");
+  await page.getByRole("button", { name: "Resta" }).click();
+  await expect(page).toHaveURL(/\/gioca\/locale$/);
+
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.getByRole("button", { name: "Esci" }).click();
+  await expect(page).toHaveURL("/");
+});
+
+test("navigation does not ask before the first move", async ({ page }) => {
+  await page.goto("/gioca/locale");
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

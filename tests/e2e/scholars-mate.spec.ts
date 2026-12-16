@@ -10,9 +10,9 @@ async function activate(page: Page, locator: Locator, isMobile: boolean) {
 
 test("plays Scholar's Mate to checkmate", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "Mobile Chrome";
-  await page.goto("/");
+  await page.goto("/gioca/locale");
 
-  await expect(page.getByText("Chess Studio", { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".brand-name")).toBeVisible();
 
   for (const [from, to] of [
     ["e2", "e4"],
@@ -34,7 +34,7 @@ test("plays Scholar's Mate to checkmate", async ({ page }, testInfo) => {
 
 test("promotes a pawn and undoes the promotion", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "Mobile Chrome";
-  await page.goto("/");
+  await page.goto("/gioca/locale");
 
   for (const [from, to] of [
     ["a2", "a4"],
