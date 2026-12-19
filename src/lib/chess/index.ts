@@ -1,12 +1,16 @@
 import { Chess, type Move } from "chess.js";
 
+export * from "./classification";
+export * from "./notation";
+export * from "./openings";
+export * from "./tactics";
+
 export type Square = Move["from"];
 export type Color = Move["color"];
 export type PromotionPiece = Extract<
   NonNullable<Move["promotion"]>,
   "q" | "r" | "b" | "n"
 >;
-
 export type ChessMoveRecord = {
   from: Square;
   to: Square;

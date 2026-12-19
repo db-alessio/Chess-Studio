@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LocalGamePage() {
-  return <GameScreen mode="local" />;
+  return <GameScreen />;
 }

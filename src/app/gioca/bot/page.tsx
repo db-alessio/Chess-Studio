@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function BotGamePage() {
-  return <GameScreen mode="bot" />;
+  return <GameScreen />;
 }

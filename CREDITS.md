@@ -4,6 +4,7 @@
 
 Chess Studio usa la build lite single-threaded di [Stockfish.js](https://github.com/nmrugg/stockfish.js),
 basata sul motore [Stockfish](https://github.com/official-stockfish/Stockfish).
+Stockfish.js (GPLv3) — https://github.com/nmrugg/stockfish.js — motore Stockfish https://stockfishchess.org
 
 Stockfish è distribuito sotto licenza GNU GPLv3. Il codice sorgente è disponibile nel
 [repository ufficiale di Stockfish](https://github.com/official-stockfish/Stockfish).

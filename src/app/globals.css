@@ -1765,3 +1765,226 @@
     transform: translateY(0);
   }
 }
+
+/* ---- Modalità istruttore ---- */
+:root {
+  --rank-brilliant: oklch(0.8 0.12 200);
+  --rank-great: oklch(0.72 0.13 250);
+  --rank-best: oklch(0.78 0.15 145);
+  --rank-excellent: oklch(0.82 0.11 150);
+  --rank-good: oklch(0.72 0.05 145);
+  --rank-book: oklch(0.72 0.09 70);
+  --rank-tricky: oklch(0.72 0.15 305);
+  --rank-inaccuracy: oklch(0.86 0.15 95);
+  --rank-mistake: oklch(0.76 0.16 55);
+  --rank-miss: oklch(0.72 0.16 355);
+  --rank-blunder: oklch(0.66 0.2 25);
+}
+
+.rank--brilliant { --rank-color: var(--rank-brilliant); }
+.rank--great { --rank-color: var(--rank-great); }
+.rank--best { --rank-color: var(--rank-best); }
+.rank--excellent { --rank-color: var(--rank-excellent); }
+.rank--good { --rank-color: var(--rank-good); }
+.rank--book { --rank-color: var(--rank-book); }
+.rank--tricky { --rank-color: var(--rank-tricky); }
+.rank--inaccuracy { --rank-color: var(--rank-inaccuracy); }
+.rank--mistake { --rank-color: var(--rank-mistake); }
+.rank--miss { --rank-color: var(--rank-miss); }
+.rank--blunder { --rank-color: var(--rank-blunder); }
+
+.rank-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 4;
+  display: grid;
+  min-width: clamp(15px, 2.6vw, 24px);
+  height: clamp(15px, 2.6vw, 24px);
+  place-items: center;
+  border-radius: 999px;
+  padding: 0 3px;
+  background: var(--rank-color);
+  color: oklch(0.16 0.02 150);
+  font-size: clamp(8px, 1.5vw, 13px);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+  box-shadow: 0 1px 4px oklch(0 0 0 / 35%);
+}
+
+.move-rank {
+  margin-left: 5px;
+  color: var(--rank-color);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.instructor-card {
+  margin-bottom: 0;
+}
+
+.instructor-subtitle {
+  margin: 4px 0 0;
+  color: var(--muted-foreground, oklch(0.62 0.015 145));
+  font-size: 11px;
+}
+
+.instructor-toggle {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0 14px;
+}
+
+.instructor-speech,
+.guard-banner-speech {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.instructor-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid oklch(0.5 0.1 var(--avatar-hue) / 50%);
+  border-radius: 16px;
+  background: linear-gradient(145deg, oklch(0.42 0.1 var(--avatar-hue)), oklch(0.26 0.06 var(--avatar-hue)));
+  color: oklch(0.96 0.01 100);
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.instructor-bubble {
+  display: flex;
+  min-height: 48px;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--border, oklch(0.31 0.016 153));
+  border-radius: 4px 14px 14px 14px;
+  background: var(--card, oklch(0.155 0.012 153));
+  padding: 10px 13px;
+  color: var(--foreground, oklch(0.86 0.01 100));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.instructor-repertoire {
+  color: var(--muted-foreground, oklch(0.72 0.05 145));
+  font-size: 11px;
+}
+
+.rank-chip {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rank-color);
+  border-radius: 999px;
+  padding: 2px 9px;
+  color: var(--rank-color);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.instructor-level {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.instructor-level-label {
+  display: flex;
+  justify-content: space-between;
+  color: var(--foreground, oklch(0.77 0.012 145));
+  font-size: 11px;
+}
+
+.instructor-slider {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.instructor-select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border, oklch(0.31 0.016 153));
+  border-radius: 12px;
+  background: var(--card, oklch(0.155 0.012 153));
+  padding: 0 10px;
+  color: var(--foreground, inherit);
+  font-size: 12px;
+}
+
+.instructor-segments {
+  display: flex;
+  gap: 6px;
+}
+
+.instructor-segment {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.instructor-segment[aria-pressed="true"] {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.instructor-hint {
+  margin: 0;
+  color: var(--muted-foreground, oklch(0.57 0.015 145));
+  font-size: 10px;
+}
+
+/* Avviso che ferma la partita sotto la scacchiera */
+.guard-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--rank-color, var(--border, oklch(0.31 0.016 153)));
+  border-radius: 16px;
+  background: var(--card, oklch(0.155 0.012 153));
+  padding: 12px 14px;
+}
+
+.guard-banner--checking {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted-foreground, oklch(0.77 0.012 145));
+  font-size: 12px;
+}
+
+.guard-banner-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--foreground, oklch(0.86 0.01 100));
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.guard-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guard-button {
+  min-height: 44px;
+  padding: 0 14px;
+}
+
