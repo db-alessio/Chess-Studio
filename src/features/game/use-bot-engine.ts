@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Chess, type Move } from "chess.js";
-import { UciEngine, type EngineSearchLimits } from "@/lib/engine";
+import { UciEngine, type EngineSearchLimits } from "@/lib/engine/uci-engine";
 import type { ChessMoveRecord, Color } from "@/lib/chess";
 
 export type BotLevel = 1 | 2 | 3 | 4 | 5 | 6;

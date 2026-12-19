@@ -18,37 +18,6 @@ export interface Analyser {
   analyse(fen: string, options?: AnalyseOptions): Promise<EngineLine[]>;
 }
 
-export type EngineWorker = {
-  onmessage: ((event: MessageEvent<string>) => void) | null;
-  onerror: ((event: ErrorEvent) => void) | null;
-  postMessage(message: string): void;
-  terminate(): void;
-};
-
-export type EngineSearchLimits = {
-  depth?: number;
-  movetime?: number;
-  nodes?: number;
-};
-
-export type UciEngineOptions = {
-  timeoutMs?: number;
-};
-
-export class EngineTimeoutError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = "EngineTimeoutError";
-  }
-}
-
-export class EngineCancelledError extends Error {
-  constructor(message = "Operazione del motore annullata") {
-    super(message);
-    this.name = "EngineCancelledError";
-  }
-}
-
 /** Interpreta una riga "info ..." di UCI. Ignora le righe senza punteggio o con bound. */
 export function parseInfoLine(line: string): { index: number; line: EngineLine } | null {
   if (!line.startsWith("info") || /lowerbound|upperbound/.test(line)) return null;
@@ -70,28 +39,14 @@ export function parseInfoLine(line: string): { index: number; line: EngineLine }
 
 /** Wrapper UCI su Stockfish WASM in un Web Worker. Le analisi sono messe in coda. */
 export class UciEngine implements Analyser {
-  private worker: EngineWorker | null = null;
+  private worker: Worker | null = null;
   private booted: Promise<void> | null = null;
   private tail: Promise<unknown> = Promise.resolve();
   private lineListener: ((line: string) => void) | null = null;
   private rejectActive: ((error: Error) => void) | null = null;
   private disposed = false;
-  private readonly timeoutMs: number;
-  private readonly scriptUrl: string;
 
-  constructor(workerOrScriptUrl: string | EngineWorker = "/stockfish/stockfish.js", options: UciEngineOptions = {}) {
-    this.timeoutMs = options.timeoutMs ?? 30_000;
-    if (typeof workerOrScriptUrl === "string") {
-      this.scriptUrl = workerOrScriptUrl;
-    } else {
-      this.worker = workerOrScriptUrl;
-      this.scriptUrl = "/stockfish/stockfish.js";
-      this.worker.onmessage = (event) => this.lineListener?.(String(event.data));
-      this.worker.onerror = (event) => {
-        this.rejectActive?.(new Error(event.message || "Errore del motore"));
-      };
-    }
-  }
+  constructor(private readonly scriptUrl = "/stockfish/stockfish.js") {}
 
   private exchange(
     commands: string[],
@@ -128,14 +83,12 @@ export class UciEngine implements Analyser {
   private boot(): Promise<void> {
     if (!this.booted) {
       this.booted = (async () => {
-        if (!this.worker) {
-          const worker = new Worker(this.scriptUrl);
-          this.worker = worker;
-          worker.onmessage = (event) => this.lineListener?.(String(event.data));
-          worker.onerror = (event) => {
-            this.rejectActive?.(new Error(event.message || "Errore del motore"));
-          };
-        }
+        const worker = new Worker(this.scriptUrl);
+        this.worker = worker;
+        worker.onmessage = (event) => this.lineListener?.(String(event.data));
+        worker.onerror = (event) => {
+          this.rejectActive?.(new Error(event.message || "Errore del motore"));
+        };
         await this.exchange(["uci"], (l) => l.startsWith("uciok"));
         await this.exchange(
           ["setoption name Threads value 1", "setoption name Hash value 16", "isready"],
@@ -164,57 +117,6 @@ export class UciEngine implements Analyser {
     const result = this.tail.then(run);
     this.tail = result.catch(() => undefined);
     return result;
-  }
-
-  async initialize(): Promise<void> {
-    await this.boot();
-  }
-
-  async setOptions(options: Readonly<Record<string, string | number | boolean>>): Promise<void> {
-    await this.boot();
-    const commands = Object.entries(options).map(
-      ([name, value]) => `setoption name ${name} value ${String(value)}`,
-    );
-    await this.exchange([...commands, "isready"], (line) => line === "readyok", undefined, this.timeoutMs);
-  }
-
-  setPosition(moves: readonly string[]): void {
-    if (!this.worker) throw new EngineCancelledError("Motore non avviato");
-    this.worker.postMessage(
-      moves.length === 0 ? "position startpos" : `position startpos moves ${moves.join(" ")}`,
-    );
-  }
-
-  async go(limits: EngineSearchLimits): Promise<string> {
-    const commands = ["go"];
-    if (limits.depth !== undefined) commands.push("depth", String(limits.depth));
-    if (limits.movetime !== undefined) commands.push("movetime", String(limits.movetime));
-    if (limits.nodes !== undefined) commands.push("nodes", String(limits.nodes));
-
-    let bestMove = "";
-    await this.exchange(
-      commands,
-      (line) => line.startsWith("bestmove "),
-      (line) => {
-        if (line.startsWith("bestmove ")) {
-          bestMove = line.slice("bestmove ".length).split(/\s+/)[0] ?? "";
-        }
-      },
-      this.timeoutMs,
-    );
-    if (!bestMove || bestMove === "(none)") {
-      throw new Error("Stockfish non ha restituito una mossa valida");
-    }
-    return bestMove;
-  }
-
-  async stop(): Promise<void> {
-    if (!this.worker || this.disposed) return;
-    this.worker.postMessage("stop");
-  }
-
-  close() {
-    this.dispose();
   }
 
   dispose() {

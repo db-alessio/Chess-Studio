@@ -264,7 +264,7 @@ export function GameScreen() {
     piece?.color === game.turn() && outcome.type === "active" && !inputLocked;
 
   return (
-    <main className="app-shell">
+    <main className="game-workspace">
       <header className="app-header">
         <div className="brand-lockup">
           <div className="brand-mark" aria-hidden="true">

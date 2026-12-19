@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GameScreen } from "@/features/game";
+import { BotGameScreen } from "@/features/game";
 
 export const metadata: Metadata = {
   title: "Gioca contro il bot | Chess Studio",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function BotGamePage() {
-  return <GameScreen />;
+  return <BotGameScreen mode="bot" />;
 }
