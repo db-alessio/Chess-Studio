@@ -1011,6 +1011,139 @@
   box-shadow: var(--shadow-board);
 }
 
+.chessboard {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  overflow: hidden;
+  border-radius: calc(var(--radius-board) - 2px);
+}
+
+.chess-square {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  place-items: center;
+  color: inherit;
+  cursor: pointer;
+}
+
+.chess-square--light {
+  background: var(--board-light);
+  color: var(--board-dark);
+}
+
+.chess-square--dark {
+  background: var(--board-dark);
+  color: var(--board-light);
+}
+
+.chess-square--selected {
+  background: var(--board-selected);
+}
+
+.chess-square--last-move {
+  background: var(--board-last-move);
+}
+
+.chess-square--check {
+  background: var(--board-check);
+}
+
+.chess-piece {
+  display: block;
+  position: relative;
+  z-index: 2;
+  font-family: "Arial Unicode MS", "Segoe UI Symbol", "Noto Sans Symbols", serif;
+  font-size: clamp(28px, 5.2vw, 58px);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.piece-white {
+  color: #fff8e8;
+  text-shadow:
+    0 1px 0 #6f624f,
+    1px 0 0 #6f624f,
+    0 -1px 0 #6f624f,
+    -1px 0 0 #6f624f,
+    0 3px 5px rgba(20, 17, 15, 0.32);
+}
+
+.piece-black {
+  color: #251c16;
+  text-shadow: 0 2px 3px rgba(255, 255, 255, 0.12);
+}
+
+.rank-label,
+.file-label {
+  position: absolute;
+  z-index: 3;
+  font-size: clamp(8px, 1.2vw, 12px);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.rank-label {
+  top: 4px;
+  left: 5px;
+}
+
+.file-label {
+  right: 5px;
+  bottom: 4px;
+}
+
+.chess-square--light .rank-label,
+.chess-square--light .file-label {
+  color: var(--board-dark);
+}
+
+.chess-square--dark .rank-label,
+.chess-square--dark .file-label {
+  color: var(--board-light);
+}
+
+.move-indicator {
+  position: absolute;
+  z-index: 1;
+  width: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--board-legal-dot);
+  pointer-events: none;
+}
+
+.move-indicator--capture {
+  width: 78%;
+  border: 5px solid var(--board-legal-capture);
+  background: transparent;
+}
+
+.rank-badge {
+  position: absolute;
+  z-index: 4;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(20, 17, 15, 0.28);
+}
+
 .game-sidebar {
   display: grid;
   height: calc(100dvh - 86px);

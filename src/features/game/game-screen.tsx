@@ -8,7 +8,6 @@ import {
   Plus,
   ClockCounterClockwise as RotateCcw,
   ArrowUUpLeft as Undo2,
-  UsersThree as Users,
 } from "@/components/ui/phosphor-icons";
 import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -27,22 +26,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  GUARD_DEFAULT,
-  GuardBanner,
-  INSTRUCTOR_ELO_DEFAULT,
-  InstructorPanel,
-  getGuardState,
-  getPersonaForElo,
-  plyKey,
-  useInstructor,
-  type GuardLevel,
-  type MoveReview,
-} from "@/features/instructor";
-import {
-  RANK_INFO,
   getGameOutcome,
   getLegalMoves,
-  getOpening,
   type Color,
   type DrawReason,
   type GameOutcome,
@@ -50,15 +35,7 @@ import {
   type Square,
 } from "@/lib/chess";
 import { cn } from "@/lib/utils";
-
-const PIECE_NAMES = {
-  p: "pedone",
-  n: "cavallo",
-  b: "alfiere",
-  r: "torre",
-  q: "donna",
-  k: "re",
-} as const;
+import { GameBoard } from "./components/game-board";
 
 const PIECE_GLYPHS = {
   w: { p: "♙", n: "♘", b: "♗", r: "♖", q: "♕", k: "♔" },
@@ -104,21 +81,6 @@ function isSquare(value: string): value is Square {
   return /^[a-h][1-8]$/.test(value);
 }
 
-function RankMark({ review }: { review: MoveReview | null | undefined }) {
-  if (!review) return null;
-  const info = RANK_INFO[review.rank];
-  return (
-    <span
-      className={cn("move-rank", `rank--${review.rank}`)}
-      role="img"
-      aria-label={info.label}
-      title={info.label}
-    >
-      {info.symbol}
-    </span>
-  );
-}
-
 export function GameScreen() {
   const [game, setGame] = useState(() => new Chess());
   const [revision, setRevision] = useState(0);
@@ -129,49 +91,21 @@ export function GameScreen() {
     to: Square;
     color: Color;
   } | null>(null);
-  const [instructorEnabled, setInstructorEnabled] = useState(false);
-  const [instructorElo, setInstructorElo] = useState(INSTRUCTOR_ELO_DEFAULT);
-  const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
-  const [openingId, setOpeningId] = useState("");
-  const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(() => new Set());
-
   const board = game.board();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` invalida la memo dopo ogni mossa su `game` (mutabile)
   const history = useMemo(() => game.history({ verbose: true }), [game, revision]);
   const outcome = getGameOutcome(game);
   const lastMove = history.at(-1);
   const legalMoves = selectedSquare ? getLegalMoves(game, selectedSquare) : [];
-  const legalTargets = new Set(legalMoves.map((move) => move.to));
   const checkedKing = outcome.type === "active" && outcome.inCheck
     ? board.flat().find((piece) => piece?.type === "k" && piece.color === game.turn())?.square
     : undefined;
 
-  const opening = getOpening(openingId);
-  const persona = getPersonaForElo(instructorElo);
-  const instructor = useInstructor({
-    moves: history,
-    enabled: instructorEnabled,
-    elo: instructorElo,
-    repertoire: opening,
-  });
-  const lastReview = instructorEnabled ? (instructor.reviews.at(-1) ?? null) : null;
-
-  const lastKey = lastMove ? plyKey(history.length - 1, lastMove) : null;
-  const guard = getGuardState({
-    enabled: instructorEnabled,
-    level: guardLevel,
-    engineError: instructor.error !== null,
-    moveCount: history.length,
-    lastKey,
-    lastReview: instructor.reviews.at(-1),
-    acknowledged,
-  });
-  // Mentre l'istruttore controlla o segnala un errore, la scacchiera non accetta mosse.
-  const inputLocked = guard.status !== "idle";
-
   function refreshGame() {
     setRevision((value) => value + 1);
   }
+
+  const inputLocked = false;
 
   function playMove(from: Square, to: Square, promotion?: PromotionPiece): boolean {
     if (outcome.type !== "active" || inputLocked) {
@@ -217,19 +151,10 @@ export function GameScreen() {
     setSelectedSquare(null);
   }
 
-  function handleDrop(event: React.DragEvent<HTMLButtonElement>, target: Square) {
-    event.preventDefault();
-    const source = event.dataTransfer.getData("text/plain");
-    if (isSquare(source)) {
-      playMove(source, target);
-    }
-  }
-
   function resetGame() {
     setGame(new Chess());
     setSelectedSquare(null);
     setPromotionMove(null);
-    setAcknowledged(new Set());
     refreshGame();
   }
 
@@ -240,18 +165,6 @@ export function GameScreen() {
       refreshGame();
     }
   }
-
-  function acknowledgeLastMove() {
-    if (lastKey) {
-      setAcknowledged((previous) => new Set(previous).add(lastKey));
-    }
-  }
-
-  function toggleInstructor(enabled: boolean) {
-    setInstructorEnabled(enabled);
-    if (enabled) instructor.retry();
-  }
-
   const moveRows: { number: number; white: Move; black?: Move }[] = [];
   for (let index = 0; index < history.length; index += 2) {
     const white = history[index];
@@ -260,43 +173,22 @@ export function GameScreen() {
     }
   }
 
-  const canDrag = (piece: { color: Color } | null | undefined) =>
-    piece?.color === game.turn() && outcome.type === "active" && !inputLocked;
+  const statusLabel = outcome.type === "active"
+    ? "Partita in corso"
+    : "Partita terminata";
 
   return (
     <main className="game-workspace">
       <header className="app-header">
         <div className="brand-lockup">
-          <div className="brand-mark" aria-hidden="true">
-            <Crown size={19} strokeWidth={1.7} />
-          </div>
-          <div>
-            <p className="brand-name">Chess Studio</p>
-            <p className="brand-caption">Il piacere di una partita, senza distrazioni</p>
-          </div>
+          <p className="brand-name">Chess Studio</p>
+          <span className="brand-mode">Partita locale</span>
         </div>
-        <div className="local-badge">
-          <span className="local-indicator" />
-          <span>PARTITA LOCALE</span>
-          <span className="local-divider" />
-          <Users size={14} aria-hidden="true" />
-          <span>2 giocatori</span>
+        <div className="header-status" aria-live="polite">
+          <span />
+          {statusLabel}
         </div>
       </header>
-
-      <div className="game-heading">
-        <div>
-          <p className="eyebrow">ALLO STESSO DISPOSITIVO</p>
-          <h1>La scacchiera è vostra.</h1>
-          <p className="heading-subtitle">
-            Fate una mossa a turno e passate il dispositivo.
-          </p>
-        </div>
-        <Badge variant="outline" className="game-mode-badge">
-          <span className="badge-dot" />
-          Nessun orologio
-        </Badge>
-      </div>
 
       <div className="game-layout">
         <section className="board-column" aria-label="Partita">
@@ -308,91 +200,30 @@ export function GameScreen() {
           />
 
           <div className="board-frame">
-            <div className="chessboard" role="group" aria-label="Scacchiera">
-              {Array.from({ length: 8 }, (_, row) =>
-                Array.from({ length: 8 }, (_, column) => {
-                  const boardRow = isFlipped ? 7 - row : row;
-                  const boardColumn = isFlipped ? 7 - column : column;
-                  const piece = board[boardRow]?.[boardColumn];
-                  const square = `${String.fromCharCode(97 + boardColumn)}${8 - boardRow}` as Square;
-                  const isLight = (boardRow + boardColumn) % 2 === 0;
-                  const isSelected = selectedSquare === square;
-                  const isTarget = legalTargets.has(square);
-                  const isLastMove = lastMove?.from === square || lastMove?.to === square;
-                  const isCheckedKing = checkedKing === square;
-                  const rank = square[1];
-                  const file = square[0];
-                  const badge = lastReview && lastMove?.to === square ? lastReview : null;
-
-                  return (
-                    <button
-                      key={square}
-                      type="button"
-                      aria-label={`${square}, ${piece ? `${PIECE_NAMES[piece.type]} ${colorName(piece.color).toLowerCase()}` : "vuota"}`}
-                      aria-pressed={isSelected}
-                      aria-disabled={outcome.type !== "active" || inputLocked}
-                      data-square={square}
-                      data-testid={`square-${square}`}
-                      data-legal={isTarget ? "true" : undefined}
-                      className={cn(
-                        "chess-square",
-                        isLight ? "chess-square--light" : "chess-square--dark",
-                        isSelected && "chess-square--selected",
-                        isLastMove && "chess-square--last-move",
-                        isCheckedKing && "chess-square--check",
-                      )}
-                      onClick={() => selectSquare(square)}
-                      onDragStart={(event) => {
-                        if (!canDrag(piece)) {
-                          event.preventDefault();
-                          return;
-                        }
-                        event.dataTransfer.setData("text/plain", square);
-                        event.dataTransfer.effectAllowed = "move";
-                        setSelectedSquare(square);
-                      }}
-                      onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => handleDrop(event, square)}
-                      draggable={canDrag(piece)}
-                    >
-                      {piece && (
-                        <span
-                          aria-hidden="true"
-                          className={cn("chess-piece", piece.color === "w" ? "piece-white" : "piece-black")}
-                        >
-                          {PIECE_GLYPHS[piece.color][piece.type]}
-                        </span>
-                      )}
-                      {isTarget && (
-                        <span
-                          aria-hidden="true"
-                          className={cn("move-indicator", piece && "move-indicator--capture")}
-                        />
-                      )}
-                      {badge && (
-                        <span
-                          aria-hidden="true"
-                          className={cn("rank-badge", `rank--${badge.rank}`)}
-                        >
-                          {RANK_INFO[badge.rank].symbol}
-                        </span>
-                      )}
-                      {column === 0 && <span className="rank-label">{rank}</span>}
-                      {row === 7 && <span className="file-label">{file}</span>}
-                    </button>
-                  );
-                }),
-              )}
-            </div>
+            <GameBoard
+              checkedKing={checkedKing}
+              flipped={isFlipped}
+              fen={game.fen()}
+              isGameOver={outcome.type !== "active"}
+              interactionLocked={inputLocked}
+              legalMoves={legalMoves}
+              lastMove={lastMove}
+              onDropPiece={(from, to) => playMove(from as Square, to as Square)}
+              onDragPiece={(square) => {
+                if (isSquare(square)) {
+                  setSelectedSquare(square);
+                }
+              }}
+              onDragCancel={() => setSelectedSquare(null)}
+              onSquareClick={(square) => {
+                if (isSquare(square)) {
+                  selectSquare(square);
+                }
+              }}
+              selectedSquare={selectedSquare}
+              turn={game.turn()}
+            />
           </div>
-
-          <GuardBanner
-            persona={persona}
-            state={guard}
-            onRetry={undoMove}
-            onContinue={acknowledgeLastMove}
-            onSkip={acknowledgeLastMove}
-          />
 
           <PlayerStrip
             color="w"
@@ -407,23 +238,6 @@ export function GameScreen() {
         </section>
 
         <aside className="game-sidebar">
-          <InstructorPanel
-            enabled={instructorEnabled}
-            onEnabledChange={toggleInstructor}
-            elo={instructorElo}
-            onEloChange={setInstructorElo}
-            persona={persona}
-            guardLevel={guardLevel}
-            onGuardLevelChange={setGuardLevel}
-            opening={opening}
-            onOpeningChange={setOpeningId}
-            moveCount={history.length}
-            lastReview={lastReview}
-            busy={instructor.busy}
-            error={instructor.error}
-            onRetry={instructor.retry}
-          />
-
           <Card className="game-card">
             <CardHeader className="game-card-header">
               <div>
@@ -461,19 +275,14 @@ export function GameScreen() {
                 ) : (
                   <div className="move-list-table">
                     {moveRows.map(({ number, white, black }) => {
-                      const whiteIndex = (number - 1) * 2;
                       return (
                         <div className="move-row" key={number}>
                           <span className="move-number">{number}.</span>
                           <span className={cn("move-san", history.at(-1) === white && "move-san--latest")}>
                             {white.san}
-                            {instructorEnabled && <RankMark review={instructor.reviews[whiteIndex]} />}
                           </span>
                           <span className={cn("move-san", history.at(-1) === black && "move-san--latest")}>
                             {black?.san ?? "…"}
-                            {instructorEnabled && black && (
-                              <RankMark review={instructor.reviews[whiteIndex + 1]} />
-                            )}
                           </span>
                         </div>
                       );
@@ -511,13 +320,6 @@ export function GameScreen() {
             </CardContent>
           </Card>
 
-          <div className="privacy-note">
-            <span className="privacy-icon" aria-hidden="true">✦</span>
-            <p>
-              <strong>Solo voi, la scacchiera e una sfida.</strong>
-              <span>Nessun account. Nessuna partita online.</span>
-            </p>
-          </div>
         </aside>
       </div>
 

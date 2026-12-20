@@ -22,7 +22,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getGameOutcome } from "@/lib/chess";
-import type { ChessMoveRecord, Color } from "@/lib/chess";
+import { getOpening, type ChessMoveRecord, type Color } from "@/lib/chess";
+import {
+  GUARD_DEFAULT,
+  GuardBanner,
+  INSTRUCTOR_ELO_DEFAULT,
+  InstructorPanel,
+  getGuardState,
+  getPersonaForElo,
+  plyKey,
+  useInstructor,
+  type GuardLevel,
+} from "@/features/instructor";
 import { GameBoard } from "./components/game-board";
 import { MoveList } from "./components/move-list";
 import { PlayerStrip } from "./components/player-strip";
@@ -74,6 +85,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [isStarted, setIsStarted] = useState(mode === "local");
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
+  const [instructorEnabled, setInstructorEnabled] = useState(false);
+  const [instructorElo, setInstructorElo] = useState(INSTRUCTOR_ELO_DEFAULT);
+  const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
+  const [openingId, setOpeningId] = useState("");
+  const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(() => new Set());
   const setHasActiveGame = useActiveGameStatus();
   const {
     checkedKing,
@@ -101,8 +117,38 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
     appendMove(move);
   }, [appendMove]);
+  const opening = getOpening(openingId);
+  const persona = getPersonaForElo(instructorElo);
+  const instructor = useInstructor({
+    moves: history,
+    enabled: mode === "bot" && instructorEnabled,
+    elo: instructorElo,
+    repertoire: opening,
+  });
+
+  let lastHumanMoveIndex = -1;
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    if (history[index]?.color === playerColor) {
+      lastHumanMoveIndex = index;
+      break;
+    }
+  }
+  const lastHumanMove = lastHumanMoveIndex >= 0 ? history[lastHumanMoveIndex] : undefined;
+  const lastHumanKey = lastHumanMove ? plyKey(lastHumanMoveIndex, lastHumanMove) : null;
+  const lastHumanReview = instructorEnabled
+    ? instructor.reviews[lastHumanMoveIndex] ?? null
+    : null;
+  const guard = getGuardState({
+    enabled: mode === "bot" && instructorEnabled,
+    level: guardLevel,
+    engineError: instructor.error !== null,
+    moveCount: lastHumanMoveIndex >= 0 ? lastHumanMoveIndex + 1 : 0,
+    lastKey: lastHumanKey,
+    lastReview: lastHumanReview,
+    acknowledged,
+  });
   const { engineStatus, isThinking } = useBotEngine({
-    enabled: mode === "bot" && isStarted,
+    enabled: mode === "bot" && isStarted && guard.status === "idle",
     botColor: botColor ?? "b",
     level: botLevel,
     moves: moveSequence,
@@ -111,7 +157,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     onMove: applyBotMove,
   });
   const interactionLocked = mode === "bot"
-    && (!isStarted || isThinking || game.turn() === botColor);
+    && (!isStarted || isThinking || game.turn() === botColor || guard.status !== "idle");
   const playerName = (color: Color) =>
     color === playerColor && mode === "bot"
       ? "Tu"
@@ -126,6 +172,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setPlayerColor(nextPlayerColor);
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
+    setAcknowledged(new Set());
     setIsStarted(true);
     resetGame();
   }
@@ -133,6 +180,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   function startNewGame() {
     resetGame();
     setHasResigned(false);
+    setAcknowledged(new Set());
     if (mode === "bot") {
       setIsStarted(false);
     }
@@ -144,6 +192,17 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       return;
     }
     undoMove();
+  }
+
+  function toggleInstructor(enabled: boolean) {
+    setInstructorEnabled(enabled);
+    if (enabled) instructor.retry();
+  }
+
+  function acknowledgeLastHumanMove() {
+    if (lastHumanKey) {
+      setAcknowledged((previous) => new Set(previous).add(lastHumanKey));
+    }
   }
 
   function resign() {
@@ -232,6 +291,16 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               />
             </div>
 
+            {mode === "bot" && isStarted && (
+              <GuardBanner
+                persona={persona}
+                state={guard}
+                onRetry={undoCurrentMove}
+                onContinue={acknowledgeLastHumanMove}
+                onSkip={acknowledgeLastHumanMove}
+              />
+            )}
+
             <PlayerStrip
               color="w"
               isActive={outcome.type === "active" && outcome.turn === "w"}
@@ -307,6 +376,24 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 className="side-panel game-panel"
                 aria-label="Partita"
               >
+                {mode === "bot" && (
+                  <InstructorPanel
+                    enabled={instructorEnabled}
+                    onEnabledChange={toggleInstructor}
+                    elo={instructorElo}
+                    onEloChange={setInstructorElo}
+                    persona={persona}
+                    guardLevel={guardLevel}
+                    onGuardLevelChange={setGuardLevel}
+                    opening={opening}
+                    onOpeningChange={setOpeningId}
+                    moveCount={lastHumanMoveIndex >= 0 ? lastHumanMoveIndex + 1 : 0}
+                    lastReview={lastHumanReview}
+                    busy={instructor.busy}
+                    error={instructor.error}
+                    onRetry={instructor.retry}
+                  />
+                )}
                 <div className="panel-heading">
                   <p className="eyebrow">STATO DELLA PARTITA</p>
                   <h2>{statusLabel}</h2>
