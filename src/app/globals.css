@@ -74,6 +74,8 @@
   --board-dark: #a98467;
   --board-last-move: rgba(242, 177, 79, 0.48);
   --board-selected: rgba(242, 177, 79, 0.78);
+  --board-mark: rgba(220, 55, 55, 0.58);
+  --board-arrow: #ffaa00;
   --board-check: rgba(232, 116, 90, 0.84);
   --board-legal-dot: rgba(20, 17, 15, 0.72);
   --board-legal-capture: rgba(20, 17, 15, 0.82);
@@ -101,6 +103,11 @@
   --destructive: var(--check);
   --input: var(--surface-raised);
   --ring: var(--accent);
+}
+
+:root:not(.dark) {
+  --board-mark: rgba(205, 45, 45, 0.58);
+  --board-arrow: #ffaa00;
 }
 
 @layer base {

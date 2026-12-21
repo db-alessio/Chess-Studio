@@ -76,9 +76,12 @@ test.describe("instructor mode", () => {
     await expect(page.locator(".header-status")).not.toContainText("Il bot sta pensando");
 
     await activate(page, page.getByRole("button", { name: "Rifai la mossa" }), false);
+    const sanCountBeforeReply = await page.locator(".move-san").count();
     await activate(page, page.locator('[data-square="f1"]'), false);
     await activate(page, page.locator('[data-square="c4"]'), false);
-    await expect(page.getByText("Muove il Bianco", { exact: false }).first()).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(async () => page.locator(".move-san").count(), { timeout: 30_000 })
+      .toBeGreaterThan(sanCountBeforeReply);
     await expect(page.getByText("Motore non disponibile")).toHaveCount(0);
     expect(consoleErrors.join("\n")).not.toContain("EngineCancelledError");
 

@@ -29,6 +29,15 @@ against the bot, select your color and one of six levels, then use click/tap or
 drag and drop. The game supports legal-move highlights, promotion, move history,
 undo, board rotation, resignation, and game outcomes.
 
+## Annotazioni sulla scacchiera
+
+| Gesto | Effetto |
+|---|---|
+| Tasto destro + trascina | Disegna una freccia arancione |
+| Tasto destro su una casella | Evidenzia o rimuove l'evidenziazione rossa |
+| Click sinistro sulla scacchiera | Cancella frecce ed evidenziazioni |
+| Mossa giocata | Cancella frecce ed evidenziazioni |
+
 The `postinstall` and `predev` scripts copy the lite single-threaded Stockfish
 worker from the npm package into `public/stockfish/`. Generated binaries are not
 versioned.

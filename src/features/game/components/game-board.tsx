@@ -1,14 +1,31 @@
 "use client";
 
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { Move } from "chess.js";
-import { Chessboard, type ChessboardOptions } from "react-chessboard";
+import {
+  Chessboard,
+  defaultArrowOptions,
+  type ChessboardOptions,
+} from "react-chessboard";
 import {
   isChessSquare,
   type Color,
   type Square,
 } from "@/lib/chess";
 import { cburnettPieces } from "./cburnett-pieces";
+import {
+  BOARD_ARROW_COLOR,
+  toggleSquareMark,
+  type SquareMarks,
+} from "../board-marks";
+
+const NO_MARKS: SquareMarks = new Set();
+
+const arrowOptions = {
+  ...defaultArrowOptions,
+  colors: { default: BOARD_ARROW_COLOR },
+  color: BOARD_ARROW_COLOR,
+} as typeof defaultArrowOptions;
 
 type GameBoardProps = {
   checkedKing?: Square;
@@ -41,6 +58,12 @@ export function GameBoard({
   selectedSquare,
   turn,
 }: GameBoardProps) {
+  const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
+    fen,
+    marks: new Set(),
+  });
+  const marks = marksState.fen === fen ? marksState.marks : NO_MARKS;
+
   const squareStyles = useMemo(() => {
     const styles: Record<string, CSSProperties> = {};
 
@@ -80,8 +103,19 @@ export function GameBoard({
       };
     }
 
+    for (const square of marks) {
+      const existing = styles[square]?.backgroundImage;
+      styles[square] = {
+        ...styles[square],
+        backgroundImage: [
+          "linear-gradient(var(--board-mark), var(--board-mark))",
+          existing && existing !== "none" ? existing : "",
+        ].filter(Boolean).join(", "),
+      };
+    }
+
     return styles;
-  }, [checkedKing, lastMove, legalMoves, selectedSquare]);
+  }, [checkedKing, lastMove, legalMoves, marks, selectedSquare]);
 
   const options = useMemo<ChessboardOptions>(
     () => ({
@@ -92,6 +126,10 @@ export function GameBoard({
       showNotation: true,
       showAnimations: true,
       allowDragging: !isGameOver && !interactionLocked,
+      allowDrawingArrows: true,
+      clearArrowsOnClick: true,
+      clearArrowsOnPositionChange: true,
+      arrowOptions,
       canDragPiece: ({ piece }) =>
         !isGameOver && !interactionLocked && piece.pieceType.startsWith(turn),
       boardStyle: {
@@ -114,6 +152,22 @@ export function GameBoard({
       onSquareClick: ({ square }) => {
         if (!interactionLocked && isChessSquare(square)) {
           onSquareClick(square);
+        }
+      },
+      onSquareRightClick: ({ square }) => {
+        if (isChessSquare(square)) {
+          setMarksState((previous) => ({
+            fen,
+            marks: toggleSquareMark(
+              previous.fen === fen ? previous.marks : NO_MARKS,
+              square,
+            ),
+          }));
+        }
+      },
+      onSquareMouseDown: (_args, event) => {
+        if (event.button === 0) {
+          setMarksState({ fen, marks: NO_MARKS });
         }
       },
       onPieceDrag: ({ square }) => {
