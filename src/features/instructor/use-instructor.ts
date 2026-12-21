@@ -73,5 +73,5 @@ export function useInstructor({ moves, enabled, elo, repertoire }: UseInstructor
     setAttempt((value) => value + 1);
   }, []);
 
-  return { reviews, busy, error, retry };
+  return { analyses, reviews, busy, error, retry };
 }

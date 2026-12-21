@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getOpening } from "@/lib/chess";
 import type { Analyser, EngineLine } from "@/lib/engine";
 import { parseInfoLine } from "@/lib/engine";
-import { analysePly, buildReviews, plyKey, type AnalysisCache, type PlyAnalysis } from "./review";
+import { analysePly, buildReviews, deriveThreatArrow, plyKey, type AnalysisCache, type PlyAnalysis } from "./review";
 
 /** Motore finto: restituisce linee prestabilite per FEN, e conta le chiamate. */
 class FakeEngine implements Analyser {
@@ -25,6 +25,31 @@ async function analyseAll(engine: Analyser, sans: string[]) {
   }
   return { moves, analyses };
 }
+
+describe("deriveThreatArrow", () => {
+  it("returns the opponent's principal move after a blunder", () => {
+    const analysis: PlyAnalysis = {
+      before: [],
+      after: [{ move: "c6d5", cp: 300, depth: 12 }],
+      terminal: null,
+    };
+    expect(deriveThreatArrow(analysis, "blunder", 0.35)).toEqual({
+      startSquare: "c6",
+      endSquare: "d5",
+    });
+  });
+
+  it("returns null for book, weak losses and missing lines", () => {
+    const analysis: PlyAnalysis = {
+      before: [],
+      after: [],
+      terminal: null,
+    };
+    expect(deriveThreatArrow(analysis, "book", 0.5)).toBeNull();
+    expect(deriveThreatArrow(analysis, "mistake", 0.05)).toBeNull();
+    expect(deriveThreatArrow(analysis, "blunder", 0.35)).toBeNull();
+  });
+});
 
 describe("parseInfoLine", () => {
   it("legge punteggio, profondità e prima mossa", () => {

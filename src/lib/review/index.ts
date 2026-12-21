@@ -4,6 +4,7 @@ export {
   buildReview,
   buildReviews,
   plyKey,
+  deriveThreatArrow,
   type AnalysisCache,
   type PlyAnalysis,
   type ReviewContext,

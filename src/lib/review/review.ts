@@ -24,6 +24,27 @@ export interface PlyAnalysis {
   terminal: "checkmate" | "draw" | null;
 }
 
+export type ThreatArrow = {
+  startSquare: string;
+  endSquare: string;
+};
+
+export function deriveThreatArrow(
+  analysis: PlyAnalysis | null,
+  rank: MoveReview["rank"] | null,
+  loss: number,
+): ThreatArrow | null {
+  if (!analysis || !rank || rank === "book") return null;
+  const threshold =
+    rank === "blunder" ? 0.2 : rank === "miss" ? 0.1 : rank === "mistake" ? 0.2 : 0;
+  if (loss < threshold) return null;
+  const move = analysis.after[0]?.move;
+  const match = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(move ?? "");
+  return match
+    ? { startSquare: match[1], endSquare: match[2] }
+    : null;
+}
+
 /** Cache per FEN: conserva le promesse, così due richieste uguali condividono un'unica analisi. */
 export type AnalysisCache = Map<string, Promise<EngineLine[]>>;
 
