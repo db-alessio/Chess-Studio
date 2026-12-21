@@ -10,6 +10,8 @@ export function PlayerStrip({
   isGameOver,
   name,
   isThinking = false,
+  clockMs,
+  clockRunning,
 }: {
   color: Color;
   isActive: boolean;
@@ -17,7 +19,19 @@ export function PlayerStrip({
   isGameOver: boolean;
   name: string;
   isThinking?: boolean;
+  clockMs?: number;
+  clockRunning?: boolean;
 }) {
+  function formatClock(ms: number): string {
+    const totalTenths = Math.max(0, Math.ceil(ms / 100));
+    const tenths = totalTenths % 10;
+    const totalSeconds = Math.floor(totalTenths / 10);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return ms < 10_000
+      ? `${minutes}:${seconds.toString().padStart(2, "0")}.${tenths}`
+      : `${minutes}:${seconds.toString().padStart(2, "0")}`;
+  }
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
       <div className={cn("player-avatar", color === "w" ? "player-avatar--white" : "player-avatar--black")}>
@@ -28,6 +42,14 @@ export function PlayerStrip({
         <span className="player-color">{color === "w" ? "BIANCO" : "NERO"}</span>
       </div>
       <div className="player-turn">
+        {clockMs !== undefined && (
+          <span
+            className={`player-clock${clockRunning ? " player-clock--active" : ""}${clockMs < 10_000 ? " player-clock--alarm" : ""}`}
+            aria-label={`${Math.ceil(clockMs / 1000)} secondi`}
+          >
+            {formatClock(clockMs)}
+          </span>
+        )}
         {isWinner ? (
           <Badge className="winner-badge">Vincitore</Badge>
         ) : isActive ? (

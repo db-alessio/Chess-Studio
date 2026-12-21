@@ -10,7 +10,7 @@ import {
   Plus,
   ArrowUUpLeft,
 } from "@/components/ui/phosphor-icons";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useActiveGameStatus } from "@/components/app-shell";
@@ -45,6 +45,8 @@ import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength"
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { applyMove, startClock, remainingFor, pause, resume, flagged, hasMatingMaterial, type ClockState, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
+import { TimeControlPicker } from "./components/time-control-picker";
 
 type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
@@ -95,6 +97,19 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [instructorElo, setInstructorElo] = useState(INSTRUCTOR_ELO_DEFAULT);
   const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
   const [openingId, setOpeningId] = useState("");
+  const [timeControlId, setTimeControlId] = useState(() => {
+    if (typeof window === "undefined") return mode === "instructor" ? "unlimited" : "10+0";
+    try {
+      return localStorage.getItem("chess-studio-time-control")
+        ?? (mode === "instructor" ? "unlimited" : "10+0");
+    } catch {
+      return mode === "instructor" ? "unlimited" : "10+0";
+    }
+  });
+  const [timeControl, setTimeControl] = useState<TimeControl | null>(null);
+  const [clock, setClock] = useState<ClockState | null>(null);
+  const [clockNow, setClockNow] = useState(() => performance.now());
+  const previousHistoryLength = useRef(0);
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(() => new Set());
   const setHasActiveGame = useActiveGameStatus();
   const {
@@ -118,7 +133,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   } = useLocalGame();
   const lastMove = history.at(-1);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
-  const isGameOver = outcome.type !== "active" || hasResigned;
+  const timeFlagged = clock ? flagged(clock, clockNow) : null;
+  const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
+  const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
     appendMove(move);
   }, [appendMove]);
@@ -136,6 +153,19 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     elo: instructorElo,
     repertoire: opening,
   });
+
+  useEffect(() => {
+    if (!isStarted || !timeControl || timeControl.initialMs === null) return;
+    if (history.length === previousHistoryLength.current) return;
+    const now = performance.now();
+    if (history.length === 1 && clock === null) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setClock(applyMove(startClock(timeControl.initialMs, timeControl.incrementMs, now), now));
+    } else if (clock) {
+      setClock((state) => state ? applyMove(state, now) : state);
+    }
+    previousHistoryLength.current = history.length;
+  }, [history.length, isStarted, timeControl, clock]);
 
   let lastHumanMoveIndex = -1;
   for (let index = history.length - 1; index >= 0; index -= 1) {
@@ -168,6 +198,23 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     lastReview: lastHumanReview,
     acknowledged,
   });
+  useEffect(() => {
+    if (!clock || guard.status !== "idle") return;
+    const interval = window.setInterval(
+      () => setClockNow(performance.now()),
+      remainingFor(clock, clock.moving, performance.now()) < 20_000 ? 100 : 250,
+    );
+    return () => window.clearInterval(interval);
+  }, [clock, guard.status]);
+
+  useEffect(() => {
+    if (!clock) return;
+    const now = performance.now();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setClock((state) => state
+      ? guard.status === "idle" ? resume(state, now) : pause(state, now)
+      : state);
+  }, [guard.status, clock]);
   const { engineStatus, isThinking } = useBotEngine({
     enabled: isStarted,
     paused: guard.status !== "idle",
@@ -188,6 +235,15 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         : "Stockfish";
 
   function startBotGame() {
+    const control = TIME_CONTROLS.find((item) => item.id === timeControlId) ?? TIME_CONTROLS.find((item) => item.id === "10+0")!;
+    setTimeControl(control);
+    try {
+      localStorage.setItem("chess-studio-time-control", control.id);
+    } catch {
+      // localStorage may be unavailable in privacy modes.
+    }
+    setClock(null);
+    previousHistoryLength.current = 0;
     const nextPlayerColor = botColorChoice === "random"
       ? randomColor()
       : botColorChoice;
@@ -202,6 +258,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function startNewGame() {
     resetGame();
+    setClock(null);
+    setTimeControl(null);
+    previousHistoryLength.current = 0;
     setHasResigned(false);
     setAcknowledged(new Set());
     setIsStarted(false);
@@ -210,7 +269,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function analyzeFinishedGame() {
     if (history.length === 0 || !isGameOver) return;
-    const result = hasResigned
+    const result = timeFlagged
+      ? timeDraw
+        ? "1/2-1/2" as const
+        : timeFlagged === "w" ? "0-1" as const : "1-0" as const
+      : hasResigned
       ? playerColor === "w" ? "0-1" as const : "1-0" as const
       : outcome.type === "draw"
         ? "1/2-1/2" as const
@@ -228,6 +291,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       white: playerColor === "w" ? "Tu" : "Stockfish",
       black: playerColor === "b" ? "Tu" : "Stockfish",
       result,
+      timeControl: timeControl?.initialMs && timeControl.initialMs !== null
+        ? `${timeControl.initialMs / 1000}+${timeControl.incrementMs / 1000}`
+        : undefined,
+      termination: timeFlagged ? "Time forfeit" : undefined,
     });
     saveGameForAnalysis({
       pgn,
@@ -278,6 +345,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           : "Partita in corso";
   const outcomeTone = hasResigned
     ? "loss"
+    : timeFlagged
+      ? timeDraw
+        ? "draw"
+        : timeFlagged === playerColor ? "loss" : "win"
     : outcome.type === "draw"
       ? "draw"
       : outcome.type === "checkmate"
@@ -300,13 +371,21 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           })),
           white: playerColor === "w" ? "Tu" : "Stockfish",
           black: playerColor === "b" ? "Tu" : "Stockfish",
-          result: hasResigned
+          result: timeFlagged
+            ? timeDraw
+              ? "1/2-1/2" as const
+              : timeFlagged === "w" ? "0-1" as const : "1-0" as const
+            : hasResigned
             ? playerColor === "w" ? "0-1" as const : "1-0" as const
             : outcome.type === "draw"
               ? "1/2-1/2" as const
               : outcome.type === "checkmate"
                 ? outcome.winner === "w" ? "1-0" as const : "0-1" as const
                 : "1/2-1/2" as const,
+          timeControl: timeControl?.initialMs
+            ? `${timeControl.initialMs / 1000}+${timeControl.incrementMs / 1000}`
+            : undefined,
+          termination: timeFlagged ? "Time forfeit" : undefined,
         }),
         whiteName: playerColor === "w" ? "Tu" : "Stockfish",
         blackName: playerColor === "b" ? "Tu" : "Stockfish",
@@ -344,6 +423,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isGameOver={isGameOver}
               name={playerName("b")}
               isThinking={isThinking && botColor === "b"}
+              clockMs={clock ? remainingFor(clock, "b", clockNow) : undefined}
+              clockRunning={clock?.running === true && clock.moving === "b" && isStarted && !isGameOver}
             />
 
             <div className="board-frame" role="group" aria-label="Scacchiera">
@@ -355,6 +436,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 interactionLocked={interactionLocked}
                 legalMoves={legalMoves}
                 lastMove={lastMove}
+                moveBadge={
+                  lastHumanMove && lastHumanReview
+                    ? { square: lastHumanMove.to, rank: lastHumanReview.rank }
+                    : null
+                }
                 onDropPiece={handleDropPiece}
                 onDragPiece={handleDragPiece}
                 onDragCancel={clearSelection}
@@ -381,6 +467,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isGameOver={isGameOver}
               name={playerName("w")}
               isThinking={isThinking && botColor === "w"}
+              clockMs={clock ? remainingFor(clock, "w", clockNow) : undefined}
+              clockRunning={clock?.running === true && clock.moving === "w" && isStarted && !isGameOver}
             />
           </section>
 
@@ -422,6 +510,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     ))}
                   </div>
                 </fieldset>
+                <TimeControlPicker
+                  value={timeControlId}
+                  onChange={(control) => setTimeControlId(control.id)}
+                />
                 {mode === "bot" ? (
                   <label className="setup-group setup-level">
                     <span>Livello</span>
@@ -508,7 +600,15 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       <ArrowsLeftRight weight="duotone" aria-hidden="true" />
                     )}
                   </span>
-                  <span>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</span>
+                  <span>
+                    {timeFlagged
+                      ? timeDraw
+                        ? "Patta per materiale insufficiente dell'avversario"
+                        : `Il ${colorName(timeFlagged)} ha esaurito il tempo`
+                      : hasResigned
+                        ? "Hai abbandonato la partita"
+                        : outcomeLabel(outcome)}
+                  </span>
                 </div>
 
                 <MoveList history={history} reviews={mode === "instructor" ? instructor.reviews : undefined} />

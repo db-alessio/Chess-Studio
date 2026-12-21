@@ -10,6 +10,8 @@ export interface BuildPgnOptions {
   black: string;
   result: "1-0" | "0-1" | "1/2-1/2" | "*";
   date?: string;
+  timeControl?: string;
+  termination?: string;
 }
 
 export type ParsePgnResult =
@@ -26,6 +28,8 @@ export function buildPgn({
   black,
   result,
   date,
+  timeControl,
+  termination,
 }: BuildPgnOptions): string {
   const chess = new Chess();
   for (const move of moves) {
@@ -38,6 +42,8 @@ export function buildPgn({
   chess.setHeader("White", white);
   chess.setHeader("Black", black);
   chess.setHeader("Result", result);
+  if (timeControl) chess.setHeader("TimeControl", timeControl);
+  if (termination) chess.setHeader("Termination", termination);
   return chess.pgn();
 }
 
