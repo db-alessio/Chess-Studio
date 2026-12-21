@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RANK_INFO, getOpening, type MoveRank } from "@/lib/chess";
 import { buildComment, buildRepertoireNote } from "./comments";
 import type { InstructorTone } from "./personas";
-import type { MoveReview } from "./types";
+import type { MoveReview } from "@/lib/review";
 
 const review = (rank: MoveRank, ply = 0, bestSan: string | null = "Nf3"): MoveReview => ({
   ply,

@@ -12,7 +12,7 @@ import {
   INSTRUCTOR_ELO_MIN,
   type InstructorPersona,
 } from "./personas";
-import type { MoveReview } from "./types";
+import type { MoveReview } from "@/lib/review";
 
 export function InstructorAvatar({ persona }: { persona: InstructorPersona }) {
   return (

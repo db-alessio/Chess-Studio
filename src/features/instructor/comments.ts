@@ -1,6 +1,6 @@
 import type { MoveRank, Opening, RepertoireNote } from "@/lib/chess";
 import type { InstructorTone } from "./personas";
-import type { MoveReview } from "./types";
+import type { MoveReview } from "@/lib/review";
 
 /** Due varianti per grado e tono; si alternano in base alla semimossa per non ripetersi. */
 const BASE: Record<InstructorTone, Record<MoveRank, [string, string]>> = {

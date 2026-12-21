@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getGuardState, type GuardInput } from "./guard";
-import type { MoveReview } from "./types";
+import type { MoveReview } from "@/lib/review";
 
 const review = (rank: MoveReview["rank"]): MoveReview => ({
   ply: 4,

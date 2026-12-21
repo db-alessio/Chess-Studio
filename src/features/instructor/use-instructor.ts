@@ -10,7 +10,7 @@ import {
   plyKey,
   type AnalysisCache,
   type PlyAnalysis,
-} from "./review";
+} from "@/lib/review";
 
 interface UseInstructorOptions {
   moves: readonly Move[];

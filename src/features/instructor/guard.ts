@@ -1,5 +1,5 @@
 import type { MoveRank } from "@/lib/chess";
-import type { MoveReview } from "./types";
+import type { MoveReview } from "@/lib/review";
 
 export type GuardLevel = "off" | "blunder" | "mistake";
 

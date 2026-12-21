@@ -12,6 +12,6 @@ export {
   INSTRUCTOR_ELO_DEFAULT,
   type InstructorPersona,
 } from "./personas";
-export { plyKey } from "./review";
-export type { MoveReview } from "./types";
+export { plyKey } from "@/lib/review";
+export type { MoveReview } from "@/lib/review";
 export { useInstructor } from "./use-instructor";
