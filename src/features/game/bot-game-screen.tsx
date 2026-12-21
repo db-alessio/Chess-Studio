@@ -11,6 +11,7 @@ import {
   ArrowUUpLeft,
 } from "@/components/ui/phosphor-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Arrow } from "react-chessboard";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useActiveGameStatus } from "@/components/app-shell";
@@ -35,6 +36,7 @@ import {
   useInstructor,
   type GuardLevel,
 } from "@/features/instructor";
+import { deriveThreatArrow } from "@/lib/review";
 import { GameBoard } from "./components/game-board";
 import { MoveList } from "./components/move-list";
 import { PlayerStrip } from "./components/player-strip";
@@ -45,7 +47,7 @@ import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength"
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { applyMove, startClock, remainingFor, pause, resume, flagged, hasMatingMaterial, type ClockState, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
+import { applyMove, startClock, remainingFor, pause, resume, flagged, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
 import { TimeControlPicker } from "./components/time-control-picker";
 
 type GameMode = "bot" | "instructor";
@@ -108,9 +110,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   });
   const [timeControl, setTimeControl] = useState<TimeControl | null>(null);
   const [clock, setClock] = useState<ClockState | null>(null);
+  const [clockSnapshots, setClockSnapshots] = useState<ClockSnapshot[]>([]);
   const [clockNow, setClockNow] = useState(() => performance.now());
   const previousHistoryLength = useRef(0);
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(() => new Set());
+  const [threatVisible, setThreatVisible] = useState(false);
   const setHasActiveGame = useActiveGameStatus();
   const {
     checkedKing,
@@ -159,10 +163,20 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     if (history.length === previousHistoryLength.current) return;
     const now = performance.now();
     if (history.length === 1 && clock === null) {
+      const next = applyMove(startClock(timeControl.initialMs, timeControl.incrementMs, now), now);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setClock(applyMove(startClock(timeControl.initialMs, timeControl.incrementMs, now), now));
+      setClock(next);
+      setClockSnapshots([{ ply: 1, state: { ...next, remaining: { ...next.remaining } } }]);
     } else if (clock) {
-      setClock((state) => state ? applyMove(state, now) : state);
+      setClock((state) => {
+        if (!state) return state;
+        const next = applyMove(state, now);
+        setClockSnapshots((snapshots) => [
+          ...snapshots.slice(0, history.length - 1),
+          createClockSnapshot(history.length, next),
+        ]);
+        return next;
+      });
     }
     previousHistoryLength.current = history.length;
   }, [history.length, isStarted, timeControl, clock]);
@@ -179,6 +193,21 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const lastHumanReview = mode === "instructor"
     ? instructor.reviews[lastHumanMoveIndex] ?? null
     : null;
+  const threatArrow = useMemo<Arrow[]>(() => {
+    if (
+      mode !== "instructor"
+      || !threatVisible
+      || !lastHumanMove
+      || history.at(-1) !== lastHumanMove
+      || !lastHumanReview
+      || !lastHumanKey
+    ) return [];
+    const analysis = instructor.analyses[lastHumanKey] ?? null;
+    const threat = deriveThreatArrow(analysis, lastHumanReview.rank, lastHumanReview.loss);
+    return threat
+      ? [{ startSquare: threat.startSquare, endSquare: threat.endSquare, color: "var(--board-threat)" }]
+      : [];
+  }, [history, instructor.analyses, lastHumanKey, lastHumanMove, lastHumanReview, mode, threatVisible]);
   let lastBotMoveIndex = -1;
   for (let index = history.length - 1; index >= 0; index -= 1) {
     if (history[index]?.color === botColor) {
@@ -247,6 +276,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       }
     }
     setClock(null);
+    setClockSnapshots([]);
     previousHistoryLength.current = 0;
     const nextPlayerColor = botColorChoice === "random"
       ? randomColor()
@@ -263,6 +293,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   function startNewGame() {
     resetGame();
     setClock(null);
+    setClockSnapshots([]);
     setTimeControl(null);
     previousHistoryLength.current = 0;
     setHasResigned(false);
@@ -310,7 +341,23 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   }
 
   function undoCurrentMove() {
+    if (timeFlagged) return;
+    setThreatVisible(false);
+    const targetLength = lastMove?.color === botColor
+      ? Math.max(0, history.length - 2)
+      : Math.max(0, history.length - 1);
     undoBotMove(playerColor);
+    if (timeControl?.initialMs) {
+      const snapshot = clockSnapshots[targetLength - 1] ?? null;
+      if (snapshot) {
+        setClock(restoreClockSnapshot(snapshot, performance.now()));
+        setClockSnapshots((snapshots) => snapshots.slice(0, targetLength));
+      } else {
+        setClock(null);
+        setClockSnapshots([]);
+      }
+      previousHistoryLength.current = targetLength;
+    }
   }
 
   function acknowledgeLastHumanMove() {
@@ -325,11 +372,14 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   }
 
   function handleSquareClick(square: string) {
+    setThreatVisible(false);
     selectSquare(square);
   }
 
   function handleDropPiece(from: string, to: string): boolean {
-    return dropPiece(from, to);
+    const moved = dropPiece(from, to);
+    if (moved && mode === "instructor") setThreatVisible(true);
+    return moved;
   }
 
   function handleDragPiece(square: string) {
@@ -451,6 +501,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 onSquareClick={handleSquareClick}
                 selectedSquare={selectedSquare}
                 turn={game.turn()}
+                arrows={threatArrow}
               />
             </div>
 

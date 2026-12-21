@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyMove, flagged, pause, remainingFor, resume, startClock } from "./clock";
+import { applyMove, createClockSnapshot, flagged, pause, remainingFor, restoreClockSnapshot, resume, startClock } from "./clock";
 
 describe("clock", () => {
   it("starts both colors and waits before counting down", () => {
@@ -25,5 +25,14 @@ describe("clock", () => {
   it("reports a flag when time reaches zero", () => {
     const state = startClock(1_000, 0, 100);
     expect(flagged(state, 1_100)).toBe("w");
+  });
+
+  it("restores a ply snapshot with a fresh timestamp", () => {
+    const afterMove = applyMove(startClock(60_000, 1_000, 100), 10_100);
+    const snapshot = createClockSnapshot(1, afterMove);
+    const restored = restoreClockSnapshot(snapshot, 20_000);
+    expect(restored.remaining).toEqual(afterMove.remaining);
+    expect(restored.moving).toBe(afterMove.moving);
+    expect(restored.startedAt).toBe(20_000);
   });
 });

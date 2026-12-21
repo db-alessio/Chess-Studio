@@ -76,6 +76,7 @@
   --board-selected: rgba(242, 177, 79, 0.78);
   --board-mark: rgba(220, 55, 55, 0.58);
   --board-arrow: #ffaa00;
+  --board-threat: #e45e62;
   --board-check: rgba(232, 116, 90, 0.84);
   --board-legal-dot: rgba(20, 17, 15, 0.72);
   --board-legal-capture: rgba(20, 17, 15, 0.82);
@@ -2232,6 +2233,8 @@
   color: var(--foreground, oklch(0.86 0.01 100));
   font-size: 12px;
   line-height: 1.45;
+  max-height: 96px;
+  overflow: visible;
 }
 
 .instructor-repertoire {
@@ -2669,14 +2672,14 @@
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.42);
+  border: 1.5px solid rgba(20, 17, 15, 0.82);
   border-radius: 50%;
   background: var(--rank-best);
-  color: #17130f;
+  color: #fff;
   font-family: var(--font-heading);
   font-weight: 900;
   line-height: 1;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.34);
   vertical-align: middle;
 }
 
@@ -2700,8 +2703,8 @@
   display: grid;
   place-items: center;
   pointer-events: none;
-  width: clamp(16px, 24%, 28px);
-  height: clamp(16px, 24%, 28px);
+  width: clamp(18px, 42%, 34px);
+  height: clamp(18px, 42%, 34px);
 }
 
 .board-move-badge .move-rank-icon {
