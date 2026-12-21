@@ -39,6 +39,13 @@ test("the active navigation item follows the current route", async ({ page }, te
     : page.locator(".desktop-nav-link[aria-current='page']");
   await expect(activeHome).toHaveText("Home");
 
+  await page.goto("/analisi");
+  if (testInfo.project.name === "Mobile Chrome") {
+    await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Analisi");
+  } else {
+    await expect(page.locator(".desktop-nav-link[aria-current='page']")).toContainText("Analisi");
+  }
+
   await page.goto("/gioca/istruttore");
   if (testInfo.project.name === "Mobile Chrome") {
     await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
