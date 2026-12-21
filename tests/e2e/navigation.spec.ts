@@ -2,7 +2,10 @@ import { expect, test } from "@playwright/test";
 
 test("the play cards open their matching game routes", async ({ page }) => {
   await page.goto("/");
-  await expect(page.locator(".play-card-link")).toHaveCount(2);
+  await expect(page.locator(".play-card-link")).toHaveCount(5);
+  for (const name of ["Istruttore", "Amico", "Online"]) {
+    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+  }
   for (const name of ["Analisi", "Teoria", "Storico"]) {
     const unavailable = page.getByRole("button", { name: new RegExp(`${name} In arrivo`) });
     await expect(unavailable).toBeDisabled();
@@ -19,6 +22,7 @@ test("the play cards open their matching game routes", async ({ page }) => {
 test("each route has Italian page metadata", async ({ page }) => {
   for (const [route, title] of [
     ["/", "Home | Chess Studio"],
+    ["/gioca/istruttore", "Istruttore | Chess Studio"],
     ["/gioca/bot", "Gioca contro il bot | Chess Studio"],
     ["/gioca/locale", "Partita locale | Chess Studio"],
   ]) {
@@ -33,6 +37,13 @@ test("the active navigation item follows the current route", async ({ page }, te
     ? page.locator(".mobile-nav-link[aria-current='page']")
     : page.locator(".desktop-nav-link[aria-current='page']");
   await expect(activeHome).toHaveText("Home");
+
+  await page.goto("/gioca/istruttore");
+  if (testInfo.project.name === "Mobile Chrome") {
+    await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
+  } else {
+    await expect(page.locator(".desktop-nav-sublink[aria-current='page']")).toHaveText("Istruttore");
+  }
 
   await page.goto("/gioca/bot");
   if (testInfo.project.name === "Mobile Chrome") {

@@ -14,6 +14,7 @@ export {
   Flag,
   GlobeHemisphereEast,
   House,
+  GraduationCap,
   Play,
   Plus,
   Robot,

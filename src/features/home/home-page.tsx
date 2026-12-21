@@ -5,11 +5,13 @@ import {
   ChartBar,
   ClockCounterClockwise,
   GlobeHemisphereEast,
+  GraduationCap,
   Robot,
   TrendUp,
   UsersThree,
 } from "@/components/ui/phosphor-icons";
 import { GuardedLink } from "@/components/app-shell";
+import { GAME_MODES, type GameModeId } from "@/lib/game-modes";
 
 const improvements = [
   {
@@ -57,6 +59,21 @@ function PieceArtwork({ piece }: { piece: string }) {
 }
 
 export function HomePage() {
+  const modeIcons: Record<GameModeId, typeof GraduationCap> = {
+    instructor: GraduationCap,
+    bot: Robot,
+    local: UsersThree,
+    friend: UsersThree,
+    online: GlobeHemisphereEast,
+  };
+  const pieces: Record<GameModeId, string> = {
+    instructor: "wN",
+    bot: "bN",
+    local: "wK",
+    friend: "wQ",
+    online: "bB",
+  };
+
   return (
     <main className="home-page">
       <header className="home-intro">
@@ -75,64 +92,39 @@ export function HomePage() {
       <section className="home-section" aria-labelledby="play-heading">
         <h2 className="home-section-title" id="play-heading">Gioca</h2>
         <div className="play-cards">
-          <GuardedLink href="/gioca/bot" className="play-card-link play-card-link--featured">
-            <article className="play-card play-card--featured feature-card feature-card--bot">
-              <div className="play-card-art">
-                <span className="icon-tile" aria-hidden="true">
-                  <Robot size={24} weight="duotone" />
-                </span>
-                <PieceArtwork piece="bN" />
-                <span>Da principiante a forte</span>
-              </div>
-              <div className="play-card-content">
-                <div>
-                  <h3>Contro il bot</h3>
-                  <p>Allena le tue mosse contro Stockfish, al tuo ritmo.</p>
+          {GAME_MODES.map((mode) => {
+            const Icon = modeIcons[mode.id];
+            const card = (
+              <article className={`play-card${mode.id === "bot" ? " play-card--featured" : ""}${mode.href === null ? " play-card--disabled" : ""} feature-card feature-card--${mode.id}${mode.href === null ? " feature-card--disabled" : ""}`}>
+                <div className={`play-card-art${mode.id !== "bot" ? " play-card-art--quiet" : ""}`}>
+                  <span className="icon-tile" aria-hidden="true">
+                    <Icon size={24} weight="duotone" />
+                  </span>
+                  <PieceArtwork piece={pieces[mode.id]} />
                 </div>
-                <span className="card-action card-action--primary">
-                  Gioca <ArrowRight weight="duotone" aria-hidden="true" />
-                </span>
-              </div>
-            </article>
-          </GuardedLink>
-
-          <GuardedLink href="/gioca/locale" className="play-card-link">
-            <article className="play-card feature-card feature-card--local">
-              <div className="play-card-art play-card-art--quiet">
-                <span className="icon-tile" aria-hidden="true">
-                  <UsersThree size={24} weight="duotone" />
-                </span>
-                <PieceArtwork piece="wK" />
-                <span>Una scacchiera, due persone</span>
-              </div>
-              <div className="play-card-content">
-                <div>
-                  <h3>2 giocatori</h3>
-                  <p>Fai una partita insieme, sullo stesso dispositivo.</p>
+                <div className="play-card-content">
+                  <div>
+                    <h3>{mode.title}</h3>
+                    <p>{mode.description}</p>
+                  </div>
+                  {mode.href ? (
+                    <span className={`card-action${mode.id === "bot" ? " card-action--primary" : ""}`}>
+                      Gioca <ArrowRight weight="duotone" aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span className="coming-soon-badge">In arrivo</span>
+                  )}
                 </div>
-                <span className="card-action">
-                  Gioca <ArrowRight weight="duotone" aria-hidden="true" />
-                </span>
-              </div>
-            </article>
-          </GuardedLink>
-
-          <article className="play-card play-card--disabled feature-card feature-card--online feature-card--disabled">
-            <div className="play-card-art play-card-art--quiet">
-              <span className="icon-tile" aria-hidden="true">
-                <GlobeHemisphereEast size={24} weight="duotone" />
-              </span>
-              <PieceArtwork piece="bB" />
-              <span>Partite contro altre persone</span>
-            </div>
-            <div className="play-card-content">
-              <div>
-                <h3>Online</h3>
-                <p>Presto potrai sfidare giocatori da ogni luogo.</p>
-              </div>
-              <span className="coming-soon-badge">In arrivo</span>
-            </div>
-          </article>
+              </article>
+            );
+            return mode.href ? (
+              <GuardedLink key={mode.id} href={mode.href} className={`play-card-link${mode.id === "bot" ? " play-card-link--featured" : ""}`}>
+                {card}
+              </GuardedLink>
+            ) : (
+              <div key={mode.id} className="play-card-link">{card}</div>
+            );
+          })}
         </div>
       </section>
 

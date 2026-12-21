@@ -5,6 +5,13 @@ game against Stockfish in the browser. It uses `chess.js` for legal move
 generation and game rules. No account, database, online service, or clock is
 required.
 
+## Modalità
+
+- Istruttore: commenti su ogni mossa e guardia sugli errori.
+- Bot: partita contro Stockfish senza commenti.
+- Locale: due giocatori sullo stesso dispositivo.
+- Amico e Online: in arrivo.
+
 ## Requirements
 
 - Node.js 20.9 or newer
@@ -17,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Choose two players or play
+Open [http://localhost:3000](http://localhost:3000). Choose Istruttore, two players or play
 against the bot, select your color and one of six levels, then use click/tap or
 drag and drop. The game supports legal-move highlights, promotion, move history,
 undo, board rotation, resignation, and game outcomes.

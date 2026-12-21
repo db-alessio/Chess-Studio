@@ -5,8 +5,12 @@ import {
   ChartBar,
   ClockCounterClockwise,
   Crown,
+  GraduationCap,
   House,
   Play,
+  Robot,
+  UsersThree,
+  GlobeHemisphereEast,
 } from "@/components/ui/phosphor-icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -26,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { GAME_MODES, type GameModeId } from "@/lib/game-modes";
 
 type NavigationGuard = {
   hasActiveGame: boolean;
@@ -127,6 +132,13 @@ const comingSoonItems = [
 
 function DesktopNavigation({ pathname }: { pathname: string }) {
   const isGameRoute = pathname.startsWith("/gioca/");
+  const gameIcons: Record<GameModeId, typeof Play> = {
+    instructor: GraduationCap,
+    bot: Robot,
+    local: UsersThree,
+    friend: UsersThree,
+    online: GlobeHemisphereEast,
+  };
   return (
     <aside className="desktop-sidebar" aria-label="Navigazione principale">
       <GuardedLink href="/" className="nav-brand-link">
@@ -160,20 +172,32 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
             Gioca
           </span>
           <div className="desktop-nav-subitems">
-            <GuardedLink
-              href="/gioca/bot"
-              className={`desktop-nav-sublink desktop-nav-sublink--bot${pathname === "/gioca/bot" ? " desktop-nav-sublink--active" : ""}`}
-              ariaCurrent={pathname === "/gioca/bot" ? "page" : undefined}
-            >
-              Contro il bot
-            </GuardedLink>
-            <GuardedLink
-              href="/gioca/locale"
-              className={`desktop-nav-sublink desktop-nav-sublink--local${pathname === "/gioca/locale" ? " desktop-nav-sublink--active" : ""}`}
-              ariaCurrent={pathname === "/gioca/locale" ? "page" : undefined}
-            >
-              2 giocatori
-            </GuardedLink>
+              {GAME_MODES.filter((mode) => mode.href !== null).map((mode) => (
+                <GuardedLink
+                  key={mode.id}
+                  href={mode.href as string}
+                  className={`desktop-nav-sublink desktop-nav-sublink--${mode.id}${pathname === mode.href ? " desktop-nav-sublink--active" : ""}`}
+                  ariaCurrent={pathname === mode.href ? "page" : undefined}
+                >
+                  {mode.title}
+                </GuardedLink>
+              ))}
+              {GAME_MODES.filter((mode) => mode.href === null).map((mode) => {
+                const Icon = gameIcons[mode.id];
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    className="desktop-nav-sublink desktop-nav-sublink--disabled"
+                    aria-disabled="true"
+                    disabled
+                  >
+                    <Icon size={16} weight="duotone" aria-hidden="true" />
+                    <span>{mode.label}</span>
+                    <span className="nav-coming-soon">In arrivo</span>
+                  </button>
+                );
+              })}
           </div>
         </div>
 
