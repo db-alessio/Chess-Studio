@@ -108,7 +108,7 @@ test("mobile analysis has no horizontal overflow and 44px navigation", async ({ 
     document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
   expect(overflow).toBe(true);
-  for (const name of ["Prima", "Precedente", "Successiva", "Ultima"]) {
+  for (const name of ["Prima posizione", "Precedente", "Successiva", "Ultima posizione"]) {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }
