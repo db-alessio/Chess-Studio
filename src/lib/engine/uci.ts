@@ -1,3 +1,5 @@
+import { STOCKFISH_SCRIPT_URL } from "./config";
+
 export interface EngineLine {
   /** Prima mossa della variante, in notazione UCI (es. "e2e4"). */
   move: string;
@@ -46,7 +48,7 @@ export class UciEngine implements Analyser {
   private rejectActive: ((error: Error) => void) | null = null;
   private disposed = false;
 
-  constructor(private readonly scriptUrl = "/stockfish/stockfish.js") {}
+  constructor(private readonly scriptUrl: string = STOCKFISH_SCRIPT_URL) {}
 
   private exchange(
     commands: string[],

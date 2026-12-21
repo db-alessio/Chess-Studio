@@ -148,7 +148,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     acknowledged,
   });
   const { engineStatus, isThinking } = useBotEngine({
-    enabled: mode === "bot" && isStarted && guard.status === "idle",
+    enabled: mode === "bot" && isStarted,
+    paused: guard.status !== "idle",
     botColor: botColor ?? "b",
     level: botLevel,
     moves: moveSequence,

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chess, type Move } from "chess.js";
 import { UciEngine, type EngineSearchLimits } from "@/lib/engine/uci-engine";
 import type { ChessMoveRecord, Color } from "@/lib/chess";
+import { STOCKFISH_SCRIPT_URL } from "@/lib/engine";
 
 export type BotLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -27,6 +28,7 @@ export const BOT_LEVELS: Record<BotLevel, BotLevelConfig> = {
 
 type UseBotEngineOptions = {
   enabled: boolean;
+  paused?: boolean;
   botColor: Color;
   level: BotLevel;
   moves: readonly ChessMoveRecord[];
@@ -72,6 +74,7 @@ function randomMove(moves: readonly ChessMoveRecord[]): ChessMoveRecord {
 
 export function useBotEngine({
   enabled,
+  paused = false,
   botColor,
   level,
   moves,
@@ -89,7 +92,7 @@ export function useBotEngine({
     }
 
     let active = true;
-    const worker = new Worker("/stockfish/stockfish-19-lite-single.js");
+    const worker = new Worker(STOCKFISH_SCRIPT_URL);
     const engine = new UciEngine(worker, { timeoutMs: 20_000 });
     engineRef.current = engine;
 
@@ -118,6 +121,8 @@ export function useBotEngine({
       active = false;
       engineRef.current = null;
       engine.close();
+      // Evita che il motore successivo erediti lo stato "ready" della istanza precedente.
+      setEngineStatus("idle");
     };
   }, [enabled, level]);
 
@@ -125,6 +130,7 @@ export function useBotEngine({
     const engine = engineRef.current;
     if (
       !enabled
+      || paused
       || engineStatus !== "ready"
       || isGameOver
       || turn !== botColor
@@ -184,7 +190,7 @@ export function useBotEngine({
       queueMicrotask(() => setIsThinking(false));
       void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, isGameOver, level, moves, onMove, turn]);
+  }, [botColor, engineStatus, enabled, isGameOver, level, moves, onMove, paused, turn]);
 
   return {
     engineStatus,
