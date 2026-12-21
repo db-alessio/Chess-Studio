@@ -3,6 +3,7 @@ import { Chess, type Move } from "chess.js";
 export * from "./classification";
 export * from "./notation";
 export * from "./openings";
+export * from "./pgn";
 export * from "./tactics";
 
 export type Square = Move["from"];
