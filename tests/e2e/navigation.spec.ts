@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 test("the play cards open their matching game routes", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator(".play-card-link")).toHaveCount(5);
+  await page.goto("/gioca");
+  await expect(page.locator(".play-mode-card")).toHaveCount(5);
   for (const name of ["Istruttore", "Amico", "Online"]) {
-    await expect(page.locator(".play-card h3").filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
+    await expect(page.locator(".play-mode-copy strong").filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
   }
-  await page.locator(".play-card-link").filter({ hasText: "Contro il bot" }).click();
+  await page.locator('[data-testid="play-mode-bot"]').click();
   await expect(page).toHaveURL(/\/gioca\/bot$/);
 
-  await page.goto("/");
-  await page.locator(".play-card-link").filter({ hasText: "2 giocatori" }).click();
+  await page.goto("/gioca");
+  await page.locator('[data-testid="play-mode-local"]').click();
   await expect(page).toHaveURL(/\/gioca\/locale$/);
 });
 
