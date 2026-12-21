@@ -9,7 +9,8 @@ import {
   ClockCounterClockwise as RotateCcw,
   ArrowUUpLeft as Undo2,
 } from "@/components/ui/phosphor-icons";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useActiveGameStatus } from "@/components/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -91,6 +92,7 @@ export function GameScreen() {
     to: Square;
     color: Color;
   } | null>(null);
+  const setHasActiveGame = useActiveGameStatus();
   const board = game.board();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` invalida la memo dopo ogni mossa su `game` (mutabile)
   const history = useMemo(() => game.history({ verbose: true }), [game, revision]);
@@ -100,6 +102,10 @@ export function GameScreen() {
   const checkedKing = outcome.type === "active" && outcome.inCheck
     ? board.flat().find((piece) => piece?.type === "k" && piece.color === game.turn())?.square
     : undefined;
+
+  useEffect(() => {
+    setHasActiveGame(history.length > 0 && outcome.type === "active");
+  }, [history.length, outcome.type, setHasActiveGame]);
 
   function refreshGame() {
     setRevision((value) => value + 1);

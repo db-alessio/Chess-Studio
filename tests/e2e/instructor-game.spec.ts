@@ -53,7 +53,9 @@ test.describe("instructor mode", () => {
 
     const chess = new Chess();
     const sanMoves = await page.locator(".move-san").evaluateAll((elements) =>
-      elements.map((element) => element.textContent?.trim().replace(/!!|\?\?|\?|★|!/g, "").trim()).filter(Boolean),
+      elements.map((element) =>
+        element.childNodes[0]?.textContent?.trim() ?? "",
+      ).filter(Boolean),
     );
     for (const san of sanMoves) {
       try {

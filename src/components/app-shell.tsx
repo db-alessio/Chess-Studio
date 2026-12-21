@@ -179,7 +179,7 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
                   className={`desktop-nav-sublink desktop-nav-sublink--${mode.id}${pathname === mode.href ? " desktop-nav-sublink--active" : ""}`}
                   ariaCurrent={pathname === mode.href ? "page" : undefined}
                 >
-                  {mode.title}
+                  {mode.id === "bot" || mode.id === "local" ? mode.title : mode.label}
                 </GuardedLink>
               ))}
               {GAME_MODES.filter((mode) => mode.href === null).map((mode) => {

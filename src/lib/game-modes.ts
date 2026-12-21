@@ -14,7 +14,7 @@ export const GAME_MODES: readonly GameModeInfo[] = [
   {
     id: "instructor",
     label: "Istruttore",
-    title: "Con l'Istruttore",
+    title: "Istruttore",
     description: "Un bot con nome e avatar che commenta ogni tua mossa e ti ferma sugli errori gravi.",
     href: "/gioca/istruttore",
     againstHuman: false,
@@ -38,7 +38,7 @@ export const GAME_MODES: readonly GameModeInfo[] = [
   {
     id: "friend",
     label: "Amico",
-    title: "Contro un amico",
+    title: "Amico",
     description: "Sfida un amico con un link privato.",
     href: null,
     againstHuman: true,

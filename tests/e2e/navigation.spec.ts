@@ -4,7 +4,7 @@ test("the play cards open their matching game routes", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".play-card-link")).toHaveCount(5);
   for (const name of ["Istruttore", "Amico", "Online"]) {
-    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+    await expect(page.locator(".play-card h3").filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
   }
   for (const name of ["Analisi", "Teoria", "Storico"]) {
     const unavailable = page.getByRole("button", { name: new RegExp(`${name} In arrivo`) });
@@ -65,6 +65,7 @@ test("navigation asks before leaving a game with moves", async ({ page }) => {
   await page.locator('[data-square="e2"]').click();
   await page.locator('[data-square="e4"]').click();
   await expect(page.locator(".move-row")).toHaveCount(1);
+  await page.waitForTimeout(100);
 
   await page.getByRole("link", { name: "Home", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("Hai una partita in corso. Uscire?");
