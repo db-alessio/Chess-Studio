@@ -1,16 +1,11 @@
 "use client";
 
 import {
-  BookOpen,
   ChartBar,
   ClockCounterClockwise,
   Crown,
-  GraduationCap,
   House,
   Play,
-  Robot,
-  UsersThree,
-  GlobeHemisphereEast,
 } from "@/components/ui/phosphor-icons";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -30,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { GAME_MODES, type GameModeId } from "@/lib/game-modes";
 import { AuthNavStatus } from "@/features/auth";
 
 type NavigationGuard = {
@@ -125,19 +119,8 @@ export function GuardedLink({
   );
 }
 
-const comingSoonItems = [
-  { label: "Teoria", Icon: BookOpen, tone: "theory" },
-];
-
 function DesktopNavigation({ pathname }: { pathname: string }) {
-  const isGameRoute = pathname.startsWith("/gioca/");
-  const gameIcons: Record<GameModeId, typeof Play> = {
-    instructor: GraduationCap,
-    bot: Robot,
-    local: UsersThree,
-    friend: UsersThree,
-    online: GlobeHemisphereEast,
-  };
+  const isGameRoute = pathname === "/gioca" || pathname.startsWith("/gioca/");
   return (
     <aside className="desktop-sidebar" aria-label="Navigazione principale">
       <GuardedLink href="/" className="nav-brand-link">
@@ -158,47 +141,16 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           <span>Home</span>
         </GuardedLink>
 
-        <div
-          className={`desktop-nav-group${isGameRoute ? " desktop-nav-group--active" : ""}${pathname === "/gioca/locale" ? " desktop-nav-group--local" : ""}`}
+        <GuardedLink
+          href="/gioca"
+          className={`desktop-nav-link${isGameRoute ? " desktop-nav-link--active" : ""}`}
+          ariaCurrent={isGameRoute ? "page" : undefined}
         >
-          <span className="desktop-nav-heading">
-            <span
-              className={`nav-icon-tile nav-icon-tile--${pathname === "/gioca/locale" ? "local" : "bot"}`}
-              aria-hidden="true"
-            >
-              <Play size={24} weight="duotone" />
-            </span>
-            Gioca
+          <span className="nav-icon-tile nav-icon-tile--bot" aria-hidden="true">
+            <Play size={24} weight="duotone" />
           </span>
-          <div className="desktop-nav-subitems">
-              {GAME_MODES.filter((mode) => mode.href !== null).map((mode) => (
-                <GuardedLink
-                  key={mode.id}
-                  href={mode.href as string}
-                  className={`desktop-nav-sublink desktop-nav-sublink--${mode.id}${pathname === mode.href ? " desktop-nav-sublink--active" : ""}`}
-                  ariaCurrent={pathname === mode.href ? "page" : undefined}
-                >
-                  {mode.id === "bot" || mode.id === "local" ? mode.title : mode.label}
-                </GuardedLink>
-              ))}
-              {GAME_MODES.filter((mode) => mode.href === null).map((mode) => {
-                const Icon = gameIcons[mode.id];
-                return (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    className="desktop-nav-sublink desktop-nav-sublink--disabled"
-                    aria-disabled="true"
-                    disabled
-                  >
-                    <Icon size={16} weight="duotone" aria-hidden="true" />
-                    <span>{mode.label}</span>
-                    <span className="nav-coming-soon">In arrivo</span>
-                  </button>
-                );
-              })}
-          </div>
-        </div>
+          <span>Gioca</span>
+        </GuardedLink>
 
         <GuardedLink
           href="/analisi"
@@ -221,21 +173,6 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           <span>Storico</span>
         </GuardedLink>
 
-        {comingSoonItems.map(({ label, Icon, tone }) => (
-          <button
-            key={label}
-            type="button"
-            className={`desktop-nav-link desktop-nav-link--disabled desktop-nav-link--${tone}`}
-            aria-disabled="true"
-            disabled
-          >
-            <span className={`nav-icon-tile nav-icon-tile--${tone}`} aria-hidden="true">
-              <Icon size={24} weight="duotone" />
-            </span>
-            <span>{label}</span>
-            <span className="nav-coming-soon">In arrivo</span>
-          </button>
-        ))}
       </nav>
       <AuthNavStatus />
     </aside>
@@ -243,14 +180,14 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
 }
 
 function MobileNavigation({ pathname }: { pathname: string }) {
-  const isGameRoute = pathname.startsWith("/gioca/");
+  const isGameRoute = pathname === "/gioca" || pathname.startsWith("/gioca/");
   const items = [
     { label: "Home", href: "/", Icon: House, active: pathname === "/", tone: "home" },
     { label: "Analisi", href: "/analisi", Icon: ChartBar, active: pathname === "/analisi", tone: "analysis" },
     { label: "Storico", href: "/storico", Icon: ClockCounterClockwise, active: pathname === "/storico", tone: "history" },
     {
       label: "Gioca",
-      href: "/gioca/bot",
+      href: "/gioca",
       Icon: Play,
       active: isGameRoute,
       tone: pathname === "/gioca/locale" ? "local" : "bot",
@@ -269,20 +206,6 @@ function MobileNavigation({ pathname }: { pathname: string }) {
           <Icon size={24} weight="duotone" aria-hidden="true" />
           <span>{label}</span>
         </GuardedLink>
-      ))}
-      {comingSoonItems.map(({ label, Icon, tone }) => (
-        <button
-          key={label}
-          type="button"
-          className={`mobile-nav-link mobile-nav-link--disabled mobile-nav-link--${tone}`}
-          aria-disabled="true"
-          disabled
-          title="In arrivo"
-        >
-          <Icon size={24} weight="duotone" aria-hidden="true" />
-          <span>{label}</span>
-          <span className="mobile-nav-coming-soon">In arrivo</span>
-        </button>
       ))}
     </nav>
   );

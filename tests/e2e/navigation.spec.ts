@@ -6,11 +6,6 @@ test("the play cards open their matching game routes", async ({ page }) => {
   for (const name of ["Istruttore", "Amico", "Online"]) {
     await expect(page.locator(".play-card h3").filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
   }
-  for (const name of ["Teoria"]) {
-    const unavailable = page.getByRole("button", { name: new RegExp(`${name} In arrivo`) });
-    await expect(unavailable).toBeDisabled();
-    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
-  }
   await page.locator(".play-card-link").filter({ hasText: "Contro il bot" }).click();
   await expect(page).toHaveURL(/\/gioca\/bot$/);
 
@@ -25,6 +20,7 @@ test("each route has Italian page metadata", async ({ page }) => {
     ["/analisi", "Analisi | Chess Studio"],
     ["/accedi", "Accedi | Chess Studio"],
     ["/storico", "Storico | Chess Studio"],
+    ["/gioca", "Gioca | Chess Studio"],
     ["/gioca/istruttore", "Istruttore | Chess Studio"],
     ["/gioca/bot", "Gioca contro il bot | Chess Studio"],
     ["/gioca/locale", "Partita locale | Chess Studio"],
@@ -52,22 +48,33 @@ test("the active navigation item follows the current route", async ({ page }, te
   if (testInfo.project.name === "Mobile Chrome") {
     await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
   } else {
-    await expect(page.locator(".desktop-nav-sublink[aria-current='page']")).toHaveText("Istruttore");
+    await expect(page.locator(".desktop-nav-link[aria-current='page']")).toHaveText("Gioca");
   }
 
   await page.goto("/gioca/bot");
   if (testInfo.project.name === "Mobile Chrome") {
     await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
   } else {
-    await expect(page.locator(".desktop-nav-sublink[aria-current='page']")).toHaveText("Contro il bot");
+    await expect(page.locator(".desktop-nav-link[aria-current='page']")).toHaveText("Gioca");
   }
 
   await page.goto("/gioca/locale");
   if (testInfo.project.name === "Mobile Chrome") {
     await expect(page.locator(".mobile-nav-link[aria-current='page']")).toContainText("Gioca");
   } else {
-    await expect(page.locator(".desktop-nav-sublink[aria-current='page']")).toHaveText("2 giocatori");
+    await expect(page.locator(".desktop-nav-link[aria-current='page']")).toHaveText("Gioca");
   }
+});
+
+test("the play page lists all modes and keeps coming-soon modes disabled", async ({ page }) => {
+  await page.goto("/gioca");
+  await expect(page).toHaveTitle("Gioca | Chess Studio");
+  await expect(page.locator(".play-mode-card")).toHaveCount(5);
+  await expect(page.locator(".play-mode-card").nth(0)).toContainText("Istruttore");
+  await expect(page.locator(".play-mode-card").nth(1)).toContainText("Contro il bot");
+  await expect(page.locator(".play-mode-card").nth(2)).toContainText("2 giocatori");
+  await expect(page.locator(".play-mode-card").nth(3)).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator(".play-mode-card").nth(4)).toHaveAttribute("aria-disabled", "true");
 });
 
 test("navigation asks before leaving a game with moves", async ({ page }) => {
