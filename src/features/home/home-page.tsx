@@ -20,6 +20,7 @@ const improvements = [
     piece: "wQ",
     tone: "analysis",
     Icon: ChartBar,
+    href: "/analisi",
   },
   {
     title: "Teoria",
@@ -131,21 +132,26 @@ export function HomePage() {
       <section className="home-section improve-section" aria-labelledby="improve-heading">
         <h2 className="home-section-title" id="improve-heading">Migliora</h2>
         <div className="improve-cards">
-          {improvements.map(({ title, description, piece, Icon, tone }) => (
-            <article
-              className={`improve-card feature-card feature-card--${tone} feature-card--disabled`}
+          {improvements.map(({ title, description, piece, Icon, tone, href }) => (
+            <GuardedLink
               key={title}
+              href={href ?? "#"}
+              className={href ? "improve-card-link" : "improve-card-link improve-card-link--disabled"}
+            >
+            <article
+              className={`improve-card feature-card feature-card--${tone}${tone === "analysis" ? "" : " feature-card--disabled"}`}
             >
               <div className="improve-card-heading">
                 <span className="icon-tile" aria-hidden="true">
                   <Icon size={24} weight="duotone" />
                 </span>
-                <span className="coming-soon-badge">In arrivo</span>
+                {href ? null : <span className="coming-soon-badge">In arrivo</span>}
               </div>
               <h3>{title}</h3>
               <p>{description}</p>
               <PieceArtwork piece={piece} />
             </article>
+            </GuardedLink>
           ))}
         </div>
       </section>

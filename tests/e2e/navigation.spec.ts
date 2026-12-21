@@ -22,6 +22,7 @@ test("the play cards open their matching game routes", async ({ page }) => {
 test("each route has Italian page metadata", async ({ page }) => {
   for (const [route, title] of [
     ["/", "Home | Chess Studio"],
+    ["/analisi", "Analisi | Chess Studio"],
     ["/gioca/istruttore", "Istruttore | Chess Studio"],
     ["/gioca/bot", "Gioca contro il bot | Chess Studio"],
     ["/gioca/locale", "Partita locale | Chess Studio"],

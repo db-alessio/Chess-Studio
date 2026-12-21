@@ -5,6 +5,7 @@ import type { Move } from "chess.js";
 import {
   Chessboard,
   defaultArrowOptions,
+  type Arrow,
   type ChessboardOptions,
 } from "react-chessboard";
 import {
@@ -41,6 +42,7 @@ type GameBoardProps = {
   onSquareClick: (square: string) => void;
   selectedSquare: Square | null;
   turn: Color;
+  arrows?: Arrow[];
 };
 
 export function GameBoard({
@@ -57,6 +59,7 @@ export function GameBoard({
   onSquareClick,
   selectedSquare,
   turn,
+  arrows,
 }: GameBoardProps) {
   const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
     fen,
@@ -130,6 +133,7 @@ export function GameBoard({
       clearArrowsOnClick: true,
       clearArrowsOnPositionChange: true,
       arrowOptions,
+      arrows,
       canDragPiece: ({ piece }) =>
         !isGameOver && !interactionLocked && piece.pieceType.startsWith(turn),
       boardStyle: {
@@ -192,6 +196,7 @@ export function GameBoard({
       onSquareClick,
       squareStyles,
       turn,
+      arrows,
     ],
   );
 

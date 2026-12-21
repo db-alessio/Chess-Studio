@@ -125,7 +125,6 @@ export function GuardedLink({
 }
 
 const comingSoonItems = [
-  { label: "Analisi", Icon: ChartBar, tone: "analysis" },
   { label: "Teoria", Icon: BookOpen, tone: "theory" },
   { label: "Storico", Icon: ClockCounterClockwise, tone: "history" },
 ];
@@ -201,6 +200,17 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           </div>
         </div>
 
+        <GuardedLink
+          href="/analisi"
+          className={`desktop-nav-link desktop-nav-link--analysis${pathname === "/analisi" ? " desktop-nav-link--active" : ""}`}
+          ariaCurrent={pathname === "/analisi" ? "page" : undefined}
+        >
+          <span className="nav-icon-tile nav-icon-tile--analysis" aria-hidden="true">
+            <ChartBar size={24} weight="duotone" />
+          </span>
+          <span>Analisi</span>
+        </GuardedLink>
+
         {comingSoonItems.map(({ label, Icon, tone }) => (
           <button
             key={label}
@@ -225,6 +235,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
   const isGameRoute = pathname.startsWith("/gioca/");
   const items = [
     { label: "Home", href: "/", Icon: House, active: pathname === "/", tone: "home" },
+    { label: "Analisi", href: "/analisi", Icon: ChartBar, active: pathname === "/analisi", tone: "analysis" },
     {
       label: "Gioca",
       href: "/gioca/bot",

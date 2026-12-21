@@ -42,6 +42,19 @@ The `postinstall` and `predev` scripts copy the lite single-threaded Stockfish
 worker from the npm package into `public/stockfish/`. Generated binaries are not
 versioned.
 
+## Analisi post partita
+
+Puoi incollare o caricare un PGN locale su `/analisi`, oppure usare il pulsante
+“Analizza partita” dopo una partita locale, contro il bot o con l'istruttore.
+La profondità è fissata a 12, la precisione è una stima propria e non viene
+salvata uno storico delle partite.
+
+## Sicurezza
+
+Il pulsante di analisi è disponibile solo a partita finita lato client. Quando
+saranno disponibili partite online, la validità dovrà essere verificata lato
+server e non può essere garantita esclusivamente dall'interfaccia.
+
 ## Checks
 
 ```bash
