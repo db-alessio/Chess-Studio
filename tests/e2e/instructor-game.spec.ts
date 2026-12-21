@@ -27,6 +27,12 @@ function findPawnAttackedPieceMove(chess: Chess): Move | null {
 test.describe("instructor mode", () => {
   test.setTimeout(120_000);
 
+  test("no clock or time selector", async ({ page }) => {
+    await page.goto("/gioca/istruttore");
+    await expect(page.locator(".time-control-trigger")).toHaveCount(0);
+    await expect(page.locator(".player-clock")).toHaveCount(0);
+  });
+
   test("guided mistake, bot reply, and new game", async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== "Desktop Chrome", "Desktop-only guided instructor flow");
     const consoleErrors: string[] = [];
