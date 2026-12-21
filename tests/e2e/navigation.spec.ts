@@ -6,7 +6,7 @@ test("the play cards open their matching game routes", async ({ page }) => {
   for (const name of ["Istruttore", "Amico", "Online"]) {
     await expect(page.locator(".play-card h3").filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
   }
-  for (const name of ["Teoria", "Storico"]) {
+  for (const name of ["Teoria"]) {
     const unavailable = page.getByRole("button", { name: new RegExp(`${name} In arrivo`) });
     await expect(unavailable).toBeDisabled();
     await expect(unavailable).toHaveAttribute("aria-disabled", "true");
@@ -23,6 +23,8 @@ test("each route has Italian page metadata", async ({ page }) => {
   for (const [route, title] of [
     ["/", "Home | Chess Studio"],
     ["/analisi", "Analisi | Chess Studio"],
+    ["/accedi", "Accedi | Chess Studio"],
+    ["/storico", "Storico | Chess Studio"],
     ["/gioca/istruttore", "Istruttore | Chess Studio"],
     ["/gioca/bot", "Gioca contro il bot | Chess Studio"],
     ["/gioca/locale", "Partita locale | Chess Studio"],

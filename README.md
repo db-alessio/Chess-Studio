@@ -63,6 +63,10 @@ L'app usa la publishable key pubblica (non la service role key), adatta ai
 client browser/App Router e più sicura da esporre. Senza entrambe le variabili
 l'app continua a funzionare senza account e storico.
 
+Le future partite contro persone useranno tabelle separate. Il server dovrà
+verificare il risultato e il turno finale; l'analisi dovrà rifiutare una partita
+ancora in corso senza affidarsi ai dati del browser.
+
 ## Checks
 
 ```bash
