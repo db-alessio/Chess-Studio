@@ -31,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { GAME_MODES, type GameModeId } from "@/lib/game-modes";
+import { AuthNavStatus } from "@/features/auth";
 
 type NavigationGuard = {
   hasActiveGame: boolean;
@@ -126,7 +127,6 @@ export function GuardedLink({
 
 const comingSoonItems = [
   { label: "Teoria", Icon: BookOpen, tone: "theory" },
-  { label: "Storico", Icon: ClockCounterClockwise, tone: "history" },
 ];
 
 function DesktopNavigation({ pathname }: { pathname: string }) {
@@ -210,6 +210,16 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           </span>
           <span>Analisi</span>
         </GuardedLink>
+        <GuardedLink
+          href="/storico"
+          className={`desktop-nav-link desktop-nav-link--history${pathname === "/storico" ? " desktop-nav-link--active" : ""}`}
+          ariaCurrent={pathname === "/storico" ? "page" : undefined}
+        >
+          <span className="nav-icon-tile nav-icon-tile--history" aria-hidden="true">
+            <ClockCounterClockwise size={24} weight="duotone" />
+          </span>
+          <span>Storico</span>
+        </GuardedLink>
 
         {comingSoonItems.map(({ label, Icon, tone }) => (
           <button
@@ -227,6 +237,7 @@ function DesktopNavigation({ pathname }: { pathname: string }) {
           </button>
         ))}
       </nav>
+      <AuthNavStatus />
     </aside>
   );
 }
@@ -236,6 +247,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
   const items = [
     { label: "Home", href: "/", Icon: House, active: pathname === "/", tone: "home" },
     { label: "Analisi", href: "/analisi", Icon: ChartBar, active: pathname === "/analisi", tone: "analysis" },
+    { label: "Storico", href: "/storico", Icon: ClockCounterClockwise, active: pathname === "/storico", tone: "history" },
     {
       label: "Gioca",
       href: "/gioca/bot",
@@ -290,6 +302,7 @@ function ShellContent({ children }: { children: ReactNode }) {
         <DesktopNavigation pathname={pathname} />
         <div className="shell-main">{children}</div>
         <MobileNavigation pathname={pathname} />
+        <div className="mobile-auth-status"><AuthNavStatus /></div>
       </div>
     </NavigationGuardContext.Provider>
   );

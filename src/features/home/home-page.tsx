@@ -35,6 +35,7 @@ const improvements = [
     piece: "bR",
     tone: "history",
     Icon: ClockCounterClockwise,
+    href: "/storico",
   },
   {
     title: "Progressi",
