@@ -15,10 +15,11 @@ interface GuardBannerProps {
   onRetry: () => void;
   onContinue: () => void;
   onSkip: () => void;
+  onShowBest: () => void;
 }
 
 /** Avviso sotto la scacchiera: ferma la partita finché non si sceglie se rifare la mossa. */
-export function GuardBanner({ persona, state, onRetry, onContinue, onSkip }: GuardBannerProps) {
+export function GuardBanner({ persona, state, onRetry, onContinue, onSkip, onShowBest }: GuardBannerProps) {
   if (state.status === "idle") return null;
 
   if (state.status === "checking") {
@@ -39,6 +40,7 @@ export function GuardBanner({ persona, state, onRetry, onContinue, onSkip }: Gua
       review={state.review}
       onRetry={onRetry}
       onContinue={onContinue}
+      onShowBest={onShowBest}
     />
   );
 }
@@ -48,11 +50,13 @@ function FlaggedBanner({
   review,
   onRetry,
   onContinue,
+  onShowBest,
 }: {
   persona: InstructorPersona;
   review: Extract<GuardState, { status: "flagged" }>["review"];
   onRetry: () => void;
   onContinue: () => void;
+  onShowBest: () => void;
 }) {
   const [showBest, setShowBest] = useState(false);
   const info = RANK_INFO[review.rank];
@@ -60,13 +64,12 @@ function FlaggedBanner({
   return (
     <div className={cn("guard-banner", `rank--${review.rank}`)} role="alert">
       <div className="guard-banner-speech">
-        <InstructorAvatar persona={persona} />
+        <InstructorAvatar persona={persona} reactionRank={review.rank} />
         <div className="guard-banner-text">
           <span className="rank-chip">
             <strong>{info.symbol}</strong> {info.label}
           </span>
           <span>{buildComment(persona.tone, { ...review, bestSan: null })}</span>
-          {showBest && review.bestSan && <span>Mossa migliore: <strong>{review.bestSan}</strong></span>}
         </div>
       </div>
       <div className="guard-banner-actions">
@@ -77,8 +80,15 @@ function FlaggedBanner({
           Gioca comunque
         </Button>
         {review.bestSan && !showBest && (
-          <Button variant="outline" className="action-button guard-button" onClick={() => setShowBest(true)}>
-            Mostra la migliore
+          <Button
+            variant="outline"
+            className="action-button guard-button"
+            onClick={() => {
+              setShowBest(true);
+              onShowBest();
+            }}
+          >
+            Mostra sulla scacchiera
           </Button>
         )}
       </div>

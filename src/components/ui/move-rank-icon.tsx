@@ -21,12 +21,12 @@ export function MoveRankIcon({
     >
       <svg
         viewBox="0 0 24 24"
-        width="72%"
-        height="72%"
+        width="78%"
+        height="78%"
         aria-hidden="true"
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.4"
+        strokeWidth="2.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       >

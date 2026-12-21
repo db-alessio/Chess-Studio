@@ -14,15 +14,66 @@ import {
 } from "./personas";
 import type { MoveReview } from "@/lib/review";
 import { MoveRankIcon } from "@/components/ui/move-rank-icon";
+import type { MoveRank } from "@/lib/chess";
 
-export function InstructorAvatar({ persona }: { persona: InstructorPersona }) {
+type InstructorExpression = "neutral" | "happy" | "thoughtful" | "worried";
+
+function expressionForRank(rank?: MoveRank | null): InstructorExpression {
+  if (!rank) return "neutral";
+  if (["brilliant", "great", "best", "excellent", "good", "book"].includes(rank)) return "happy";
+  if (rank === "tricky") return "thoughtful";
+  if (["inaccuracy", "mistake", "miss", "blunder"].includes(rank)) return "worried";
+  return "neutral";
+}
+
+export function InstructorAvatar({
+  persona,
+  reactionRank,
+}: {
+  persona: InstructorPersona;
+  reactionRank?: MoveRank | null;
+}) {
+  const expression = expressionForRank(reactionRank);
   return (
     <div
       className="instructor-avatar"
       style={{ "--avatar-hue": persona.hue } as CSSProperties}
       aria-hidden="true"
     >
-      {persona.glyph}
+      <svg
+        className={`instructor-avatar-svg instructor-avatar-svg--${expression}`}
+        viewBox="0 0 48 48"
+        role="presentation"
+      >
+        <circle cx="24" cy="24" r="21" fill="currentColor" opacity="0.12" />
+        <circle cx="24" cy="24" r="15" fill="oklch(0.93 0.055 85)" />
+        <path d="M13 20c2-7 8-10 15-9 5 1 8 4 9 8-8-3-16-3-24 1Z" fill="oklch(0.30 0.06 var(--avatar-hue))" />
+        {expression === "thoughtful" ? (
+          <>
+            <circle cx="18.5" cy="23" r="1.4" fill="oklch(0.25 0.02 90)" />
+            <circle cx="29.5" cy="23" r="1.4" fill="oklch(0.25 0.02 90)" />
+            <path d="M20 32c2.5-1.5 5.5-1.5 8 0" fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1.6" strokeLinecap="round" />
+          </>
+        ) : expression === "worried" ? (
+          <>
+            <path d="M15.5 21l5-1M27.5 20l5 1" fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1.4" strokeLinecap="round" />
+            <circle cx="18.5" cy="24" r="1.4" fill="oklch(0.25 0.02 90)" />
+            <circle cx="29.5" cy="24" r="1.4" fill="oklch(0.25 0.02 90)" />
+            <path d="M20 33c2.5-2.5 5.5-2.5 8 0" fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1.6" strokeLinecap="round" />
+          </>
+        ) : expression === "happy" ? (
+          <>
+            <path d="M15 22c2-1.5 4-1.5 6 0M27 22c2-1.5 4-1.5 6 0" fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1.4" strokeLinecap="round" />
+            <path d="M17.5 29c3.5 5 9.5 5 13 0Z" fill="oklch(0.58 0.16 25)" />
+          </>
+        ) : (
+          <>
+            <circle cx="18.5" cy="23.5" r="1.4" fill="oklch(0.25 0.02 90)" />
+            <circle cx="29.5" cy="23.5" r="1.4" fill="oklch(0.25 0.02 90)" />
+            <path d="M20 32h8" fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1.6" strokeLinecap="round" />
+          </>
+        )}
+      </svg>
     </div>
   );
 }
@@ -128,7 +179,7 @@ export function InstructorPanel({
 
       <CardContent className="game-card-content">
           <div className="instructor-speech">
-            <InstructorAvatar persona={persona} />
+            <InstructorAvatar persona={persona} reactionRank={humanReview?.rank} />
             <div className="instructor-bubble" aria-live="polite">
               {speech}
             </div>

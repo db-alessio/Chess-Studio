@@ -2183,6 +2183,8 @@
 
 .instructor-card {
   margin-bottom: 0;
+  flex: 0 1 auto;
+  min-height: 0;
 }
 
 .instructor-subtitle {
@@ -2210,13 +2212,33 @@
   width: 48px;
   height: 48px;
   place-items: center;
-  border: 1px solid oklch(0.5 0.1 var(--avatar-hue) / 50%);
-  border-radius: 16px;
-  background: linear-gradient(145deg, oklch(0.42 0.1 var(--avatar-hue)), oklch(0.26 0.06 var(--avatar-hue)));
+  border: 1px solid oklch(0.48 0.1 var(--avatar-hue) / 65%);
+  border-radius: 50%;
+  background: linear-gradient(145deg, oklch(0.44 0.1 var(--avatar-hue)), oklch(0.28 0.06 var(--avatar-hue)));
   color: oklch(0.96 0.01 100);
-  font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif;
-  font-size: 28px;
-  line-height: 1;
+  transition: border-radius 180ms ease, transform 180ms ease, background 180ms ease;
+}
+
+.instructor-avatar-svg {
+  width: 42px;
+  height: 42px;
+  transition: transform 180ms ease;
+}
+
+.instructor-avatar-svg--happy {
+  transform: scale(1.04);
+}
+
+.instructor-avatar-svg--worried,
+.instructor-avatar-svg--thoughtful {
+  transform: rotate(-1deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .instructor-avatar,
+  .instructor-avatar-svg {
+    transition: none;
+  }
 }
 
 .instructor-bubble {
@@ -2233,8 +2255,18 @@
   color: var(--foreground, oklch(0.86 0.01 100));
   font-size: 12px;
   line-height: 1.45;
-  max-height: 96px;
-  overflow: visible;
+  max-height: 176px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.game-card-content {
+  min-height: 0;
+}
+
+.instructor-card {
+  min-height: 0;
 }
 
 .instructor-repertoire {
@@ -2672,7 +2704,7 @@
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  border: 1.5px solid rgba(20, 17, 15, 0.82);
+  border: 1px solid rgba(20, 17, 15, 0.72);
   border-radius: 50%;
   background: var(--rank-best);
   color: #fff;

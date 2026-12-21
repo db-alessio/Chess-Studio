@@ -47,7 +47,7 @@ import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength"
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { applyMove, startClock, remainingFor, pause, resume, flagged, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
+import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
 import { TimeControlPicker } from "./components/time-control-picker";
 
 type GameMode = "bot" | "instructor";
@@ -111,7 +111,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [timeControl, setTimeControl] = useState<TimeControl | null>(null);
   const [clock, setClock] = useState<ClockState | null>(null);
   const [clockSnapshots, setClockSnapshots] = useState<ClockSnapshot[]>([]);
-  const [clockNow, setClockNow] = useState(() => performance.now());
+  const [timedOutColor, setTimedOutColor] = useState<Color | null>(null);
   const previousHistoryLength = useRef(0);
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(() => new Set());
   const [threatVisible, setThreatVisible] = useState(false);
@@ -137,7 +137,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   } = useLocalGame();
   const lastMove = history.at(-1);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
-  const timeFlagged = clock ? flagged(clock, clockNow) : null;
+  const timeFlagged = timedOutColor;
   const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
   const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
@@ -154,6 +154,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const instructor = useInstructor({
     moves: history,
     enabled: mode === "instructor",
+    paused: mode === "instructor" && isStarted && game.turn() === botColor,
     elo: instructorElo,
     repertoire: opening,
   });
@@ -164,7 +165,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     const now = performance.now();
     if (history.length === 1 && clock === null) {
       const next = applyMove(startClock(timeControl.initialMs, timeControl.incrementMs, now), now);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize and apply the first move atomically
       setClock(next);
       setClockSnapshots([{ ply: 1, state: { ...next, remaining: { ...next.remaining } } }]);
     } else if (clock) {
@@ -228,18 +229,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     acknowledged,
   });
   useEffect(() => {
-    if (!clock || guard.status !== "idle") return;
-    const interval = window.setInterval(
-      () => setClockNow(performance.now()),
-      remainingFor(clock, clock.moving, performance.now()) < 20_000 ? 100 : 250,
-    );
-    return () => window.clearInterval(interval);
-  }, [clock, guard.status]);
-
-  useEffect(() => {
     if (!clock) return;
     const now = performance.now();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize pause/resume with the guard state
     setClock((state) => state
       ? guard.status === "idle" ? resume(state, now) : pause(state, now)
       : state);
@@ -477,8 +469,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isGameOver={isGameOver}
               name={playerName("b")}
               isThinking={isThinking && botColor === "b"}
-              clockMs={clock ? remainingFor(clock, "b", clockNow) : undefined}
+              clock={clock ?? undefined}
               clockRunning={clock?.running === true && clock.moving === "b" && isStarted && !isGameOver}
+              onClockTimeout={setTimedOutColor}
             />
 
             <div className="board-frame" role="group" aria-label="Scacchiera">
@@ -512,6 +505,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 onRetry={undoCurrentMove}
                 onContinue={acknowledgeLastHumanMove}
                 onSkip={acknowledgeLastHumanMove}
+                onShowBest={() => setThreatVisible(true)}
               />
             )}
 
@@ -522,8 +516,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isGameOver={isGameOver}
               name={playerName("w")}
               isThinking={isThinking && botColor === "w"}
-              clockMs={clock ? remainingFor(clock, "w", clockNow) : undefined}
+              clock={clock ?? undefined}
               clockRunning={clock?.running === true && clock.moving === "w" && isStarted && !isGameOver}
+              onClockTimeout={setTimedOutColor}
             />
           </section>
 

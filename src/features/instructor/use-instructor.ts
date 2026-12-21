@@ -15,11 +15,12 @@ import {
 interface UseInstructorOptions {
   moves: readonly Move[];
   enabled: boolean;
+  paused?: boolean;
   elo: number;
   repertoire: Opening | null;
 }
 
-export function useInstructor({ moves, enabled, elo, repertoire }: UseInstructorOptions) {
+export function useInstructor({ moves, enabled, paused = false, elo, repertoire }: UseInstructorOptions) {
   const [analyses, setAnalyses] = useState<Record<string, PlyAnalysis>>({});
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -43,7 +44,7 @@ export function useInstructor({ moves, enabled, elo, repertoire }: UseInstructor
   // Analizza le semimosse che non hanno ancora un risultato.
   useEffect(() => {
     const engine = engineRef.current;
-    if (!enabled || !engine || error) return;
+    if (!enabled || paused || !engine || error) return;
 
     moves.forEach((move, index) => {
       const key = plyKey(index, move);
@@ -60,7 +61,7 @@ export function useInstructor({ moves, enabled, elo, repertoire }: UseInstructor
           setError("Motore non disponibile. Controlla che public/stockfish/ contenga i file.");
         });
     });
-  }, [enabled, moves, analyses, error, attempt]);
+  }, [enabled, paused, moves, analyses, error, attempt]);
 
   const reviews = useMemo(
     () => buildReviews(moves, analyses, elo, repertoire),

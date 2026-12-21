@@ -16,28 +16,29 @@ const review = (rank: MoveRank, ply = 0, bestSan: string | null = "Nf3"): MoveRe
 });
 
 describe("buildComment", () => {
-  it("ha un commento per ogni grado, tono e variante, con la mossa dentro", () => {
+  it("ha un commento naturale per ogni grado e tono", () => {
     const tones: InstructorTone[] = ["warm", "coach", "strict"];
     for (const tone of tones) {
       for (const rank of Object.keys(RANK_INFO) as MoveRank[]) {
         for (const ply of [0, 1]) {
           const text = buildComment(tone, review(rank, ply));
-          expect(text, `${tone}/${rank}/${ply}`).toContain("e4");
+          expect(text, `${tone}/${rank}/${ply}`).not.toBe("");
           expect(text).not.toContain("{");
+          expect(text).not.toContain("Nf3");
+          expect(text).not.toContain("e4");
         }
       }
     }
   });
 
-  it("alterna le varianti in base alla semimossa", () => {
-    expect(buildComment("warm", review("best", 0))).not.toBe(buildComment("warm", review("best", 1)));
+  it("sceglie varianti deterministiche", () => {
+    expect(buildComment("warm", review("best", 0))).toBe(buildComment("warm", review("best", 0)));
+    expect(buildComment("coach", review("mistake", 4))).toBe(buildComment("strict", review("mistake", 4)));
   });
 
-  it("indica la migliore solo per i gradi negativi", () => {
-    expect(buildComment("coach", review("blunder"))).toContain("Nf3");
-    expect(buildComment("coach", review("miss"))).toContain("Nf3");
-    expect(buildComment("coach", review("best", 0, null))).not.toContain("Nf3");
-    expect(buildComment("coach", review("blunder", 0, null))).not.toContain("Era meglio");
+  it("non rivela mai la mossa migliore nel testo", () => {
+    expect(buildComment("coach", review("blunder"))).not.toMatch(/migliore|serviva|era meglio|Nf3/i);
+    expect(buildComment("coach", review("miss", 0, null))).not.toContain("Nf3");
   });
 });
 
@@ -52,7 +53,7 @@ describe("buildRepertoireNote", () => {
   it("descrive avanzamento, completamento e deviazioni", () => {
     expect(buildRepertoireNote("warm", { kind: "line", step: 3, total: 16, next: "Nc6" }, ruy)).toContain("3/16");
     expect(buildRepertoireNote("warm", { kind: "line", step: 16, total: 16, next: null }, ruy)).toContain("completata");
-    expect(buildRepertoireNote("warm", { kind: "deviation", who: "you", expected: "Bb5" }, ruy)).toContain("Bb5");
+    expect(buildRepertoireNote("warm", { kind: "deviation", who: "you", expected: "Bb5" }, ruy)).not.toContain("Bb5");
     expect(buildRepertoireNote("warm", { kind: "deviation", who: "opponent", expected: "e5" }, ruy)).toContain("avversario");
   });
 });
