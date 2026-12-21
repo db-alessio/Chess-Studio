@@ -69,12 +69,18 @@ test("the active navigation item follows the current route", async ({ page }, te
 test("the play page lists all modes and keeps coming-soon modes disabled", async ({ page }) => {
   await page.goto("/gioca");
   await expect(page).toHaveTitle("Gioca | Chess Studio");
+  await expect(page.locator(".play-preview-board")).toBeVisible();
+  await expect(page.getByText("Avversario", { exact: true })).toBeVisible();
+  await expect(page.getByText("Tu", { exact: true })).toBeVisible();
   await expect(page.locator(".play-mode-card")).toHaveCount(5);
   await expect(page.locator(".play-mode-card").nth(0)).toContainText("Istruttore");
   await expect(page.locator(".play-mode-card").nth(1)).toContainText("Contro il bot");
   await expect(page.locator(".play-mode-card").nth(2)).toContainText("2 giocatori");
   await expect(page.locator(".play-mode-card").nth(3)).toHaveAttribute("aria-disabled", "true");
   await expect(page.locator(".play-mode-card").nth(4)).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator(".play-preview-board")).toHaveCSS("pointer-events", "none");
+  await expect(page.locator('[data-square="e2"] [data-piece="wP"]')).toBeVisible();
+  await expect(page.locator('[data-square="e4"] [data-piece="wP"]')).toHaveCount(0);
 });
 
 test("navigation asks before leaving a game with moves", async ({ page }) => {
