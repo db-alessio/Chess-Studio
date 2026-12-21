@@ -6,7 +6,7 @@ test("the play cards open their matching game routes", async ({ page }) => {
   for (const name of ["Istruttore", "Amico", "Online"]) {
     await expect(page.locator(".play-card h3").filter({ hasText: new RegExp(`^${name}$`) })).toBeVisible();
   }
-  for (const name of ["Analisi", "Teoria", "Storico"]) {
+  for (const name of ["Teoria", "Storico"]) {
     const unavailable = page.getByRole("button", { name: new RegExp(`${name} In arrivo`) });
     await expect(unavailable).toBeDisabled();
     await expect(unavailable).toHaveAttribute("aria-disabled", "true");

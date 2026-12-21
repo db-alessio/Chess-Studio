@@ -41,6 +41,13 @@ export function useGameAnalysis(moves: readonly Move[] | null) {
     const controller = new AbortController();
     controllerRef.current = controller;
     cacheRef.current = new Map();
+    queueMicrotask(() => {
+      if (!controller.signal.aborted) {
+        setStatus("analysing");
+        setError(null);
+        setProgress({ done: 0, total: moves.length });
+      }
+    });
 
     void (async () => {
       try {
@@ -96,6 +103,7 @@ export function useGameAnalysis(moves: readonly Move[] | null) {
 
   const retry = useCallback(() => {
     controllerRef.current?.abort();
+    setStatus("analysing");
     setAttempt((value) => value + 1);
   }, []);
 

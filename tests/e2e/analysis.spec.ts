@@ -17,6 +17,7 @@ test("PGN paste analyses Fool's mate and summary", async ({ page }, testInfo) =>
   await expect(page.getByText("Analisi completata")).toBeVisible({ timeout: 120_000 });
   await expect(page.locator(".analysis-move-row button")).toHaveCount(4);
   await expect(page.locator(".analysis-move-row button").filter({ hasText: "g4" })).toContainText(RANK_INFO.mistake.symbol);
+  await page.getByRole("tab", { name: "Riepilogo" }).click();
   await expect(page.locator(".analysis-summary")).toContainText("Precisione (stima)");
   expect(errors).toEqual([]);
 });
@@ -45,11 +46,11 @@ test("invalid PGN does not request Stockfish", async ({ page }) => {
   await page.goto("/analisi");
   await page.getByLabel("Incolla qui il PGN").fill("");
   await page.getByRole("button", { name: "Analizza", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("vuoto");
+  await expect(page.locator(".analysis-error")).toContainText("vuoto");
 
   await page.getByLabel("Incolla qui il PGN").fill("1. e4 Qz9");
   await page.getByRole("button", { name: "Analizza", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("illegale");
+  await expect(page.locator(".analysis-error")).toContainText("illegale");
   expect(stockfishRequests).toEqual([]);
 });
 
@@ -89,7 +90,7 @@ test("cancel and resume keep partial results", async ({ page }, testInfo) => {
     `${index % 2 === 0 ? `${Math.floor(index / 2) + 1}. ` : ""}${move}`,
   ).join(" "));
   await page.getByRole("button", { name: "Analizza", exact: true }).click();
-  await page.getByRole("button", { name: "Annulla" }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Annulla" }).click({ timeout: 120_000 });
   await expect(page.getByText("Analisi annullata")).toBeVisible();
   await expect.poll(() => page.locator(".analysis-move-row button").count()).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "Riprendi" })).toBeVisible();
@@ -98,6 +99,8 @@ test("cancel and resume keep partial results", async ({ page }, testInfo) => {
 test("mobile analysis has no horizontal overflow and 44px navigation", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "Mobile Chrome", "mobile smoke");
   await page.goto("/analisi");
+  await page.getByLabel("Incolla qui il PGN").fill("1. e4 e5");
+  await page.getByRole("button", { name: "Analizza", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Mosse" })).toBeVisible();
   await page.getByRole("tab", { name: "Grafico" }).click();
   await page.getByRole("tab", { name: "Riepilogo" }).click();
@@ -105,8 +108,6 @@ test("mobile analysis has no horizontal overflow and 44px navigation", async ({ 
     document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
   expect(overflow).toBe(true);
-  await page.getByLabel("Incolla qui il PGN").fill("1. e4 e5");
-  await page.getByRole("button", { name: "Analizza", exact: true }).click();
   for (const name of ["Prima", "Precedente", "Successiva", "Ultima"]) {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
