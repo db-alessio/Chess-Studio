@@ -11,6 +11,7 @@ import {
   ArrowUUpLeft,
 } from "@/components/ui/phosphor-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useActiveGameStatus } from "@/components/app-shell";
 import {
@@ -41,6 +42,7 @@ import { PromotionDialog } from "./components/promotion-dialog";
 import { useLocalGame } from "./use-local-game";
 import { BOT_LEVELS, useBotEngine } from "./use-bot-engine";
 import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength";
+import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 
 type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
@@ -79,6 +81,7 @@ function outcomeLabel(outcome: ReturnType<typeof getGameOutcome>): string {
 }
 
 export function BotGameScreen({ mode }: { mode: GameMode }) {
+  const router = useRouter();
   const [isFlipped, setIsFlipped] = useState(false);
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
@@ -198,6 +201,36 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setHasResigned(false);
     setAcknowledged(new Set());
     setIsStarted(false);
+  }
+
+  function analyzeFinishedGame() {
+    if (history.length === 0 || !isGameOver) return;
+    const result = hasResigned
+      ? playerColor === "w" ? "0-1" as const : "1-0" as const
+      : outcome.type === "draw"
+        ? "1/2-1/2" as const
+        : outcome.type === "checkmate"
+          ? outcome.winner === "w" ? "1-0" as const : "0-1" as const
+          : "*" as const;
+    const pgn = buildPgn({
+      moves: history.map((move) => ({
+        from: move.from,
+        to: move.to,
+        ...(move.promotion === "q" || move.promotion === "r" || move.promotion === "b" || move.promotion === "n"
+          ? { promotion: move.promotion }
+          : {}),
+      })),
+      white: playerColor === "w" ? "Tu" : "Stockfish",
+      black: playerColor === "b" ? "Tu" : "Stockfish",
+      result,
+    });
+    saveGameForAnalysis({
+      pgn,
+      whiteName: playerColor === "w" ? "Tu" : "Stockfish",
+      blackName: playerColor === "b" ? "Tu" : "Stockfish",
+      createdAt: Date.now(),
+    });
+    router.push("/analisi");
   }
 
   function undoCurrentMove() {
@@ -453,6 +486,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       <Plus weight="duotone" aria-hidden="true" />
                       Nuova partita
                     </Button>
+                    {history.length > 0 && (
+                      <Button className="play-button" onClick={analyzeFinishedGame}>
+                        Analizza partita
+                      </Button>
+                    )}
                   </div>
                 ) : (
                   <div className="game-actions">

@@ -10,7 +10,9 @@ import {
   ArrowUUpLeft as Undo2,
 } from "@/components/ui/phosphor-icons";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useActiveGameStatus } from "@/components/app-shell";
+import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -83,6 +85,7 @@ function isSquare(value: string): value is Square {
 }
 
 export function GameScreen() {
+  const router = useRouter();
   const [game, setGame] = useState(() => new Chess());
   const [revision, setRevision] = useState(0);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -106,6 +109,32 @@ export function GameScreen() {
   useEffect(() => {
     setHasActiveGame(history.length > 0 && outcome.type === "active");
   }, [history.length, outcome.type, setHasActiveGame]);
+
+  function analyzeFinishedGame() {
+    if (history.length === 0 || outcome.type === "active") return;
+    const result = outcome.type === "draw"
+      ? "1/2-1/2" as const
+      : outcome.winner === "w" ? "1-0" as const : "0-1" as const;
+    const pgn = buildPgn({
+      moves: history.map((move) => ({
+        from: move.from,
+        to: move.to,
+        ...(move.promotion === "q" || move.promotion === "r" || move.promotion === "b" || move.promotion === "n"
+          ? { promotion: move.promotion }
+          : {}),
+      })),
+      white: "Giocatore 1",
+      black: "Giocatore 2",
+      result,
+    });
+    saveGameForAnalysis({
+      pgn,
+      whiteName: "Giocatore 1",
+      blackName: "Giocatore 2",
+      createdAt: Date.now(),
+    });
+    router.push("/analisi");
+  }
 
   function refreshGame() {
     setRevision((value) => value + 1);
@@ -302,6 +331,11 @@ export function GameScreen() {
                   <Plus aria-hidden="true" />
                   Nuova partita
                 </Button>
+                {outcome.type !== "active" && history.length > 0 && (
+                  <Button className="play-button" onClick={analyzeFinishedGame}>
+                    Analizza partita
+                  </Button>
+                )}
                 <div className="secondary-actions">
                   <Button
                     variant="outline"
