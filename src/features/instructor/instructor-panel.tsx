@@ -27,34 +27,38 @@ export function InstructorAvatar({ persona }: { persona: InstructorPersona }) {
 }
 
 interface InstructorPanelProps {
-  enabled: boolean;
-  onEnabledChange: (enabled: boolean) => void;
   elo: number;
   onEloChange: (elo: number) => void;
+  eloLocked: boolean;
   persona: InstructorPersona;
   guardLevel: GuardLevel;
   onGuardLevelChange: (level: GuardLevel) => void;
   opening: Opening | null;
   onOpeningChange: (id: string) => void;
   moveCount: number;
-  lastReview: MoveReview | null;
+  humanReview: MoveReview | null;
+  botReview: MoveReview | null;
+  reviews: (MoveReview | null)[];
+  hideBestMove: boolean;
   busy: boolean;
   error: string | null;
   onRetry: () => void;
 }
 
 export function InstructorPanel({
-  enabled,
-  onEnabledChange,
   elo,
   onEloChange,
+  eloLocked,
   persona,
   guardLevel,
   onGuardLevelChange,
   opening,
   onOpeningChange,
   moveCount,
-  lastReview,
+  humanReview,
+  botReview,
+  reviews,
+  hideBestMove,
   busy,
   error,
   onRetry,
@@ -71,15 +75,37 @@ export function InstructorPanel({
     );
   } else if (moveCount === 0) {
     speech = persona.greeting;
-  } else if (lastReview) {
-    const info = RANK_INFO[lastReview.rank];
-    const repertoire = buildRepertoireNote(persona.tone, lastReview.repertoire, opening);
+  } else if (humanReview || botReview) {
+    const visibleReview = (review: MoveReview | null) =>
+      review ? { ...review, bestSan: hideBestMove ? null : review.bestSan } : null;
+    const visibleHuman = visibleReview(humanReview);
+    const visibleBot = visibleReview(botReview);
+    const repertoireReview = visibleHuman ?? visibleBot;
+    const repertoire = repertoireReview
+      ? buildRepertoireNote(persona.tone, repertoireReview.repertoire, opening)
+      : null;
     speech = (
       <>
-        <span className={cn("rank-chip", `rank--${lastReview.rank}`)}>
-          <strong>{info.symbol}</strong> {info.label}
-        </span>
-        <span>{buildComment(persona.tone, lastReview)}</span>
+        {visibleHuman && (
+          <span>
+            <strong>Tu: </strong>
+            <span className={cn("rank-chip", `rank--${visibleHuman.rank}`)}>
+              <strong>{RANK_INFO[visibleHuman.rank].symbol}</strong> {RANK_INFO[visibleHuman.rank].label}
+            </span>
+            {" "}{buildComment(persona.tone, visibleHuman)}
+          </span>
+        )}
+        {visibleBot ? (
+          <span>
+            <strong>Bot: </strong>
+            <span className={cn("rank-chip", `rank--${visibleBot.rank}`)}>
+              <strong>{RANK_INFO[visibleBot.rank].symbol}</strong> {RANK_INFO[visibleBot.rank].label}
+            </span>
+            {" "}{buildComment(persona.tone, visibleBot)}
+          </span>
+        ) : (
+          <span>Sto analizzando la mossa…</span>
+        )}
         {repertoire && <span className="instructor-repertoire">{repertoire}</span>}
       </>
     );
@@ -92,23 +118,12 @@ export function InstructorPanel({
       <CardHeader className="game-card-header">
         <div>
           <p className="eyebrow">ISTRUTTORE</p>
-          <CardTitle className="game-card-title">
-            {enabled ? persona.name : "Modalità istruttore"}
-          </CardTitle>
-          {enabled && <p className="instructor-subtitle">{persona.title}</p>}
+          <CardTitle className="game-card-title">{persona.name}</CardTitle>
+          <p className="instructor-subtitle">{persona.title}</p>
         </div>
-        <Button
-          variant="outline"
-          className="action-button instructor-toggle"
-          aria-pressed={enabled}
-          onClick={() => onEnabledChange(!enabled)}
-        >
-          {enabled ? "Attivo" : "Attiva"}
-        </Button>
       </CardHeader>
 
-      {enabled && (
-        <CardContent className="game-card-content">
+      <CardContent className="game-card-content">
           <div className="instructor-speech">
             <InstructorAvatar persona={persona} />
             <div className="instructor-bubble" aria-live="polite">
@@ -118,22 +133,28 @@ export function InstructorPanel({
 
           <div className="instructor-level">
             <label htmlFor="instructor-elo" className="instructor-level-label">
-              <span>Livello istruttore</span>
+              <span>Elo dell&apos;istruttore</span>
               <strong>{elo} Elo</strong>
             </label>
-            <input
-              id="instructor-elo"
-              className="instructor-slider"
-              type="range"
-              min={INSTRUCTOR_ELO_MIN}
-              max={INSTRUCTOR_ELO_MAX}
-              step={100}
-              value={elo}
-              onChange={(event) => onEloChange(Number(event.target.value))}
-            />
-            <p className="instructor-hint">
-              Più alto è il livello, più sono severe le valutazioni.
-            </p>
+            {eloLocked ? (
+              <p className="instructor-hint">Bloccato durante la partita.</p>
+            ) : (
+              <>
+                <input
+                  id="instructor-elo"
+                  className="instructor-slider"
+                  type="range"
+                  min={INSTRUCTOR_ELO_MIN}
+                  max={INSTRUCTOR_ELO_MAX}
+                  step={100}
+                  value={elo}
+                  onChange={(event) => onEloChange(Number(event.target.value))}
+                />
+                <p className="instructor-hint">
+                  Più alto è l&apos;Elo, più forte gioca il bot.
+                </p>
+              </>
+            )}
           </div>
 
           <div className="instructor-level">
@@ -186,8 +207,31 @@ export function InstructorPanel({
               La partita si ferma e puoi rifare la mossa, oppure giocarla comunque.
             </p>
           </div>
-        </CardContent>
-      )}
+
+          {moveCount > 0 && (
+            <details className="instructor-comments">
+              <summary>Tutti i commenti</summary>
+              <div className="instructor-comments-list">
+                {[...reviews].map((review, index) => ({ review, index }))
+                  .filter((item) => item.review !== null)
+                  .reverse()
+                  .map(({ review, index }) => {
+                    if (!review) return null;
+                    const visible = hideBestMove ? { ...review, bestSan: null } : review;
+                    return (
+                      <p key={index}>
+                        <strong>{index + 1}. {review.san}</strong>{" "}
+                        <span className={cn("rank-chip", `rank--${review.rank}`)}>
+                          {RANK_INFO[review.rank].symbol} {RANK_INFO[review.rank].label}
+                        </span>{" "}
+                        {buildComment(persona.tone, visible)}
+                      </p>
+                    );
+                  })}
+              </div>
+            </details>
+          )}
+      </CardContent>
     </Card>
   );
 }

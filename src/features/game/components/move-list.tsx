@@ -2,13 +2,21 @@ import type { Move } from "chess.js";
 import { Badge } from "@/components/ui/badge";
 import { DotOutline } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
+import type { MoveReview } from "@/features/instructor";
+import { RANK_INFO } from "@/lib/chess";
 
-export function MoveList({ history }: { history: Move[] }) {
-  const rows: { number: number; white: Move; black?: Move }[] = [];
+export function MoveList({ history, reviews }: { history: Move[]; reviews?: (MoveReview | null)[] }) {
+  const rows: { number: number; white: Move; whiteIndex: number; black?: Move; blackIndex?: number }[] = [];
   for (let index = 0; index < history.length; index += 2) {
     const white = history[index];
     if (white) {
-      rows.push({ number: Math.floor(index / 2) + 1, white, black: history[index + 1] });
+      rows.push({
+        number: Math.floor(index / 2) + 1,
+        white,
+        whiteIndex: index,
+        black: history[index + 1],
+        blackIndex: history[index + 1] ? index + 1 : undefined,
+      });
     }
   }
 
@@ -34,7 +42,7 @@ export function MoveList({ history }: { history: Move[] }) {
           </div>
         ) : (
           <div className="move-list-table">
-            {rows.map(({ number, white, black }) => (
+            {rows.map(({ number, white, whiteIndex, black, blackIndex }) => (
               <div
                 className={`move-row${latestMove === white || latestMove === black ? " move-row--current" : ""}`}
                 key={number}
@@ -42,9 +50,27 @@ export function MoveList({ history }: { history: Move[] }) {
                 <span className="move-number">{number}.</span>
                 <span className={cn("move-san", latestMove === white && "move-san--latest")}>
                   {white.san}
+                  {reviews?.[whiteIndex] && (
+                    <span
+                      className="move-review-symbol"
+                      aria-label={RANK_INFO[reviews[whiteIndex]!.rank].label}
+                      title={RANK_INFO[reviews[whiteIndex]!.rank].label}
+                    >
+                      {" "}{RANK_INFO[reviews[whiteIndex]!.rank].symbol}
+                    </span>
+                  )}
                 </span>
                 <span className={cn("move-san", latestMove === black && "move-san--latest")}>
                   {black?.san ?? "…"}
+                  {blackIndex !== undefined && reviews?.[blackIndex] && (
+                    <span
+                      className="move-review-symbol"
+                      aria-label={RANK_INFO[reviews[blackIndex]!.rank].label}
+                      title={RANK_INFO[reviews[blackIndex]!.rank].label}
+                    >
+                      {" "}{RANK_INFO[reviews[blackIndex]!.rank].symbol}
+                    </span>
+                  )}
                 </span>
               </div>
             ))}

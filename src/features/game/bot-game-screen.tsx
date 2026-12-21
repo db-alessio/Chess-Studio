@@ -10,7 +10,7 @@ import {
   Plus,
   ArrowUUpLeft,
 } from "@/components/ui/phosphor-icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useActiveGameStatus } from "@/components/app-shell";
 import {
@@ -39,9 +39,10 @@ import { MoveList } from "./components/move-list";
 import { PlayerStrip } from "./components/player-strip";
 import { PromotionDialog } from "./components/promotion-dialog";
 import { useLocalGame } from "./use-local-game";
-import { BOT_LEVELS, useBotEngine, type BotLevel } from "./use-bot-engine";
+import { BOT_LEVELS, useBotEngine } from "./use-bot-engine";
+import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength";
 
-type GameMode = "local" | "bot";
+type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
 
 function colorName(color: "w" | "b"): string {
@@ -82,10 +83,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
   const [botLevel, setBotLevel] = useState<BotLevel>(3);
-  const [isStarted, setIsStarted] = useState(mode === "local");
+  const [isStarted, setIsStarted] = useState(false);
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
-  const [instructorEnabled, setInstructorEnabled] = useState(false);
   const [instructorElo, setInstructorElo] = useState(INSTRUCTOR_ELO_DEFAULT);
   const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
   const [openingId, setOpeningId] = useState("");
@@ -107,21 +107,26 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     selectSquare,
     selectedSquare,
     resetGame,
-    undoMove,
     undoBotMove,
     appendMove,
   } = useLocalGame();
   const lastMove = history.at(-1);
-  const botColor = mode === "bot" && isStarted ? oppositeColor(playerColor) : undefined;
+  const botColor = isStarted ? oppositeColor(playerColor) : undefined;
   const isGameOver = outcome.type !== "active" || hasResigned;
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
     appendMove(move);
   }, [appendMove]);
   const opening = getOpening(openingId);
   const persona = getPersonaForElo(instructorElo);
+  const strength = useMemo(
+    () => mode === "instructor"
+      ? strengthForElo(instructorElo)
+      : strengthForLevel(botLevel),
+    [botLevel, instructorElo, mode],
+  );
   const instructor = useInstructor({
     moves: history,
-    enabled: mode === "bot" && instructorEnabled,
+    enabled: mode === "instructor",
     elo: instructorElo,
     repertoire: opening,
   });
@@ -135,11 +140,21 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   }
   const lastHumanMove = lastHumanMoveIndex >= 0 ? history[lastHumanMoveIndex] : undefined;
   const lastHumanKey = lastHumanMove ? plyKey(lastHumanMoveIndex, lastHumanMove) : null;
-  const lastHumanReview = instructorEnabled
+  const lastHumanReview = mode === "instructor"
     ? instructor.reviews[lastHumanMoveIndex] ?? null
     : null;
+  let lastBotMoveIndex = -1;
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    if (history[index]?.color === botColor) {
+      lastBotMoveIndex = index;
+      break;
+    }
+  }
+  const lastBotReview = mode === "instructor"
+    ? instructor.reviews[lastBotMoveIndex] ?? null
+    : null;
   const guard = getGuardState({
-    enabled: mode === "bot" && instructorEnabled,
+    enabled: mode === "instructor",
     level: guardLevel,
     engineError: instructor.error !== null,
     moveCount: lastHumanMoveIndex >= 0 ? lastHumanMoveIndex + 1 : 0,
@@ -148,23 +163,23 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     acknowledged,
   });
   const { engineStatus, isThinking } = useBotEngine({
-    enabled: mode === "bot" && isStarted,
+    enabled: isStarted,
     paused: guard.status !== "idle",
     botColor: botColor ?? "b",
-    level: botLevel,
+    strength,
     moves: moveSequence,
     turn: game.turn(),
     isGameOver,
     onMove: applyBotMove,
   });
-  const interactionLocked = mode === "bot"
-    && (!isStarted || isThinking || game.turn() === botColor || guard.status !== "idle");
+  const interactionLocked =
+    !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
   const playerName = (color: Color) =>
-    color === playerColor && mode === "bot"
+    color === playerColor
       ? "Tu"
-      : mode === "bot"
-        ? "Stockfish"
-        : `Giocatore ${color === "w" ? "1" : "2"}`;
+      : mode === "instructor"
+        ? persona.name
+        : "Stockfish";
 
   function startBotGame() {
     const nextPlayerColor = botColorChoice === "random"
@@ -182,22 +197,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     resetGame();
     setHasResigned(false);
     setAcknowledged(new Set());
-    if (mode === "bot") {
-      setIsStarted(false);
-    }
+    setIsStarted(false);
   }
 
   function undoCurrentMove() {
-    if (mode === "bot") {
-      undoBotMove(playerColor);
-      return;
-    }
-    undoMove();
-  }
-
-  function toggleInstructor(enabled: boolean) {
-    setInstructorEnabled(enabled);
-    if (enabled) instructor.retry();
+    undoBotMove(playerColor);
   }
 
   function acknowledgeLastHumanMove() {
@@ -239,7 +243,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     : outcome.type === "draw"
       ? "draw"
       : outcome.type === "checkmate"
-        ? mode === "bot" && outcome.winner !== playerColor
+        ? outcome.winner !== playerColor
           ? "loss"
           : "win"
         : undefined;
@@ -254,7 +258,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           <div className="brand-lockup">
             <p className="brand-name">Chess Studio</p>
             <span className="brand-mode">
-              {mode === "bot" ? "Contro Stockfish" : "Partita locale"}
+              {mode === "instructor" ? "Istruttore" : "Contro Stockfish"}
             </span>
           </div>
           <div className="header-status" aria-live="polite">
@@ -292,7 +296,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               />
             </div>
 
-            {mode === "bot" && isStarted && (
+            {mode === "instructor" && isStarted && (
               <GuardBanner
                 persona={persona}
                 state={guard}
@@ -313,7 +317,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           </section>
 
           <aside className="game-sidebar">
-            {mode === "bot" && !isStarted ? (
+            {!isStarted ? (
               <section
                 id="new-game-panel"
                 role="tabpanel"
@@ -350,20 +354,40 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     ))}
                   </div>
                 </fieldset>
-
-                <label className="setup-group setup-level">
-                  <span>Livello</span>
-                  <select
-                    value={botLevel}
-                    onChange={(event) => setBotLevel(Number(event.target.value) as BotLevel)}
-                  >
-                    {Object.entries(BOT_LEVELS).map(([value, config]) => (
-                      <option key={value} value={value}>
-                        {value}. {config.label} — {config.description}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                {mode === "bot" ? (
+                  <label className="setup-group setup-level">
+                    <span>Livello</span>
+                    <select
+                      value={botLevel}
+                      onChange={(event) => setBotLevel(Number(event.target.value) as BotLevel)}
+                    >
+                      {Object.entries(BOT_LEVELS).map(([value, config]) => (
+                        <option key={value} value={value}>
+                          {value}. {config.label} — {config.description}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <InstructorPanel
+                    elo={instructorElo}
+                    onEloChange={setInstructorElo}
+                    eloLocked={false}
+                    persona={persona}
+                    guardLevel={guardLevel}
+                    onGuardLevelChange={setGuardLevel}
+                    opening={opening}
+                    onOpeningChange={setOpeningId}
+                    moveCount={0}
+                    humanReview={null}
+                    botReview={null}
+                    reviews={[]}
+                    hideBestMove={false}
+                    busy={false}
+                    error={null}
+                    onRetry={instructor.retry}
+                  />
+                )}
 
                 <Button className="play-button" onClick={startBotGame}>
                   <Play weight="duotone" aria-hidden="true" />
@@ -377,19 +401,21 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 className="side-panel game-panel"
                 aria-label="Partita"
               >
-                {mode === "bot" && (
+                {mode === "instructor" && (
                   <InstructorPanel
-                    enabled={instructorEnabled}
-                    onEnabledChange={toggleInstructor}
                     elo={instructorElo}
                     onEloChange={setInstructorElo}
+                    eloLocked={true}
                     persona={persona}
                     guardLevel={guardLevel}
                     onGuardLevelChange={setGuardLevel}
                     opening={opening}
                     onOpeningChange={setOpeningId}
                     moveCount={lastHumanMoveIndex >= 0 ? lastHumanMoveIndex + 1 : 0}
-                    lastReview={lastHumanReview}
+                    humanReview={lastHumanReview}
+                    botReview={lastBotReview}
+                    reviews={instructor.reviews}
+                    hideBestMove={guard.status === "flagged"}
                     busy={instructor.busy}
                     error={instructor.error}
                     onRetry={instructor.retry}
@@ -417,7 +443,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   <span>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</span>
                 </div>
 
-                <MoveList history={history} />
+                <MoveList history={history} reviews={mode === "instructor" ? instructor.reviews : undefined} />
 
                 {isGameOver ? (
                   <div className={`result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>

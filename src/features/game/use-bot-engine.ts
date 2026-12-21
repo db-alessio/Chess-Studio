@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Move } from "chess.js";
 import { UciEngine, type EngineSearchLimits } from "@/lib/engine/uci-engine";
 import type { ChessMoveRecord, Color } from "@/lib/chess";
 import { STOCKFISH_SCRIPT_URL } from "@/lib/engine";
-
-export type BotLevel = 1 | 2 | 3 | 4 | 5 | 6;
+import type { BotLevel, BotStrength } from "./bot-strength";
 
 export type BotLevelConfig = {
   label: string;
@@ -30,7 +29,7 @@ type UseBotEngineOptions = {
   enabled: boolean;
   paused?: boolean;
   botColor: Color;
-  level: BotLevel;
+  strength: BotStrength;
   moves: readonly ChessMoveRecord[];
   turn: Color;
   isGameOver: boolean;
@@ -76,7 +75,7 @@ export function useBotEngine({
   enabled,
   paused = false,
   botColor,
-  level,
+  strength,
   moves,
   turn,
   isGameOver,
@@ -85,6 +84,8 @@ export function useBotEngine({
   const engineRef = useRef<UciEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
   const [isThinking, setIsThinking] = useState(false);
+  const uciOptionsKey = JSON.stringify(strength.uciOptions);
+  const uciOptions = useMemo(() => strength.uciOptions, [uciOptionsKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!enabled) {
@@ -102,10 +103,7 @@ export function useBotEngine({
           setEngineStatus("loading");
         }
         await engine.initialize();
-        await engine.setOptions({
-          "UCI_LimitStrength": false,
-          "Skill Level": BOT_LEVELS[level].skill,
-        });
+        await engine.setOptions(uciOptions);
         if (active) {
           setEngineStatus("ready");
         }
@@ -124,7 +122,7 @@ export function useBotEngine({
       // Evita che il motore successivo erediti lo stato "ready" della istanza precedente.
       setEngineStatus("idle");
     };
-  }, [enabled, level]);
+  }, [enabled, uciOptions]);
 
   useEffect(() => {
     const engine = engineRef.current;
@@ -140,8 +138,7 @@ export function useBotEngine({
     }
 
     let active = true;
-    const config = BOT_LEVELS[level];
-    const naturalDelay = 650 + (level - 1) * 90 + Math.floor(Math.random() * 300);
+    const naturalDelay = strength.thinkDelayMs + Math.floor(Math.random() * 300);
     queueMicrotask(() => {
       if (active) {
         setIsThinking(true);
@@ -157,13 +154,10 @@ export function useBotEngine({
           }
 
           let move: ChessMoveRecord;
-          if (Math.random() < config.randomChance) {
+          if (Math.random() < strength.randomChance) {
             move = randomMove(game.moves({ verbose: true }).map(toChessMoveRecord));
           } else {
-            const limits: EngineSearchLimits = {
-              depth: config.depth,
-              movetime: config.movetime,
-            };
+            const limits: EngineSearchLimits = strength.limits;
             engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
             move = parseBestMove(await engine.go(limits));
           }
@@ -190,7 +184,7 @@ export function useBotEngine({
       queueMicrotask(() => setIsThinking(false));
       void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, isGameOver, level, moves, onMove, paused, turn]);
+  }, [botColor, engineStatus, enabled, isGameOver, moves, onMove, paused, strength, turn]);
 
   return {
     engineStatus,
