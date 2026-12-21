@@ -43,6 +43,8 @@ import { useLocalGame } from "./use-local-game";
 import { BOT_LEVELS, useBotEngine } from "./use-bot-engine";
 import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
+import { useSaveFinishedGame } from "@/features/history";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
@@ -82,6 +84,7 @@ function outcomeLabel(outcome: ReturnType<typeof getGameOutcome>): string {
 
 export function BotGameScreen({ mode }: { mode: GameMode }) {
   const router = useRouter();
+  const [clientGameId, setClientGameId] = useState(() => crypto.randomUUID());
   const [isFlipped, setIsFlipped] = useState(false);
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
@@ -194,6 +197,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setAcknowledged(new Set());
     setIsStarted(true);
     resetGame();
+    setClientGameId(crypto.randomUUID());
   }
 
   function startNewGame() {
@@ -201,6 +205,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setHasResigned(false);
     setAcknowledged(new Set());
     setIsStarted(false);
+    setClientGameId(crypto.randomUUID());
   }
 
   function analyzeFinishedGame() {
@@ -280,6 +285,36 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           ? "loss"
           : "win"
         : undefined;
+
+  const finishedSaveInput = isSupabaseConfigured() && history.length > 0 && isGameOver
+    ? {
+        clientGameId,
+        mode: mode === "instructor" ? "instructor" as const : "bot" as const,
+        pgn: buildPgn({
+          moves: history.map((move) => ({
+            from: move.from,
+            to: move.to,
+            ...(move.promotion === "q" || move.promotion === "r" || move.promotion === "b" || move.promotion === "n"
+              ? { promotion: move.promotion }
+              : {}),
+          })),
+          white: playerColor === "w" ? "Tu" : "Stockfish",
+          black: playerColor === "b" ? "Tu" : "Stockfish",
+          result: hasResigned
+            ? playerColor === "w" ? "0-1" as const : "1-0" as const
+            : outcome.type === "draw"
+              ? "1/2-1/2" as const
+              : outcome.type === "checkmate"
+                ? outcome.winner === "w" ? "1-0" as const : "0-1" as const
+                : "1/2-1/2" as const,
+        }),
+        whiteName: playerColor === "w" ? "Tu" : "Stockfish",
+        blackName: playerColor === "b" ? "Tu" : "Stockfish",
+        userColor: playerColor,
+        ...(mode === "bot" ? { botLevel } : {}),
+      }
+    : null;
+  const saveStatus = useSaveFinishedGame(finishedSaveInput, finishedSaveInput !== null);
 
   useEffect(() => {
     setHasActiveGame(history.length > 0 && !isGameOver);
@@ -482,6 +517,16 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   <div className={`result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>
                     <p>Esito</p>
                     <strong>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</strong>
+                    {isSupabaseConfigured() && (
+                      <div className="history-save-status" role="status">
+                        {saveStatus.status === "saving" && "Salvataggio nello storico…"}
+                        {saveStatus.status === "saved" && <>Partita salvata nello storico — <a href="/storico">Storico</a></>}
+                        {saveStatus.status === "error" && (
+                          <>Salvataggio non riuscito <button type="button" onClick={saveStatus.retry}>Riprova</button></>
+                        )}
+                        {saveStatus.status === "signed-out" && <a href="/accedi?next=/storico">Accedi per salvare le tue partite</a>}
+                      </div>
+                    )}
                     <Button className="play-button" onClick={startNewGame}>
                       <Plus weight="duotone" aria-hidden="true" />
                       Nuova partita

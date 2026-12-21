@@ -13,6 +13,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useActiveGameStatus } from "@/components/app-shell";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
+import { useSaveFinishedGame } from "@/features/history";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +88,7 @@ function isSquare(value: string): value is Square {
 
 export function GameScreen() {
   const router = useRouter();
+  const [clientGameId, setClientGameId] = useState(() => crypto.randomUUID());
   const [game, setGame] = useState(() => new Chess());
   const [revision, setRevision] = useState(0);
   const [selectedSquare, setSelectedSquare] = useState<Square | null>(null);
@@ -105,6 +108,32 @@ export function GameScreen() {
   const checkedKing = outcome.type === "active" && outcome.inCheck
     ? board.flat().find((piece) => piece?.type === "k" && piece.color === game.turn())?.square
     : undefined;
+  const finishedSaveInput = isSupabaseConfigured() && history.length > 0 && outcome.type !== "active"
+    ? {
+        clientGameId,
+        mode: "local" as const,
+        pgn: buildPgn({
+          moves: history.map((move) => ({
+            from: move.from,
+            to: move.to,
+            ...(move.promotion === "q" || move.promotion === "r" || move.promotion === "b" || move.promotion === "n"
+              ? { promotion: move.promotion }
+              : {}),
+          })),
+          white: "Giocatore 1",
+          black: "Giocatore 2",
+          result: outcome.type === "draw"
+            ? "1/2-1/2" as const
+            : outcome.winner === "w" ? "1-0" as const : "0-1" as const,
+        }),
+        whiteName: "Giocatore 1",
+        blackName: "Giocatore 2",
+      }
+    : null;
+  const saveStatus = useSaveFinishedGame(
+    finishedSaveInput,
+    finishedSaveInput !== null,
+  );
 
   useEffect(() => {
     setHasActiveGame(history.length > 0 && outcome.type === "active");
@@ -191,6 +220,7 @@ export function GameScreen() {
     setSelectedSquare(null);
     setPromotionMove(null);
     refreshGame();
+    setClientGameId(crypto.randomUUID());
   }
 
   function undoMove() {
@@ -327,6 +357,16 @@ export function GameScreen() {
               </div>
 
               <div className="game-actions">
+                {outcome.type !== "active" && history.length > 0 && isSupabaseConfigured() && (
+                  <div className="history-save-status" role="status">
+                    {saveStatus.status === "saving" && "Salvataggio nello storico…"}
+                    {saveStatus.status === "saved" && <>Partita salvata nello storico — <a href="/storico">Storico</a></>}
+                    {saveStatus.status === "error" && (
+                      <>Salvataggio non riuscito <button type="button" onClick={saveStatus.retry}>Riprova</button></>
+                    )}
+                    {saveStatus.status === "signed-out" && <><a href="/accedi?next=/storico">Accedi per salvare le tue partite</a></>}
+                  </div>
+                )}
                 <Button className="new-game-button" onClick={resetGame}>
                   <Plus aria-hidden="true" />
                   Nuova partita
