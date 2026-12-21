@@ -1,4 +1,4 @@
-import { Crown } from "@/components/ui/phosphor-icons";
+import { Clock, Crown } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Color } from "@/lib/chess";
@@ -47,6 +47,7 @@ export function PlayerStrip({
             className={`player-clock${clockRunning ? " player-clock--active" : ""}${clockMs < 10_000 ? " player-clock--alarm" : ""}`}
             aria-label={`${Math.ceil(clockMs / 1000)} secondi`}
           >
+            <Clock size={18} weight="duotone" aria-hidden="true" />
             {formatClock(clockMs)}
           </span>
         )}

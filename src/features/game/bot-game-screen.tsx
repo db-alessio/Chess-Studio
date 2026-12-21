@@ -98,12 +98,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
   const [openingId, setOpeningId] = useState("");
   const [timeControlId, setTimeControlId] = useState(() => {
-    if (typeof window === "undefined") return mode === "instructor" ? "unlimited" : "10+0";
+    if (mode === "instructor") return "unlimited";
+    if (typeof window === "undefined") return "10+0";
     try {
-      return localStorage.getItem("chess-studio-time-control")
-        ?? (mode === "instructor" ? "unlimited" : "10+0");
+      return localStorage.getItem("chess-studio-time-control") ?? "10+0";
     } catch {
-      return mode === "instructor" ? "unlimited" : "10+0";
+      return "10+0";
     }
   });
   const [timeControl, setTimeControl] = useState<TimeControl | null>(null);
@@ -235,12 +235,16 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         : "Stockfish";
 
   function startBotGame() {
-    const control = TIME_CONTROLS.find((item) => item.id === timeControlId) ?? TIME_CONTROLS.find((item) => item.id === "10+0")!;
+    const control = mode === "instructor"
+      ? null
+      : TIME_CONTROLS.find((item) => item.id === timeControlId) ?? TIME_CONTROLS.find((item) => item.id === "10+0")!;
     setTimeControl(control);
-    try {
-      localStorage.setItem("chess-studio-time-control", control.id);
-    } catch {
-      // localStorage may be unavailable in privacy modes.
+    if (control) {
+      try {
+        localStorage.setItem("chess-studio-time-control", control.id);
+      } catch {
+        // localStorage may be unavailable in privacy modes.
+      }
     }
     setClock(null);
     previousHistoryLength.current = 0;
@@ -510,10 +514,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     ))}
                   </div>
                 </fieldset>
-                <TimeControlPicker
-                  value={timeControlId}
-                  onChange={(control) => setTimeControlId(control.id)}
-                />
+                {mode === "bot" && (
+                  <TimeControlPicker
+                    value={timeControlId}
+                    onChange={(control) => setTimeControlId(control.id)}
+                  />
+                )}
                 {mode === "bot" ? (
                   <label className="setup-group setup-level">
                     <span>Livello</span>
