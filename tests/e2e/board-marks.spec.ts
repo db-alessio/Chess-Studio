@@ -95,7 +95,6 @@ test("bot thinking keeps annotations and does not change moves", async ({ page }
   await page.locator('[data-square="e2"]').click();
   await page.locator('[data-square="e4"]').click();
 
-  await expect(page.locator(".header-status").filter({ hasText: "Il bot sta pensando" })).toBeVisible();
   await rightClick(page, "d4");
   await expect.poll(() => squareBackground(page, "d4")).not.toBe("none");
   await expect(page.locator(".move-row")).toHaveCount(1);

@@ -1,6 +1,5 @@
 import { Chess } from "chess.js";
 import { expect, test } from "@playwright/test";
-import { RANK_INFO } from "../../src/lib/chess";
 
 test.setTimeout(120_000);
 
@@ -16,7 +15,8 @@ test("PGN paste analyses Fool's mate and summary", async ({ page }, testInfo) =>
   await page.getByRole("button", { name: "Analizza", exact: true }).click();
   await expect(page.getByText("Analisi completata")).toBeVisible({ timeout: 120_000 });
   await expect(page.locator(".analysis-move-row button")).toHaveCount(4);
-  await expect(page.locator(".analysis-move-row button").filter({ hasText: "g4" })).toContainText(RANK_INFO.mistake.symbol);
+  await expect(page.locator(".analysis-move-row button").filter({ hasText: "g4" }))
+    .toHaveAttribute("aria-label", "3. g4, Errore grave");
   await page.getByRole("tab", { name: "Riepilogo" }).click();
   await expect(page.locator(".analysis-summary")).toContainText("Precisione (stima)");
   expect(errors).toEqual([]);

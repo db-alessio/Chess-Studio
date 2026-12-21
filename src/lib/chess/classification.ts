@@ -22,17 +22,17 @@ export type MoveRank =
   | "blunder";
 
 export const RANK_INFO: Record<MoveRank, { label: string; symbol: string }> = {
-  brilliant: { label: "Geniale", symbol: "!!" },
-  great: { label: "Ottima", symbol: "!" },
-  best: { label: "Migliore", symbol: "★" },
-  excellent: { label: "Eccellente", symbol: "✓" },
-  good: { label: "Buona", symbol: "•" },
-  book: { label: "Libro", symbol: "≡" },
-  tricky: { label: "Insidiosa", symbol: "!?" },
-  inaccuracy: { label: "Imprecisione", symbol: "?!" },
-  mistake: { label: "Errore", symbol: "?" },
-  miss: { label: "Occasione persa", symbol: "✕" },
-  blunder: { label: "Errore grave", symbol: "??" },
+  brilliant: { label: "Geniale", symbol: "G" },
+  great: { label: "Ottima", symbol: "O" },
+  best: { label: "Migliore", symbol: "M" },
+  excellent: { label: "Eccellente", symbol: "E" },
+  good: { label: "Buona", symbol: "B" },
+  book: { label: "Libro", symbol: "L" },
+  tricky: { label: "Insidiosa", symbol: "I" },
+  inaccuracy: { label: "Imprecisione", symbol: "P" },
+  mistake: { label: "Errore", symbol: "X" },
+  miss: { label: "Occasione persa", symbol: "C" },
+  blunder: { label: "Errore grave", symbol: "!" },
 };
 
 export const ELO_MIN = 600;

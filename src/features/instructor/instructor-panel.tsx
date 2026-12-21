@@ -13,6 +13,7 @@ import {
   type InstructorPersona,
 } from "./personas";
 import type { MoveReview } from "@/lib/review";
+import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 
 export function InstructorAvatar({ persona }: { persona: InstructorPersona }) {
   return (
@@ -90,7 +91,8 @@ export function InstructorPanel({
           <span>
             <strong>Tu: </strong>
             <span className={cn("rank-chip", `rank--${visibleHuman.rank}`)}>
-              <strong>{RANK_INFO[visibleHuman.rank].symbol}</strong> {RANK_INFO[visibleHuman.rank].label}
+              <MoveRankIcon rank={visibleHuman.rank} size={20} />
+              {RANK_INFO[visibleHuman.rank].label}
             </span>
             {" "}{buildComment(persona.tone, visibleHuman)}
           </span>
@@ -99,7 +101,8 @@ export function InstructorPanel({
           <span>
             <strong>Bot: </strong>
             <span className={cn("rank-chip", `rank--${visibleBot.rank}`)}>
-              <strong>{RANK_INFO[visibleBot.rank].symbol}</strong> {RANK_INFO[visibleBot.rank].label}
+              <MoveRankIcon rank={visibleBot.rank} size={20} />
+              {RANK_INFO[visibleBot.rank].label}
             </span>
             {" "}{buildComment(persona.tone, visibleBot)}
           </span>

@@ -4,6 +4,7 @@ import { DotOutline } from "@/components/ui/phosphor-icons";
 import { cn } from "@/lib/utils";
 import type { MoveReview } from "@/features/instructor";
 import { RANK_INFO } from "@/lib/chess";
+import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 
 export function MoveList({ history, reviews }: { history: Move[]; reviews?: (MoveReview | null)[] }) {
   const rows: { number: number; white: Move; whiteIndex: number; black?: Move; blackIndex?: number }[] = [];
@@ -56,7 +57,7 @@ export function MoveList({ history, reviews }: { history: Move[]; reviews?: (Mov
                       aria-label={RANK_INFO[reviews[whiteIndex]!.rank].label}
                       title={RANK_INFO[reviews[whiteIndex]!.rank].label}
                     >
-                      {" "}{RANK_INFO[reviews[whiteIndex]!.rank].symbol}
+                      <MoveRankIcon rank={reviews[whiteIndex]!.rank} size={18} />
                     </span>
                   )}
                 </span>
@@ -68,7 +69,7 @@ export function MoveList({ history, reviews }: { history: Move[]; reviews?: (Mov
                       aria-label={RANK_INFO[reviews[blackIndex]!.rank].label}
                       title={RANK_INFO[reviews[blackIndex]!.rank].label}
                     >
-                      {" "}{RANK_INFO[reviews[blackIndex]!.rank].symbol}
+                      <MoveRankIcon rank={reviews[blackIndex]!.rank} size={18} />
                     </span>
                   )}
                 </span>

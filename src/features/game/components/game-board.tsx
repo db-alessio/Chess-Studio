@@ -13,6 +13,8 @@ import {
   type Color,
   type Square,
 } from "@/lib/chess";
+import type { MoveRank } from "@/lib/chess";
+import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 import { cburnettPieces } from "./cburnett-pieces";
 import {
   BOARD_ARROW_COLOR,
@@ -43,6 +45,7 @@ type GameBoardProps = {
   selectedSquare: Square | null;
   turn: Color;
   arrows?: Arrow[];
+  moveBadge?: { square: Square; rank: MoveRank } | null;
 };
 
 export function GameBoard({
@@ -60,6 +63,7 @@ export function GameBoard({
   selectedSquare,
   turn,
   arrows,
+  moveBadge,
 }: GameBoardProps) {
   const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
     fen,
@@ -148,6 +152,22 @@ export function GameBoard({
         cursor: isGameOver ? "default" : "pointer",
       },
       squareStyles,
+      squareRenderer: moveBadge
+        ? ({ square, children }) => (
+            <div style={{ position: "relative", width: "100%", height: "100%" }}>
+              {children}
+              {square === moveBadge.square && (
+                <span
+                  className="board-move-badge"
+                  aria-hidden="true"
+                  style={{ pointerEvents: "none" }}
+                >
+                  <MoveRankIcon rank={moveBadge.rank} size={22} />
+                </span>
+              )}
+            </div>
+          )
+        : undefined,
       darkSquareStyle: { backgroundColor: "var(--board-dark)" },
       lightSquareStyle: { backgroundColor: "var(--board-light)" },
       darkSquareNotationStyle: { color: "var(--board-light)", fontWeight: 700 },
@@ -197,6 +217,7 @@ export function GameBoard({
       squareStyles,
       turn,
       arrows,
+      moveBadge,
     ],
   );
 

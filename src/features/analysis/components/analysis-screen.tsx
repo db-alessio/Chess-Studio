@@ -187,6 +187,11 @@ export function AnalysisScreen() {
             interactionLocked={true}
             legalMoves={[]}
             lastMove={selectedMove}
+            moveBadge={
+              selectedMove && currentReview
+                ? { square: selectedMove.to, rank: currentReview.rank }
+                : null
+            }
             onDropPiece={() => false}
             onDragPiece={() => undefined}
             onDragCancel={() => undefined}

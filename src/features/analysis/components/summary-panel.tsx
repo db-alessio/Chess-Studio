@@ -1,6 +1,7 @@
 import { RANK_INFO, type MoveRank } from "@/lib/chess";
 import type { MoveReview } from "@/lib/review";
 import { summarizeGame } from "../summary";
+import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 
 export function SummaryPanel({
   reviews,
@@ -22,7 +23,7 @@ export function SummaryPanel({
             const info = RANK_INFO[rank as MoveRank];
             return (
               <p key={rank}>
-                {info.symbol} {info.label}: {count}
+                <MoveRankIcon rank={rank as MoveRank} size={18} /> {info.label}: {count}
               </p>
             );
           })}

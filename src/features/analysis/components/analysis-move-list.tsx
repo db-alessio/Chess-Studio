@@ -1,6 +1,7 @@
 import type { Move } from "chess.js";
 import { RANK_INFO, type MoveRank } from "@/lib/chess";
 import type { MoveReview } from "@/lib/review";
+import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 
 export function AnalysisMoveList({
   reviews,
@@ -48,7 +49,7 @@ export function AnalysisMoveList({
                 aria-label={`${review.ply + 1}. ${review.san}, ${info.label}`}
                 onClick={() => onSelect(review.ply)}
               >
-                <strong>{info.symbol}</strong> {review.san}
+                <MoveRankIcon rank={review.rank} size={18} /> {review.san}
               </button>
             );
           })}
