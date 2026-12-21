@@ -55,6 +55,14 @@ Il pulsante di analisi è disponibile solo a partita finita lato client. Quando
 saranno disponibili partite online, la validità dovrà essere verificata lato
 server e non può essere garantita esclusivamente dall'interfaccia.
 
+## Supabase
+
+Copia `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` da
+Project Settings -> API / Connect del progetto Supabase nel file `.env.local`.
+L'app usa la publishable key pubblica (non la service role key), adatta ai
+client browser/App Router e più sicura da esporre. Senza entrambe le variabili
+l'app continua a funzionare senza account e storico.
+
 ## Checks
 
 ```bash
