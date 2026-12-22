@@ -327,7 +327,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       pgn,
       whiteName: playerColor === "w" ? "Tu" : "Stockfish",
       blackName: playerColor === "b" ? "Tu" : "Stockfish",
-      createdAt: Date.now(),
     });
     router.push("/analisi");
   }

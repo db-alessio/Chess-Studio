@@ -29,7 +29,6 @@ export function HistoryScreen({
       pgn: row.pgn,
       whiteName: row.white_name,
       blackName: row.black_name,
-      createdAt: Date.parse(row.played_at),
     });
     router.push("/analisi");
   }

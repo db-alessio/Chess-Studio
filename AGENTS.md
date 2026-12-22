@@ -24,3 +24,14 @@ instructor/   # commenti a ogni mossa, guardia sugli errori, apertura scelta
 ## Anti-cheating
 
 L'istruttore è disattivato nelle partite contro persone.
+
+## Regole comuni
+
+- L'interfaccia utente è in italiano; nomi di file, simboli, identificatori, variabili e commenti nel codice sono in inglese.
+- Nessuna nuova dipendenza senza spiegare perché serve e quale problema risolve.
+- Implementare solo funzioni richieste: nessuna funzionalità, opzione o astrazione non richiesta.
+- Nessun segreto nel repository. La service role key non può mai essere inclusa o esposta nel client.
+- Tutti i controlli touch hanno dimensione minima di 44px.
+- A 1280x720 la scacchiera deve essere interamente visibile, senza scroll.
+- Motore e teoria non sono disponibili durante le partite contro persone.
+- A fine lavoro eseguire lint, typecheck, test e test:e2e.

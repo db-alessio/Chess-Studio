@@ -7,12 +7,18 @@ export function saveGameForAnalysis(data: {
   pgn: string;
   whiteName: string;
   blackName: string;
-  createdAt: number;
 }): void {
   try {
-    const parsed = analysisHandoffSchema.safeParse(data);
+    const handedOffAt = Date.now();
+    const parsed = analysisHandoffSchema.safeParse({
+      ...data,
+      createdAt: handedOffAt,
+    });
     if (!parsed.success) return;
-    sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(parsed.data));
+    sessionStorage.setItem(
+      HANDOFF_KEY,
+      JSON.stringify(parsed.data),
+    );
   } catch {
     return;
   }

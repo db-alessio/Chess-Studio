@@ -160,7 +160,6 @@ export function GameScreen() {
       pgn,
       whiteName: "Giocatore 1",
       blackName: "Giocatore 2",
-      createdAt: Date.now(),
     });
     router.push("/analisi");
   }
