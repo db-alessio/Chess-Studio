@@ -1,6 +1,7 @@
 "use client";
 
 import { AuthNavStatus } from "@/features/auth";
+import Link from "next/link";
 import { GUARD_LEVELS } from "@/features/instructor";
 import { INSTRUCTOR_ELO_MAX, INSTRUCTOR_ELO_MIN } from "@/features/instructor/personas";
 import {
@@ -143,6 +144,7 @@ export function SettingsPage() {
       <section className="settings-section" aria-labelledby="account-heading">
         <h2 id="account-heading">Account</h2>
         <div className="settings-account">
+          <Link className="settings-profile-link" href="/profilo">Profilo</Link>
           <AuthNavStatus />
         </div>
       </section>

@@ -4,7 +4,12 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { authSchema, isSafeRedirectPath } from "../schemas";
+import {
+  authSchema,
+  displayNameSchema,
+  isSafeRedirectPath,
+  passwordChangeSchema,
+} from "../schemas";
 
 export type AuthActionResult = { ok: true } | { ok: false; reason: string };
 
@@ -44,4 +49,33 @@ export async function signOut(): Promise<void> {
   if (supabase) await supabase.auth.signOut();
   revalidatePath("/", "layout");
   redirect("/");
+}
+
+export async function updateDisplayName(input: unknown): Promise<AuthActionResult> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "Supabase non è configurato." };
+  const parsed = displayNameSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? "Nome non valido." };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, reason: "Supabase non è configurato." };
+  const { data: userResult, error: userError } = await supabase.auth.getUser();
+  if (userError || !userResult.user) return { ok: false, reason: "Devi effettuare l'accesso." };
+  const { error } = await supabase.auth.updateUser({
+    data: { display_name: parsed.data },
+  });
+  if (error) return { ok: false, reason: "Impossibile salvare il nome visualizzato." };
+  revalidatePath("/profilo", "layout");
+  return { ok: true };
+}
+
+export async function changePassword(input: unknown): Promise<AuthActionResult> {
+  if (!isSupabaseConfigured()) return { ok: false, reason: "Supabase non è configurato." };
+  const parsed = passwordChangeSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, reason: parsed.error.issues[0]?.message ?? "Password non valida." };
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return { ok: false, reason: "Supabase non è configurato." };
+  const { data: userResult, error: userError } = await supabase.auth.getUser();
+  if (userError || !userResult.user) return { ok: false, reason: "Devi effettuare l'accesso." };
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return { ok: false, reason: "Impossibile aggiornare la password." };
+  return { ok: true };
 }

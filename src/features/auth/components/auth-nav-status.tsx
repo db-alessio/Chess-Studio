@@ -6,7 +6,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { signOut } from "../server/actions";
 import { SignOut, UserCircle } from "@/components/ui/phosphor-icons";
 
-export function AuthNavStatus() {
+export function AuthNavStatus({ showProfileLink = false }: { showProfileLink?: boolean }) {
   const [email, setEmail] = useState<string | null>(null);
 
   useEffect(() => {
@@ -25,6 +25,12 @@ export function AuthNavStatus() {
   if (!supabase) return null;
   return email ? (
     <div className="auth-nav-status">
+      {showProfileLink && (
+        <Link className="auth-profile-link" href="/profilo" title="Profilo" aria-label="Profilo">
+          <UserCircle size={22} weight="regular" aria-hidden="true" />
+          <span className="auth-nav-label">Profilo</span>
+        </Link>
+      )}
       <span className="auth-nav-email" title={email}>
         {email.length > 24 ? `${email.slice(0, 21)}…` : email}
       </span>

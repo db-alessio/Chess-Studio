@@ -254,7 +254,7 @@ function DesktopNavigation({
         />
         <span className="nav-label">Impostazioni</span>
       </GuardedLink>
-      <AuthNavStatus />
+      <AuthNavStatus showProfileLink />
     </aside>
   );
 }
