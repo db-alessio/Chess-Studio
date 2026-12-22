@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { signOut } from "../server/actions";
+import { SignOut, UserCircle } from "@/components/ui/phosphor-icons";
 
 export function AuthNavStatus() {
   const [email, setEmail] = useState<string | null>(null);
@@ -24,10 +25,20 @@ export function AuthNavStatus() {
   if (!supabase) return null;
   return email ? (
     <div className="auth-nav-status">
-      <span title={email}>{email.length > 24 ? `${email.slice(0, 21)}…` : email}</span>
-      <form action={signOut}><button type="submit">Esci</button></form>
+      <span className="auth-nav-email" title={email}>
+        {email.length > 24 ? `${email.slice(0, 21)}…` : email}
+      </span>
+      <form action={signOut}>
+        <button type="submit" aria-label="Esci" title="Esci">
+          <SignOut size={22} weight="regular" aria-hidden="true" />
+          <span className="auth-nav-label">Esci</span>
+        </button>
+      </form>
     </div>
   ) : (
-    <Link className="auth-nav-status" href="/accedi">Accedi</Link>
+    <Link className="auth-nav-status" href="/accedi" aria-label="Accedi" title="Accedi">
+      <UserCircle size={22} weight="regular" aria-hidden="true" />
+      <span className="auth-nav-label">Accedi</span>
+    </Link>
   );
 }

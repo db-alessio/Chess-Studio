@@ -1,13 +1,14 @@
 "use client";
 
 import {
-  ChartBar,
   ClockCounterClockwise,
-  Crown,
   House,
-  Play,
+  MagnifyingGlass,
+  SidebarSimple,
+  Sword,
 } from "@/components/ui/phosphor-icons";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   createContext,
@@ -15,6 +16,7 @@ import {
   type ReactNode,
   useContext,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,11 +49,13 @@ export function GuardedLink({
   children,
   className,
   ariaCurrent,
+  title,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
   ariaCurrent?: "page";
+  title?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -87,7 +91,7 @@ export function GuardedLink({
 
   return (
     <>
-      <Link href={href} className={className} aria-current={ariaCurrent} onClick={handleClick}>
+      <Link href={href} className={className} aria-current={ariaCurrent} title={title} onClick={handleClick}>
         {children}
       </Link>
       <Dialog
@@ -119,58 +123,120 @@ export function GuardedLink({
   );
 }
 
-function DesktopNavigation({ pathname }: { pathname: string }) {
+const SIDEBAR_STORAGE_KEY = "chess-studio:sidebar";
+
+function subscribeSidebar(onStoreChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === SIDEBAR_STORAGE_KEY || event.key === null) onStoreChange();
+  };
+  const onSidebarChange = () => onStoreChange();
+  window.addEventListener("storage", onStorage);
+  window.addEventListener("resize", onStoreChange);
+  window.addEventListener("chess-studio:sidebar", onSidebarChange);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener("resize", onStoreChange);
+    window.removeEventListener("chess-studio:sidebar", onSidebarChange);
+  };
+}
+
+function getSidebarSnapshot() {
+  try {
+    const preference = localStorage.getItem(SIDEBAR_STORAGE_KEY);
+    if (preference === "collapsed") return true;
+    if (preference === "expanded") return false;
+  } catch {
+    // localStorage may be unavailable in privacy modes.
+  }
+  return window.innerWidth >= 1024 && window.innerWidth < 1200;
+}
+
+function getSidebarServerSnapshot() {
+  return false;
+}
+
+function DesktopNavigation({
+  pathname,
+  collapsed,
+  onToggle,
+}: {
+  pathname: string;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
   const isGameRoute = pathname === "/gioca" || pathname.startsWith("/gioca/");
   return (
     <aside className="desktop-sidebar" aria-label="Navigazione principale">
       <GuardedLink href="/" className="nav-brand-link">
         <span className="nav-brand" aria-hidden="true">
-          <Crown size={24} weight="duotone" />
+          <Image src="/pieces/cburnett/wN.svg" alt="" width={32} height={32} />
         </span>
-        <span className="nav-brand-name">Chess Studio</span>
+        <span className="nav-brand-name nav-label">Chess Studio</span>
       </GuardedLink>
+      <button
+        type="button"
+        className="sidebar-toggle"
+        aria-label={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}
+        aria-expanded={!collapsed}
+        title={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}
+        onClick={onToggle}
+      >
+        <SidebarSimple size={22} weight="regular" aria-hidden="true" />
+      </button>
       <nav className="desktop-nav">
         <GuardedLink
           href="/"
           className={`desktop-nav-link${pathname === "/" ? " desktop-nav-link--active" : ""}`}
           ariaCurrent={pathname === "/" ? "page" : undefined}
+          title={collapsed ? "Home" : undefined}
         >
-          <span className="nav-icon-tile nav-icon-tile--home" aria-hidden="true">
-            <House size={24} weight="duotone" />
-          </span>
-          <span>Home</span>
+          <House
+            size={22}
+            weight={pathname === "/" ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+          <span className="nav-label">Home</span>
         </GuardedLink>
 
         <GuardedLink
           href="/gioca"
           className={`desktop-nav-link${isGameRoute ? " desktop-nav-link--active" : ""}`}
           ariaCurrent={isGameRoute ? "page" : undefined}
+          title={collapsed ? "Gioca" : undefined}
         >
-          <span className="nav-icon-tile nav-icon-tile--bot" aria-hidden="true">
-            <Play size={24} weight="duotone" />
-          </span>
-          <span>Gioca</span>
+          <Sword
+            size={22}
+            weight={isGameRoute ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+          <span className="nav-label">Gioca</span>
         </GuardedLink>
 
         <GuardedLink
           href="/analisi"
-          className={`desktop-nav-link desktop-nav-link--analysis${pathname === "/analisi" ? " desktop-nav-link--active" : ""}`}
+          className={`desktop-nav-link${pathname === "/analisi" ? " desktop-nav-link--active" : ""}`}
           ariaCurrent={pathname === "/analisi" ? "page" : undefined}
+          title={collapsed ? "Analisi" : undefined}
         >
-          <span className="nav-icon-tile nav-icon-tile--analysis" aria-hidden="true">
-            <ChartBar size={24} weight="duotone" />
-          </span>
-          <span>Analisi</span>
+          <MagnifyingGlass
+            size={22}
+            weight={pathname === "/analisi" ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+          <span className="nav-label">Analisi</span>
         </GuardedLink>
         <GuardedLink
           href="/storico"
-          className={`desktop-nav-link desktop-nav-link--history${pathname === "/storico" ? " desktop-nav-link--active" : ""}`}
+          className={`desktop-nav-link${pathname === "/storico" ? " desktop-nav-link--active" : ""}`}
           ariaCurrent={pathname === "/storico" ? "page" : undefined}
+          title={collapsed ? "Storico" : undefined}
         >
-          <span className="nav-icon-tile nav-icon-tile--history" aria-hidden="true">
-            <ClockCounterClockwise size={24} weight="duotone" />
-          </span>
-          <span>Storico</span>
+          <ClockCounterClockwise
+            size={22}
+            weight={pathname === "/storico" ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+          <span className="nav-label">Storico</span>
         </GuardedLink>
 
       </nav>
@@ -183,15 +249,15 @@ function MobileNavigation({ pathname }: { pathname: string }) {
   const isGameRoute = pathname === "/gioca" || pathname.startsWith("/gioca/");
   const items = [
     { label: "Home", href: "/", Icon: House, active: pathname === "/", tone: "home" },
-    { label: "Analisi", href: "/analisi", Icon: ChartBar, active: pathname === "/analisi", tone: "analysis" },
-    { label: "Storico", href: "/storico", Icon: ClockCounterClockwise, active: pathname === "/storico", tone: "history" },
     {
       label: "Gioca",
       href: "/gioca",
-      Icon: Play,
+      Icon: Sword,
       active: isGameRoute,
-      tone: pathname === "/gioca/locale" ? "local" : "bot",
+      tone: "bot",
     },
+    { label: "Analisi", href: "/analisi", Icon: MagnifyingGlass, active: pathname === "/analisi", tone: "analysis" },
+    { label: "Storico", href: "/storico", Icon: ClockCounterClockwise, active: pathname === "/storico", tone: "history" },
   ];
 
   return (
@@ -203,7 +269,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
           className={`mobile-nav-link mobile-nav-link--${tone}${active ? " mobile-nav-link--active" : ""}`}
           ariaCurrent={active ? "page" : undefined}
         >
-          <Icon size={24} weight="duotone" aria-hidden="true" />
+          <Icon size={22} weight={active ? "fill" : "regular"} aria-hidden="true" />
           <span>{label}</span>
         </GuardedLink>
       ))}
@@ -214,15 +280,35 @@ function MobileNavigation({ pathname }: { pathname: string }) {
 function ShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [hasActiveGame, setHasActiveGame] = useState(false);
+  const sidebarCollapsed = useSyncExternalStore(
+    subscribeSidebar,
+    getSidebarSnapshot,
+    getSidebarServerSnapshot,
+  );
   const isGameRoute = pathname.startsWith("/gioca/");
+  function toggleSidebar() {
+    try {
+      localStorage.setItem(
+        SIDEBAR_STORAGE_KEY,
+        sidebarCollapsed ? "expanded" : "collapsed",
+      );
+    } catch {
+      // localStorage may be unavailable in privacy modes.
+    }
+    window.dispatchEvent(new Event("chess-studio:sidebar"));
+  }
 
   return (
     <NavigationGuardContext.Provider value={{
       hasActiveGame: isGameRoute && hasActiveGame,
       setHasActiveGame,
     }}>
-      <div className="app-shell">
-        <DesktopNavigation pathname={pathname} />
+      <div className={`app-shell${sidebarCollapsed ? " app-shell--collapsed" : ""}`}>
+        <DesktopNavigation
+          pathname={pathname}
+          collapsed={sidebarCollapsed}
+          onToggle={toggleSidebar}
+        />
         <div className="shell-main">{children}</div>
         <MobileNavigation pathname={pathname} />
         <div className="mobile-auth-status"><AuthNavStatus /></div>
