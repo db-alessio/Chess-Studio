@@ -23,7 +23,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getGameOutcome } from "@/lib/chess";
+import { calculateMaterial, getGameOutcome } from "@/lib/chess";
 import { getOpening, type ChessMoveRecord, type Color } from "@/lib/chess";
 import {
   GUARD_DEFAULT,
@@ -146,6 +146,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     appendMove,
   } = useLocalGame();
   const lastMove = history.at(-1);
+  const material = useMemo(() => calculateMaterial(history), [history]);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
   const timeFlagged = timedOutColor;
   const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
@@ -512,6 +513,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
               isGameOver={isGameOver}
               name={playerName("b")}
+              material={material}
               avatar={
                 mode === "instructor" && playerColor === "w"
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
@@ -593,6 +595,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
               isGameOver={isGameOver}
               name={playerName("w")}
+              material={material}
               avatar={
                 mode === "instructor" && playerColor === "b"
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />

@@ -1,10 +1,56 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import Image from "next/image";
 import { Clock, Crown } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Color } from "@/lib/chess";
+import type { CapturedPieces, CapturablePiece, MaterialSummary } from "@/lib/chess/material";
+
+const PIECE_LABELS: Record<CapturablePiece, [string, string]> = {
+  p: ["pedone", "pedoni"],
+  n: ["cavallo", "cavalli"],
+  b: ["alfiere", "alfieri"],
+  r: ["torre", "torri"],
+  q: ["donna", "donne"],
+};
+
+function CapturedPiecesDisplay({
+  pieces,
+  capturedColor,
+}: {
+  pieces: CapturedPieces;
+  capturedColor: Color;
+}) {
+  const types: CapturablePiece[] = ["q", "r", "b", "n", "p"];
+  return (
+    <span className="player-captures" aria-label="Pezzi catturati">
+      {types.map((type) => {
+        const count = pieces[type];
+        if (!count) return null;
+        const [singular, plural] = PIECE_LABELS[type];
+        return (
+          <span
+            className="player-captured-piece"
+            key={type}
+            role="img"
+            aria-label={`${count} ${count === 1 ? singular : plural} catturat${count === 1 ? "o" : "i"}`}
+          >
+            <Image
+              src={`/pieces/cburnett/${capturedColor}${type.toUpperCase()}.svg`}
+              alt=""
+              width={16}
+              height={16}
+              aria-hidden="true"
+            />
+            {count > 1 && <span aria-hidden="true">×{count}</span>}
+          </span>
+        );
+      })}
+    </span>
+  );
+}
 import { remainingFor, type ClockState } from "@/lib/clock";
 
 function formatClock(ms: number): string {
@@ -35,6 +81,7 @@ function ClockDisplay({
     if (!running) {
       return;
     }
+
     const tick = () => {
       const nextNow = performance.now();
       setNow(nextNow);
@@ -67,6 +114,7 @@ export function PlayerStrip({
   isGameOver,
   name,
   avatar,
+  material,
   isThinking = false,
   clock,
   clockRunning,
@@ -78,11 +126,19 @@ export function PlayerStrip({
   isGameOver: boolean;
   name: string;
   avatar?: ReactNode;
+  material?: MaterialSummary;
   isThinking?: boolean;
   clock?: ClockState;
   clockRunning?: boolean;
   onClockTimeout?: (color: Color) => void;
 }) {
+  const capturedByPlayer = material?.captured[color] ?? {};
+  const capturedColor: Color = color === "w" ? "b" : "w";
+  const advantage = material
+    ? color === "w"
+      ? Math.max(0, material.advantage)
+      : Math.max(0, -material.advantage)
+    : 0;
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
       <div className={cn("player-avatar", color === "w" ? "player-avatar--white" : "player-avatar--black")}>
@@ -93,6 +149,14 @@ export function PlayerStrip({
         <span className="player-color">{color === "w" ? "BIANCO" : "NERO"}</span>
       </div>
       <div className="player-turn">
+        {Object.keys(capturedByPlayer).length > 0 && (
+          <CapturedPiecesDisplay pieces={capturedByPlayer} capturedColor={capturedColor} />
+        )}
+        {advantage > 0 && (
+          <span className="player-material-advantage" aria-label={`Vantaggio di ${advantage} punti materiale`}>
+            +{advantage}
+          </span>
+        )}
         {clock && (
           <ClockDisplay
             clock={clock}

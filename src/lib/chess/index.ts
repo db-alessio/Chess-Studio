@@ -5,6 +5,7 @@ export * from "./notation";
 export * from "./openings";
 export * from "./pgn";
 export * from "./tactics";
+export * from "./material";
 
 export type Square = Move["from"];
 export type Color = Move["color"];

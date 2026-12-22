@@ -1,6 +1,7 @@
 "use client";
 
 import { Chess, type Move } from "chess.js";
+import Image from "next/image";
 import {
   ArrowsLeftRight as ArrowLeftRight,
   Check,
@@ -31,6 +32,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  calculateMaterial,
   getGameOutcome,
   getLegalMoves,
   type Color,
@@ -39,6 +41,7 @@ import {
   type PromotionPiece,
   type Square,
 } from "@/lib/chess";
+import type { CapturablePiece, MaterialSummary } from "@/lib/chess/material";
 import { cn } from "@/lib/utils";
 import { GameBoard } from "./components/game-board";
 
@@ -102,6 +105,7 @@ export function GameScreen() {
   const board = game.board();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` invalida la memo dopo ogni mossa su `game` (mutabile)
   const history = useMemo(() => game.history({ verbose: true }), [game, revision]);
+  const material = useMemo(() => calculateMaterial(history), [history]);
   const outcome = getGameOutcome(game);
   const lastMove = history.at(-1);
   const legalMoves = selectedSquare ? getLegalMoves(game, selectedSquare) : [];
@@ -261,6 +265,7 @@ export function GameScreen() {
             isActive={outcome.type === "active" && outcome.turn === "b"}
             isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
             outcome={outcome}
+            material={material}
           />
 
           <div className="board-frame">
@@ -294,6 +299,7 @@ export function GameScreen() {
             isActive={outcome.type === "active" && outcome.turn === "w"}
             isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
             outcome={outcome}
+            material={material}
           />
           <p className="board-hint">
             <span className="hint-dot" />
@@ -446,12 +452,26 @@ function PlayerStrip({
   isActive,
   isWinner,
   outcome,
+  material,
 }: {
   color: Color;
   isActive: boolean;
   isWinner: boolean;
   outcome: GameOutcome;
+  material: MaterialSummary;
 }) {
+  const labels: Record<CapturablePiece, [string, string]> = {
+    p: ["pedone", "pedoni"],
+    n: ["cavallo", "cavalli"],
+    b: ["alfiere", "alfieri"],
+    r: ["torre", "torri"],
+    q: ["donna", "donne"],
+  };
+  const pieces = material.captured[color];
+  const capturedColor = color === "w" ? "b" : "w";
+  const advantage = color === "w"
+    ? Math.max(0, material.advantage)
+    : Math.max(0, -material.advantage);
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
       <div className={cn("player-avatar", color === "w" ? "player-avatar--white" : "player-avatar--black")}>
@@ -462,6 +482,33 @@ function PlayerStrip({
         <span className="player-color">{color === "w" ? "BIANCO" : "NERO"}</span>
       </div>
       <div className="player-turn">
+        {(["q", "r", "b", "n", "p"] as CapturablePiece[]).map((piece) => {
+          const count = pieces[piece];
+          if (!count) return null;
+          const [singular, plural] = labels[piece];
+          return (
+            <span
+              className="player-captured-piece"
+              key={piece}
+              role="img"
+              aria-label={`${count} ${count === 1 ? singular : plural} catturat${count === 1 ? "o" : "i"}`}
+            >
+              <Image
+                src={`/pieces/cburnett/${capturedColor}${piece.toUpperCase()}.svg`}
+                alt=""
+                width={16}
+                height={16}
+                aria-hidden="true"
+              />
+              {count > 1 && <span aria-hidden="true">×{count}</span>}
+            </span>
+          );
+        })}
+        {advantage > 0 && (
+          <span className="player-material-advantage" aria-label={`Vantaggio di ${advantage} punti materiale`}>
+            +{advantage}
+          </span>
+        )}
         {isWinner ? (
           <Badge className="winner-badge">Vincitore</Badge>
         ) : isActive ? (

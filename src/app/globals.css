@@ -493,6 +493,52 @@
 
 .player-turn {
   margin-left: auto;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.player-captures {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 2px;
+}
+
+.player-captured-piece {
+  display: inline-flex;
+  height: 20px;
+  align-items: center;
+  gap: 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.player-captured-piece img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.player-captured-piece > span {
+  margin-left: -2px;
+}
+
+.player-material-advantage {
+  display: inline-flex;
+  min-width: 26px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 .player-clock {
