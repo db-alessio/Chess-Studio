@@ -47,7 +47,38 @@ export function InstructorAvatar({
       >
         <circle cx="24" cy="24" r="21" fill="currentColor" opacity="0.12" />
         <circle cx="24" cy="24" r="15" fill="oklch(0.93 0.055 85)" />
-        <path d="M13 20c2-7 8-10 15-9 5 1 8 4 9 8-8-3-16-3-24 1Z" fill="oklch(0.30 0.06 var(--avatar-hue))" />
+        {persona.id === "gino" ? (
+          <>
+            <path d="M13 20c1-8 7-12 11-12 6 0 11 4 12 12-7-4-16-4-23 0Z" fill="oklch(0.88 0.018 90)" />
+            <path d="M16 17c2-5 5-7 8-8M32 17c-2-5-5-7-8-8" fill="none" stroke="oklch(0.96 0.01 100)" strokeWidth="2" />
+            <path d="M18 29c2-2 4-1 6 1 2-2 4-3 6-1-1 4-11 4-12 0Z" fill="oklch(0.86 0.02 90)" />
+          </>
+        ) : persona.id === "marta" ? (
+          <>
+            <path d="M11 24c0-11 6-16 13-16 8 0 13 6 13 16v12H11Z" fill="oklch(0.48 0.09 var(--avatar-hue))" />
+            <path d="M14 18c2-6 6-8 10-8 5 0 9 3 10 8-6-3-14-3-20 0Z" fill="oklch(0.38 0.08 var(--avatar-hue))" />
+          </>
+        ) : persona.id === "luca" ? (
+          <>
+            <path d="M13 19c2-7 7-10 11-10 6 0 10 3 11 10-7-3-15-3-22 0Z" fill="oklch(0.30 0.06 var(--avatar-hue))" />
+            <path d="M16 29c2 6 14 6 16 0-2 8-14 8-16 0Z" fill="oklch(0.30 0.05 85)" />
+          </>
+        ) : persona.id === "ilaria" ? (
+          <>
+            <path d="M12 22c0-9 5-14 12-14 8 0 12 6 12 15v12H12Z" fill="oklch(0.58 0.08 var(--avatar-hue))" />
+            <path d="M14 18c3-6 7-8 10-8 5 0 8 3 10 8-6-2-14-2-20 0Z" fill="oklch(0.42 0.08 var(--avatar-hue))" />
+            <g fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1">
+              <rect x="13.5" y="21" width="8" height="6" rx="2" />
+              <rect x="26.5" y="21" width="8" height="6" rx="2" />
+              <path d="M21.5 24h5" />
+            </g>
+          </>
+        ) : (
+          <>
+            <path d="M14 16c3-5 7-7 10-7 5 0 9 2 10 7-6-2-14-2-20 0Z" fill="oklch(0.76 0.035 90)" />
+            <path d="M15 20l7-2M26 18l7 2" fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1.8" strokeLinecap="round" />
+          </>
+        )}
         {expression === "thoughtful" ? (
           <>
             <circle cx="18.5" cy="23" r="1.4" fill="oklch(0.25 0.02 90)" />
@@ -95,6 +126,8 @@ interface InstructorPanelProps {
   busy: boolean;
   error: string | null;
   onRetry: () => void;
+  showEvaluation: boolean;
+  onShowEvaluationChange: (show: boolean) => void;
 }
 
 export function InstructorPanel({
@@ -114,6 +147,8 @@ export function InstructorPanel({
   busy,
   error,
   onRetry,
+  showEvaluation,
+  onShowEvaluationChange,
 }: InstructorPanelProps) {
   let speech: ReactNode;
   if (error) {
@@ -178,6 +213,15 @@ export function InstructorPanel({
       </CardHeader>
 
       <CardContent className="game-card-content">
+          <label className="instructor-evaluation-toggle">
+            <input
+              type="checkbox"
+              checked={showEvaluation}
+              onChange={(event) => onShowEvaluationChange(event.target.checked)}
+            />
+            <span>Mostra valutazione</span>
+          </label>
+
           <div className="instructor-speech">
             <InstructorAvatar persona={persona} reactionRank={humanReview?.rank} />
             <div className="instructor-bubble" aria-live="polite">

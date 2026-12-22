@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Clock, Crown } from "@/components/ui/phosphor-icons";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -66,6 +66,7 @@ export function PlayerStrip({
   isWinner,
   isGameOver,
   name,
+  avatar,
   isThinking = false,
   clock,
   clockRunning,
@@ -76,6 +77,7 @@ export function PlayerStrip({
   isWinner: boolean;
   isGameOver: boolean;
   name: string;
+  avatar?: ReactNode;
   isThinking?: boolean;
   clock?: ClockState;
   clockRunning?: boolean;
@@ -84,7 +86,7 @@ export function PlayerStrip({
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
       <div className={cn("player-avatar", color === "w" ? "player-avatar--white" : "player-avatar--black")}>
-        <Crown size={24} weight="duotone" aria-hidden="true" />
+        {avatar ?? <Crown size={24} weight="duotone" aria-hidden="true" />}
       </div>
       <div className="player-details">
         <span className="player-name">{name}</span>

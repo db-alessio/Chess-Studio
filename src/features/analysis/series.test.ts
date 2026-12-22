@@ -4,7 +4,7 @@ import { plyKey, type PlyAnalysis, type MoveReview } from "@/lib/review";
 import { buildEvalSeries } from "./series";
 
 describe("buildEvalSeries", () => {
-  it("converts black reviews to White perspective and leaves missing values null", () => {
+  it("converts black reviews to White perspective and keeps the last evaluation", () => {
     const chess = new Chess();
     const moves = [chess.move("e4"), chess.move("e5")];
     const first = moves[0];
@@ -29,6 +29,7 @@ describe("buildEvalSeries", () => {
     const series = buildEvalSeries(moves, analyses, [null, blackReview]);
     expect(series[0].value).not.toBeNull();
     expect(series[2].value).toBeCloseTo(0.3);
-    expect(series[1].value).toBeNull();
+    expect(series[1].value).not.toBeNull();
+    expect(series[1].score).toEqual({ kind: "cp", value: 20 });
   });
 });

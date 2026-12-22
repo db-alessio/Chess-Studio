@@ -7,6 +7,7 @@ export {
   type GuardState,
 } from "./guard";
 export { InstructorPanel } from "./instructor-panel";
+export { InstructorAvatar } from "./instructor-panel";
 export {
   getPersonaForElo,
   INSTRUCTOR_ELO_DEFAULT,

@@ -2199,6 +2199,21 @@
   padding: 0 14px;
 }
 
+.instructor-evaluation-toggle {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.instructor-evaluation-toggle input {
+  width: 18px;
+  height: 18px;
+}
+
 .instructor-speech,
 .guard-banner-speech {
   display: flex;
@@ -2619,24 +2634,75 @@
   background: var(--surface-raised);
 }
 
+.eval-bar--white-bottom {
+  flex-direction: column-reverse;
+}
+
+.eval-bar--black-bottom {
+  flex-direction: column;
+}
+
 .eval-bar-white {
   width: 100%;
   background: #f7f1e8;
+  transition: height 220ms ease;
 }
 
 .eval-bar-black {
   width: 100%;
   background: #27221d;
+  transition: height 220ms ease;
 }
 
 .eval-bar-value {
   position: absolute;
-  right: 50%;
-  bottom: 6px;
-  transform: translateX(50%);
-  color: var(--text);
-  font-size: 10px;
+  top: 50%;
+  left: 50%;
+  min-width: 20px;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  padding: 3px 2px;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
   writing-mode: vertical-rl;
+  font-variant-numeric: tabular-nums;
+  z-index: 1;
+}
+
+.eval-bar-value--light {
+  background: rgba(39, 34, 29, 0.86);
+  color: #fff;
+}
+
+.eval-bar-value--dark {
+  background: rgba(247, 241, 232, 0.9);
+  color: #27221d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eval-bar-white,
+  .eval-bar-black {
+    transition: none;
+  }
+}
+
+.instructor-board-with-eval {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.instructor-board-with-eval .board-frame {
+  width: 100%;
+  min-width: 0;
+}
+
+.instructor-board-with-eval .eval-bar {
+  height: 100%;
+  min-height: 0;
 }
 
 .analysis-side-panel {
@@ -2880,6 +2946,14 @@
 
   .analysis-board-column {
     grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .analysis-board-column .analysis-navigation {
+    flex-wrap: wrap;
+  }
+
+  .analysis-navigation button {
+    flex: 1 1 44px;
   }
 
   .eval-bar {

@@ -12,7 +12,7 @@ import { useGameAnalysis } from "../hooks/use-game-analysis";
 import { buildEvalSeries } from "../series";
 import { summarizeGame } from "../summary";
 import { AnalysisMoveList } from "./analysis-move-list";
-import { EvalBar } from "./eval-bar";
+import { EvalBar } from "@/components/ui/eval-bar";
 import { EvalChart } from "./eval-chart";
 import { MoveDetail } from "./move-detail";
 import { SummaryPanel } from "./summary-panel";
@@ -31,10 +31,12 @@ function parseLoadedPgn(text: string): LoadedGame | null {
 }
 
 export function AnalysisScreen() {
-  const [loaded, setLoaded] = useState<LoadedGame | null>(() => {
+  const [initialGame] = useState<{ loaded: LoadedGame | null }>(() => {
     const handoff = takeGameForAnalysis();
-    return handoff ? parseLoadedPgn(handoff.pgn) : null;
+    return { loaded: handoff ? parseLoadedPgn(handoff.pgn) : null };
   });
+  const [loaded, setLoaded] = useState<LoadedGame | null>(initialGame.loaded);
+  const [isFlipped, setIsFlipped] = useState(initialGame.loaded?.headers.Black === "Tu");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [selectedRaw, setSelectedRaw] = useState(-1);
@@ -55,7 +57,7 @@ export function AnalysisScreen() {
   const currentFen = selectedMove?.after
     ?? moves?.[0]?.before
     ?? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-  const currentSeriesValue = series.find((point) => point.index === selected)?.value ?? null;
+  const currentSeriesScore = series.find((point) => point.index === selected)?.score ?? null;
 
   const arrows = useMemo(() => {
     if (!advanced || !selectedMove || !currentReview?.bestSan) return [] as Arrow[];
@@ -103,6 +105,7 @@ export function AnalysisScreen() {
     setError(null);
     setSelectedRaw(-1);
     setLoaded({ moves: parsed.moves, headers: parsed.headers, result: parsed.result });
+    setIsFlipped(parsed.headers.Black === "Tu");
   }
 
   async function readFile(file: File | undefined) {
@@ -179,10 +182,10 @@ export function AnalysisScreen() {
 
       <div className="analysis-layout">
         <section className="analysis-board-column" aria-label="Scacchiera di analisi">
-          <EvalBar value={currentSeriesValue} rotated={false} advanced={advanced} />
+          <EvalBar score={currentSeriesScore} bottomColor={isFlipped ? "b" : "w"} />
           <GameBoard
             fen={currentFen}
-            flipped={false}
+            flipped={isFlipped}
             isGameOver={true}
             interactionLocked={true}
             legalMoves={[]}
@@ -201,6 +204,7 @@ export function AnalysisScreen() {
             arrows={arrows}
           />
           <div className="analysis-navigation">
+            <Button type="button" onClick={() => setIsFlipped((value) => !value)}>Ruota</Button>
             <Button onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione">Prima</Button>
             <Button onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))}>Precedente</Button>
             <Button onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}>Successiva</Button>

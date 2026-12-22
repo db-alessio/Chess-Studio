@@ -30,6 +30,7 @@ import {
   GuardBanner,
   INSTRUCTOR_ELO_DEFAULT,
   InstructorPanel,
+  InstructorAvatar,
   getGuardState,
   getPersonaForElo,
   plyKey,
@@ -49,6 +50,7 @@ import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
 import { TimeControlPicker } from "./components/time-control-picker";
+import { EvalBar, getWhitePerspectiveScore, type EvalScore } from "@/components/ui/eval-bar";
 
 type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
@@ -97,6 +99,14 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
   const [instructorElo, setInstructorElo] = useState(INSTRUCTOR_ELO_DEFAULT);
+  const [showEvaluation, setShowEvaluation] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return localStorage.getItem("chess-studio-show-evaluation") !== "false";
+    } catch {
+      return true;
+    }
+  });
   const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
   const [openingId, setOpeningId] = useState("");
   const [timeControlId, setTimeControlId] = useState(() => {
@@ -158,6 +168,32 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     elo: instructorElo,
     repertoire: opening,
   });
+  const evaluation = useMemo<EvalScore | null>(() => {
+    let latest: EvalScore | null = null;
+    for (let index = history.length - 1; index >= 0; index -= 1) {
+      const move = history[index];
+      if (!move) continue;
+      const analysis = instructor.analyses[plyKey(index, move)];
+      if (!analysis) continue;
+      if (analysis.terminal === "draw") {
+        latest = { kind: "draw" };
+        break;
+      }
+      if (analysis.terminal === "checkmate") {
+        latest = { kind: "mate", value: move.color === "w" ? 1 : -1 };
+        break;
+      }
+      const line = analysis.after[0] ?? analysis.before[0];
+      if (line) {
+        latest = getWhitePerspectiveScore(
+          line,
+          analysis.after[0] ? (move.color === "w" ? "b" : "w") : move.color,
+        );
+        break;
+      }
+    }
+    return latest;
+  }, [history, instructor.analyses]);
 
   useEffect(() => {
     if (!isStarted || !timeControl || timeControl.initialMs === null) return;
@@ -294,6 +330,15 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setClientGameId(crypto.randomUUID());
   }
 
+  function changeShowEvaluation(show: boolean) {
+    setShowEvaluation(show);
+    try {
+      localStorage.setItem("chess-studio-show-evaluation", String(show));
+    } catch {
+      // localStorage may be unavailable in privacy modes.
+    }
+  }
+
   function analyzeFinishedGame() {
     if (history.length === 0 || !isGameOver) return;
     const result = timeFlagged
@@ -315,8 +360,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           ? { promotion: move.promotion }
           : {}),
       })),
-      white: playerColor === "w" ? "Tu" : "Stockfish",
-      black: playerColor === "b" ? "Tu" : "Stockfish",
+      white: playerName("w"),
+      black: playerName("b"),
       result,
       timeControl: timeControl?.initialMs && timeControl.initialMs !== null
         ? `${timeControl.initialMs / 1000}+${timeControl.incrementMs / 1000}`
@@ -325,8 +370,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     });
     saveGameForAnalysis({
       pgn,
-      whiteName: playerColor === "w" ? "Tu" : "Stockfish",
-      blackName: playerColor === "b" ? "Tu" : "Stockfish",
+      whiteName: playerName("w"),
+      blackName: playerName("b"),
     });
     router.push("/analisi");
   }
@@ -414,8 +459,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               ? { promotion: move.promotion }
               : {}),
           })),
-          white: playerColor === "w" ? "Tu" : "Stockfish",
-          black: playerColor === "b" ? "Tu" : "Stockfish",
+          white: playerName("w"),
+          black: playerName("b"),
           result: timeFlagged
             ? timeDraw
               ? "1/2-1/2" as const
@@ -432,8 +477,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
             : undefined,
           termination: timeFlagged ? "Time forfeit" : undefined,
         }),
-        whiteName: playerColor === "w" ? "Tu" : "Stockfish",
-        blackName: playerColor === "b" ? "Tu" : "Stockfish",
+        whiteName: playerName("w"),
+        blackName: playerName("b"),
         userColor: playerColor,
         ...(mode === "bot" ? { botLevel } : {}),
       }
@@ -467,35 +512,69 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
               isGameOver={isGameOver}
               name={playerName("b")}
+              avatar={
+                mode === "instructor" && playerColor === "w"
+                  ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
+                  : undefined
+              }
               isThinking={isThinking && botColor === "b"}
               clock={clock ?? undefined}
               clockRunning={clock?.running === true && clock.moving === "b" && isStarted && !isGameOver}
               onClockTimeout={setTimedOutColor}
             />
 
-            <div className="board-frame" role="group" aria-label="Scacchiera">
-              <GameBoard
-                checkedKing={checkedKing}
-                flipped={isFlipped}
-                fen={game.fen()}
-                isGameOver={isGameOver}
-                interactionLocked={interactionLocked}
-                legalMoves={legalMoves}
-                lastMove={lastMove}
-                moveBadge={
-                  lastHumanMove && lastHumanReview
-                    ? { square: lastHumanMove.to, rank: lastHumanReview.rank }
-                    : null
-                }
-                onDropPiece={handleDropPiece}
-                onDragPiece={handleDragPiece}
-                onDragCancel={clearSelection}
-                onSquareClick={handleSquareClick}
-                selectedSquare={selectedSquare}
-                turn={game.turn()}
-                arrows={threatArrow}
-              />
-            </div>
+            {mode === "instructor" && showEvaluation && isStarted ? (
+              <div className="instructor-board-with-eval">
+                <EvalBar score={evaluation} bottomColor={isFlipped ? "b" : "w"} />
+                <div className="board-frame" role="group" aria-label="Scacchiera">
+                  <GameBoard
+                    checkedKing={checkedKing}
+                    flipped={isFlipped}
+                    fen={game.fen()}
+                    isGameOver={isGameOver}
+                    interactionLocked={interactionLocked}
+                    legalMoves={legalMoves}
+                    lastMove={lastMove}
+                    moveBadge={
+                      lastHumanMove && lastHumanReview
+                        ? { square: lastHumanMove.to, rank: lastHumanReview.rank }
+                        : null
+                    }
+                    onDropPiece={handleDropPiece}
+                    onDragPiece={handleDragPiece}
+                    onDragCancel={clearSelection}
+                    onSquareClick={handleSquareClick}
+                    selectedSquare={selectedSquare}
+                    turn={game.turn()}
+                    arrows={threatArrow}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="board-frame" role="group" aria-label="Scacchiera">
+                <GameBoard
+                  checkedKing={checkedKing}
+                  flipped={isFlipped}
+                  fen={game.fen()}
+                  isGameOver={isGameOver}
+                  interactionLocked={interactionLocked}
+                  legalMoves={legalMoves}
+                  lastMove={lastMove}
+                  moveBadge={
+                    lastHumanMove && lastHumanReview
+                      ? { square: lastHumanMove.to, rank: lastHumanReview.rank }
+                      : null
+                  }
+                  onDropPiece={handleDropPiece}
+                  onDragPiece={handleDragPiece}
+                  onDragCancel={clearSelection}
+                  onSquareClick={handleSquareClick}
+                  selectedSquare={selectedSquare}
+                  turn={game.turn()}
+                  arrows={threatArrow}
+                />
+              </div>
+            )}
 
             {mode === "instructor" && isStarted && (
               <GuardBanner
@@ -514,6 +593,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
               isGameOver={isGameOver}
               name={playerName("w")}
+              avatar={
+                mode === "instructor" && playerColor === "b"
+                  ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
+                  : undefined
+              }
               isThinking={isThinking && botColor === "w"}
               clock={clock ?? undefined}
               clockRunning={clock?.running === true && clock.moving === "w" && isStarted && !isGameOver}
@@ -597,6 +681,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     busy={false}
                     error={null}
                     onRetry={instructor.retry}
+                    showEvaluation={showEvaluation}
+                    onShowEvaluationChange={changeShowEvaluation}
                   />
                 )}
 
@@ -630,6 +716,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     busy={instructor.busy}
                     error={instructor.error}
                     onRetry={instructor.retry}
+                    showEvaluation={showEvaluation}
+                    onShowEvaluationChange={changeShowEvaluation}
                   />
                 )}
                 <div className="panel-heading">
