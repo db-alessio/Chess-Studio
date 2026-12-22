@@ -1,0 +1,151 @@
+"use client";
+
+import { AuthNavStatus } from "@/features/auth";
+import { GUARD_LEVELS } from "@/features/instructor";
+import { INSTRUCTOR_ELO_MAX, INSTRUCTOR_ELO_MIN } from "@/features/instructor/personas";
+import {
+  updateSettings,
+  useSettings,
+  type AppSettings,
+  type BoardSet,
+  type ThemePreference,
+} from ".";
+
+export function SettingsPage() {
+  const settings = useSettings();
+
+  function changeTheme(theme: ThemePreference) {
+    updateSettings({ theme });
+  }
+
+  function changeBoardSet(boardSet: BoardSet) {
+    updateSettings({ boardSet });
+  }
+
+  return (
+    <main className="settings-page">
+      <header className="settings-heading">
+        <p className="eyebrow">PREFERENZE</p>
+        <h1>Impostazioni</h1>
+      </header>
+
+      <section className="settings-section" aria-labelledby="theme-heading">
+        <h2 id="theme-heading">Tema</h2>
+        <div className="settings-segments">
+          {([
+            ["dark", "Scuro"],
+            ["light", "Chiaro"],
+            ["system", "Sistema"],
+          ] as const).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              className={`settings-option${settings.theme === value ? " settings-option--active" : ""}`}
+              aria-pressed={settings.theme === value}
+              onClick={() => changeTheme(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="settings-section" aria-labelledby="board-heading">
+        <h2 id="board-heading">Colori scacchiera</h2>
+        <div className="settings-board-options">
+          {([
+            ["classic", "Attuale"],
+            ["green", "Verde"],
+            ["blue", "Blu"],
+          ] as const).map(([value, label]) => (
+            <button
+              type="button"
+              key={value}
+              className={`settings-board-option${settings.boardSet === value ? " settings-board-option--active" : ""}`}
+              aria-pressed={settings.boardSet === value}
+              onClick={() => changeBoardSet(value)}
+            >
+              <span className={`settings-board-preview settings-board-preview--${value}`} aria-hidden="true">
+                {Array.from({ length: 16 }, (_, index) => (
+                  <span key={index} className={(Math.floor(index / 4) + index % 4) % 2 === 0 ? "is-light" : "is-dark"} />
+                ))}
+              </span>
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="settings-section" aria-labelledby="display-heading">
+        <h2 id="display-heading">Visualizzazione</h2>
+        <label className="settings-toggle">
+          <span>Coordinate</span>
+          <input
+            type="checkbox"
+            checked={settings.coordinates}
+            onChange={(event) => updateSettings({ coordinates: event.target.checked })}
+          />
+        </label>
+        <label className="settings-toggle">
+          <span>Animazioni</span>
+          <input
+            type="checkbox"
+            checked={settings.animations}
+            onChange={(event) => updateSettings({ animations: event.target.checked })}
+          />
+        </label>
+      </section>
+
+      <section className="settings-section" aria-labelledby="game-heading">
+        <h2 id="game-heading">Predefiniti di partita</h2>
+        <label className="settings-field" htmlFor="settings-bot-level">
+          <span>Livello bot</span>
+          <select
+            id="settings-bot-level"
+            value={settings.botLevel}
+            onChange={(event) => updateSettings({ botLevel: Number(event.target.value) as AppSettings["botLevel"] })}
+          >
+            {[1, 2, 3, 4, 5, 6].map((level) => (
+              <option key={level} value={level}>Livello {level}</option>
+            ))}
+          </select>
+        </label>
+        <label className="settings-field" htmlFor="settings-instructor-elo">
+          <span>Elo istruttore: <strong>{settings.instructorElo}</strong></span>
+          <input
+            id="settings-instructor-elo"
+            type="range"
+            min={INSTRUCTOR_ELO_MIN}
+            max={INSTRUCTOR_ELO_MAX}
+            step={100}
+            value={settings.instructorElo}
+            onChange={(event) => updateSettings({ instructorElo: Number(event.target.value) })}
+          />
+        </label>
+        <div className="settings-field">
+          <span>Livello della guardia</span>
+          <div className="settings-segments">
+            {GUARD_LEVELS.map((level) => (
+              <button
+                type="button"
+                key={level.id}
+                className={`settings-option${settings.guardLevel === level.id ? " settings-option--active" : ""}`}
+                aria-pressed={settings.guardLevel === level.id}
+                onClick={() => updateSettings({ guardLevel: level.id })}
+              >
+                {level.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section" aria-labelledby="account-heading">
+        <h2 id="account-heading">Account</h2>
+        <div className="settings-account">
+          <AuthNavStatus />
+        </div>
+      </section>
+    </main>
+  );
+}

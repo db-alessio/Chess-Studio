@@ -16,6 +16,7 @@ export {
   Flag,
   Fire,
   GlobeHemisphereEast,
+  GearSix,
   Infinity,
   House,
   Lightning,

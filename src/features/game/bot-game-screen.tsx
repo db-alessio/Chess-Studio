@@ -26,9 +26,7 @@ import {
 import { calculateMaterial, getGameOutcome } from "@/lib/chess";
 import { getOpening, type ChessMoveRecord, type Color } from "@/lib/chess";
 import {
-  GUARD_DEFAULT,
   GuardBanner,
-  INSTRUCTOR_ELO_DEFAULT,
   InstructorPanel,
   InstructorAvatar,
   getGuardState,
@@ -50,6 +48,7 @@ import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
 import { TimeControlPicker } from "./components/time-control-picker";
+import { useSettings } from "@/features/settings";
 import { EvalBar, getWhitePerspectiveScore, type EvalScore } from "@/components/ui/eval-bar";
 
 type GameMode = "bot" | "instructor";
@@ -90,15 +89,16 @@ function outcomeLabel(outcome: ReturnType<typeof getGameOutcome>): string {
 
 export function BotGameScreen({ mode }: { mode: GameMode }) {
   const router = useRouter();
+  const settings = useSettings();
   const [clientGameId, setClientGameId] = useState(() => crypto.randomUUID());
   const [isFlipped, setIsFlipped] = useState(false);
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
-  const [botLevel, setBotLevel] = useState<BotLevel>(3);
+  const [botLevel, setBotLevel] = useState<BotLevel>(settings.botLevel);
   const [isStarted, setIsStarted] = useState(false);
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
-  const [instructorElo, setInstructorElo] = useState(INSTRUCTOR_ELO_DEFAULT);
+  const [instructorElo, setInstructorElo] = useState(settings.instructorElo);
   const [showEvaluation, setShowEvaluation] = useState(() => {
     if (typeof window === "undefined") return true;
     try {
@@ -107,7 +107,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       return true;
     }
   });
-  const [guardLevel, setGuardLevel] = useState<GuardLevel>(GUARD_DEFAULT);
+  const [guardLevel, setGuardLevel] = useState<GuardLevel>(settings.guardLevel);
   const [openingId, setOpeningId] = useState("");
   const [timeControlId, setTimeControlId] = useState(() => {
     if (mode === "instructor") return "unlimited";

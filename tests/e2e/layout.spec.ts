@@ -5,6 +5,14 @@ test("the home page does not contain a chessboard", async ({ page }) => {
   await expect(page.getByRole("group", { name: "Scacchiera" })).toHaveCount(0);
 });
 
+test("the theme persists after reload", async ({ page }) => {
+  await page.goto("/impostazioni");
+  await page.getByRole("button", { name: "Chiaro", exact: true }).click();
+  await expect(page.locator("html")).not.toHaveClass(/(?:^|\s)dark(?:\s|$)/);
+  await page.reload();
+  await expect(page.locator("html")).not.toHaveClass(/(?:^|\s)dark(?:\s|$)/);
+});
+
 test("the complete board fits in a 1280x720 viewport", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "Desktop Chrome", "Desktop viewport check");
   await page.setViewportSize({ width: 1280, height: 720 });

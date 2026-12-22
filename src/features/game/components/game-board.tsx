@@ -21,6 +21,7 @@ import {
   toggleSquareMark,
   type SquareMarks,
 } from "../board-marks";
+import { useSettings } from "@/features/settings";
 
 const NO_MARKS: SquareMarks = new Set();
 
@@ -65,6 +66,7 @@ export function GameBoard({
   arrows,
   moveBadge,
 }: GameBoardProps) {
+  const settings = useSettings();
   const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
     fen,
     marks: new Set(),
@@ -130,8 +132,8 @@ export function GameBoard({
       position: fen,
       boardOrientation: flipped ? "black" : "white",
       pieces: cburnettPieces,
-      showNotation: true,
-      showAnimations: true,
+      showNotation: settings.coordinates,
+      showAnimations: settings.animations,
       allowDragging: !isGameOver && !interactionLocked,
       allowDrawingArrows: true,
       clearArrowsOnClick: true,
@@ -218,6 +220,8 @@ export function GameBoard({
       turn,
       arrows,
       moveBadge,
+      settings.coordinates,
+      settings.animations,
     ],
   );
 

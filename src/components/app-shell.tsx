@@ -2,6 +2,7 @@
 
 import {
   ClockCounterClockwise,
+  GearSix,
   House,
   MagnifyingGlass,
   SidebarSimple,
@@ -240,6 +241,19 @@ function DesktopNavigation({
         </GuardedLink>
 
       </nav>
+      <GuardedLink
+        href="/impostazioni"
+        className={`desktop-nav-link${pathname === "/impostazioni" ? " desktop-nav-link--active" : ""}`}
+        ariaCurrent={pathname === "/impostazioni" ? "page" : undefined}
+        title={collapsed ? "Impostazioni" : undefined}
+      >
+        <GearSix
+          size={22}
+          weight={pathname === "/impostazioni" ? "fill" : "regular"}
+          aria-hidden="true"
+        />
+        <span className="nav-label">Impostazioni</span>
+      </GuardedLink>
       <AuthNavStatus />
     </aside>
   );
@@ -258,6 +272,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
     },
     { label: "Analisi", href: "/analisi", Icon: MagnifyingGlass, active: pathname === "/analisi", tone: "analysis" },
     { label: "Storico", href: "/storico", Icon: ClockCounterClockwise, active: pathname === "/storico", tone: "history" },
+    { label: "Altro", href: "/impostazioni", Icon: GearSix, active: pathname === "/impostazioni", tone: "settings" },
   ];
 
   return (
@@ -311,7 +326,6 @@ function ShellContent({ children }: { children: ReactNode }) {
         />
         <div className="shell-main">{children}</div>
         <MobileNavigation pathname={pathname} />
-        <div className="mobile-auth-status"><AuthNavStatus /></div>
       </div>
     </NavigationGuardContext.Provider>
   );
