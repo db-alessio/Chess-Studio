@@ -3199,6 +3199,54 @@ html[data-board="blue"] {
   min-height: 44px;
 }
 
+.middlegame-themes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.middlegame-themes button {
+  min-height: 44px;
+}
+
+.middlegame-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.middlegame-positions {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.middlegame-workspace {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  padding: 16px;
+}
+
+.middlegame-panel {
+  width: min(560px, 100%);
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.middlegame-panel h2 {
+  margin: 6px 0;
+}
+
+.middlegame-correct {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 .endgame-layout {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr);
@@ -3256,6 +3304,11 @@ html[data-board="blue"] {
 
 @media (max-width: 1023px) {
   .study-openings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .middlegame-layout,
+  .middlegame-themes {
     grid-template-columns: 1fr;
   }
 

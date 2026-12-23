@@ -47,6 +47,7 @@ type GameBoardProps = {
   turn: Color;
   arrows?: Arrow[];
   moveBadge?: { square: Square; rank: MoveRank } | null;
+  highlightSquares?: Square[];
 };
 
 export function GameBoard({
@@ -65,6 +66,7 @@ export function GameBoard({
   turn,
   arrows,
   moveBadge,
+  highlightSquares = [],
 }: GameBoardProps) {
   const settings = useSettings();
   const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
@@ -104,6 +106,13 @@ export function GameBoard({
       };
     }
 
+    for (const square of highlightSquares) {
+      styles[square] = {
+        ...styles[square],
+        boxShadow: "inset 0 0 0 4px var(--accent)",
+      };
+    }
+
     if (checkedKing) {
       styles[checkedKing] = {
         ...styles[checkedKing],
@@ -124,7 +133,7 @@ export function GameBoard({
     }
 
     return styles;
-  }, [checkedKing, lastMove, legalMoves, marks, selectedSquare]);
+  }, [checkedKing, highlightSquares, lastMove, legalMoves, marks, selectedSquare]);
 
   const options = useMemo<ChessboardOptions>(
     () => ({

@@ -30,10 +30,11 @@ export default function StudiaPage() {
           <span>Pratica re, pedoni e pezzi</span>
           <ArrowRight size={18} weight="regular" aria-hidden="true" />
         </Link>
-        <article className="study-topic-card study-topic-card--disabled">
+        <Link className="study-topic-card" href="/studia/mediogioco">
           <strong>Mediogioco</strong>
-          <span>In arrivo</span>
-        </article>
+          <span>Analizza piani e strutture</span>
+          <ArrowRight size={18} weight="regular" aria-hidden="true" />
+        </Link>
       </section>
     </main>
   );

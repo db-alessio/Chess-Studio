@@ -21,3 +21,5 @@ export {
   type EndgamePosition,
   type EndgameStatus,
 } from "./endgames";
+export { MiddlegamePage } from "./middlegame-page";
+export { MIDDLEGAME_THEMES } from "./middlegame-data";
