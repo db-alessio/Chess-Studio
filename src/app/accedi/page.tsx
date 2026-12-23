@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default async function AccediPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }) {
   if (!isSupabaseConfigured()) {
     return (
@@ -21,5 +21,10 @@ export default async function AccediPage({
   }
   const params = await searchParams;
   const nextPath = isSafeRedirectPath(params.next) ? params.next : "/";
-  return <AuthPage nextPath={nextPath} />;
+  const initialError = params.error === "recovery-expired"
+    ? "Il link è scaduto o non è valido. Richiedi un nuovo reset."
+    : params.error === "callback"
+      ? "Non è stato possibile completare l'accesso."
+      : null;
+  return <AuthPage nextPath={nextPath} initialError={initialError} />;
 }

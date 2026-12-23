@@ -1972,6 +1972,16 @@ html[data-board="blue"] {
   min-height: 44px;
 }
 
+.auth-forgot-link {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+}
+
 .history-page {
   width: min(980px, 100%);
   margin: 0 auto;

@@ -15,6 +15,18 @@ export const passwordChangeSchema = z.object({
   password: z.string().min(8, "La password deve contenere almeno 8 caratteri."),
 });
 
+export const resetPasswordEmailSchema = z.object({
+  email: z.email("Inserisci un'email valida."),
+});
+
+export const newPasswordSchema = z.object({
+  password: z.string().min(8, "La password deve contenere almeno 8 caratteri."),
+  confirmation: z.string(),
+}).refine((value) => value.password === value.confirmation, {
+  path: ["confirmation"],
+  message: "Le password non coincidono.",
+});
+
 export function isSafeRedirectPath(value: unknown): value is string {
   if (typeof value !== "string" || value.length === 0) return false;
   if (!value.startsWith("/") || value.startsWith("//")) return false;
@@ -26,4 +38,8 @@ export function isSafeRedirectPath(value: unknown): value is string {
   } catch {
     return false;
   }
+}
+
+export function getSafeRedirectPath(value: unknown, fallback = "/"): string {
+  return isSafeRedirectPath(value) ? value : fallback;
 }
