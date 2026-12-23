@@ -25,10 +25,11 @@ export default function StudiaPage() {
           <span>Allenati su fork, pin e matto</span>
           <ArrowRight size={18} weight="regular" aria-hidden="true" />
         </Link>
-        <article className="study-topic-card study-topic-card--disabled">
+        <Link className="study-topic-card" href="/studia/finali">
           <strong>Finali</strong>
-          <span>In arrivo</span>
-        </article>
+          <span>Pratica re, pedoni e pezzi</span>
+          <ArrowRight size={18} weight="regular" aria-hidden="true" />
+        </Link>
         <article className="study-topic-card study-topic-card--disabled">
           <strong>Mediogioco</strong>
           <span>In arrivo</span>

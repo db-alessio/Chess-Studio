@@ -14,3 +14,10 @@ export {
   type PuzzleDifficulty,
   type PuzzleTheme,
 } from "./puzzles";
+export {
+  ENDGAME_POSITIONS,
+  endgamePositionSchema,
+  judgeEndgameStatus,
+  type EndgamePosition,
+  type EndgameStatus,
+} from "./endgames";

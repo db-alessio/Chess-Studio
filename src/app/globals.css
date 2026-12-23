@@ -3199,6 +3199,41 @@ html[data-board="blue"] {
   min-height: 44px;
 }
 
+.endgame-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.endgame-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.endgame-workspace {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  padding: 16px;
+}
+
+.endgame-panel {
+  width: min(560px, 100%);
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.endgame-panel h2,
+.endgame-panel p {
+  margin-top: 0;
+}
+
 .puzzle-panel {
   border: 1px solid var(--border);
   border-radius: var(--radius-panel);
@@ -3221,6 +3256,10 @@ html[data-board="blue"] {
 
 @media (max-width: 1023px) {
   .study-openings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .endgame-layout {
     grid-template-columns: 1fr;
   }
 
