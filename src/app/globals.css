@@ -1851,6 +1851,57 @@ html[data-board="blue"] {
   font-size: 10px;
 }
 
+.instructor-persona-list {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.instructor-persona-card {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--border, oklch(0.31 0.016 153));
+  border-radius: 12px;
+  background: var(--card, oklch(0.155 0.012 153));
+  padding: 8px 4px;
+  color: var(--foreground, oklch(0.86 0.01 100));
+  cursor: pointer;
+  text-align: center;
+}
+
+.instructor-persona-card--active {
+  border-color: var(--primary);
+  background: oklch(0.21 0.04 var(--avatar-hue, 145));
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+.instructor-persona-name {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instructor-persona-title,
+.instructor-persona-range {
+  max-width: 100%;
+  color: var(--muted-foreground, oklch(0.62 0.015 145));
+  font-size: 8px;
+  line-height: 1.2;
+}
+
+@media (max-width: 600px) {
+  .instructor-persona-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* Avviso che ferma la partita sotto la scacchiera */
 .guard-banner {
   display: flex;

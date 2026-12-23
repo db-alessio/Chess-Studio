@@ -2,8 +2,8 @@
 
 import { AuthNavStatus } from "@/features/auth";
 import Link from "next/link";
-import { GUARD_LEVELS } from "@/features/instructor";
-import { INSTRUCTOR_ELO_MAX, INSTRUCTOR_ELO_MIN } from "@/features/instructor/personas";
+import { GUARD_LEVELS, InstructorAvatar } from "@/features/instructor";
+import { getPersonaForElo, PERSONAS } from "@/features/instructor/personas";
 import {
   updateSettings,
   useSettings,
@@ -14,6 +14,7 @@ import {
 
 export function SettingsPage() {
   const settings = useSettings();
+  const instructorPersona = getPersonaForElo(settings.instructorElo);
 
   function changeTheme(theme: ThemePreference) {
     updateSettings({ theme });
@@ -117,11 +118,28 @@ export function SettingsPage() {
         </label>
         <label className="settings-field" htmlFor="settings-instructor-elo">
           <span>Elo istruttore: <strong>{settings.instructorElo}</strong></span>
+          <div className="instructor-persona-list" role="radiogroup" aria-label="Istruttore">
+            {PERSONAS.map((persona) => (
+              <button
+                type="button"
+                key={persona.id}
+                className={`instructor-persona-card${persona.id === instructorPersona.id ? " instructor-persona-card--active" : ""}`}
+                role="radio"
+                aria-checked={persona.id === instructorPersona.id}
+                onClick={() => updateSettings({ instructorElo: persona.elo })}
+              >
+                <InstructorAvatar persona={persona} />
+                <span className="instructor-persona-name">{persona.name}</span>
+                <span className="instructor-persona-title">{persona.title}</span>
+                <span className="instructor-persona-range">{persona.eloMin}–{persona.eloMax}</span>
+              </button>
+            ))}
+          </div>
           <input
             id="settings-instructor-elo"
             type="range"
-            min={INSTRUCTOR_ELO_MIN}
-            max={INSTRUCTOR_ELO_MAX}
+            min={instructorPersona.eloMin}
+            max={instructorPersona.eloMax}
             step={100}
             value={settings.instructorElo}
             onChange={(event) => updateSettings({ instructorElo: Number(event.target.value) })}

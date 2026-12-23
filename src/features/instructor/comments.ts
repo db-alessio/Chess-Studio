@@ -1,64 +1,7 @@
-import type { MoveRank, Opening, RepertoireNote } from "@/lib/chess";
-import type { InstructorTone } from "./personas";
+import type { Opening, RepertoireNote } from "@/lib/chess";
+import type { InstructorPersona } from "./personas";
 import type { MoveReview } from "@/lib/review";
-
-const COMMENTS: Record<MoveRank, readonly [string, string, string]> = {
-  brilliant: [
-    "Bella, non l'avevo vista.",
-    "Questa è la trovata che cercavo.",
-    "Bella idea. Ti porta lontano.",
-  ],
-  great: [
-    "Ottimo, tieni la partita in mano.",
-    "Hai trovato una continuazione importante.",
-    "Questo cambia la partita nel modo giusto.",
-  ],
-  best: [
-    "Precisa.",
-    "Esatto, vai nella direzione giusta.",
-    "Giusta.",
-  ],
-  excellent: [
-    "Ottima scelta.",
-    "Molto bene, la posizione resta nelle tue mani.",
-    "Quasi senza cedimenti.",
-  ],
-  good: [
-    "Va bene.",
-    "Una continuazione solida.",
-    "Ci sta, puoi proseguire.",
-  ],
-  book: [
-    "Qui segue la teoria.",
-    "Conosci bene la linea.",
-    "Resta sulla strada preparata.",
-  ],
-  tricky: [
-    "Non è semplice, ma crea problemi.",
-    "Una continuazione un po' nascosta.",
-    "Stai mettendo l'avversario sotto pressione.",
-  ],
-  inaccuracy: [
-    "Questa concede qualcosa.",
-    "Si poteva fare di meglio.",
-    "Piccola imprecisione.",
-  ],
-  mistake: [
-    "Ahi, così perdi qualcosa.",
-    "Qui lasci troppo all'avversario.",
-    "Un errore, ma si può correggere.",
-  ],
-  miss: [
-    "L'occasione c'era.",
-    "L'avversario ha ceduto un vantaggio, ma non lo hai preso.",
-    "Questa occasione passa.",
-  ],
-  blunder: [
-    "Ahi, così perdi la donna.",
-    "Un errore grave. Occhio alla prossima.",
-    "Qui la partita cambia in modo netto.",
-  ],
-};
+import { PERSONA_COMMENTS, PERSONA_END_GAME, PERSONA_THEORY_EXIT } from "./comments-data";
 
 function deterministicVariant(review: MoveReview): number {
   const text = `${review.ply}:${review.san}:${review.rank}`;
@@ -69,14 +12,27 @@ function deterministicVariant(review: MoveReview): number {
   return Math.abs(hash) % 3;
 }
 
-export function buildComment(tone: InstructorTone, review: MoveReview): string {
-  void tone;
-  return COMMENTS[review.rank][deterministicVariant(review)];
+export function buildComment(persona: InstructorPersona, review: MoveReview): string {
+  return PERSONA_COMMENTS[persona.id][review.rank][deterministicVariant(review)];
+}
+
+export function buildEndGameComment(
+  persona: InstructorPersona,
+  outcome: "win" | "loss" | "draw",
+  seed = 0,
+): string {
+  const variants = PERSONA_END_GAME[persona.id][outcome];
+  return variants[((seed % variants.length) + variants.length) % variants.length];
+}
+
+export function buildTheoryExitComment(persona: InstructorPersona, seed = 0): string {
+  const variants = PERSONA_THEORY_EXIT[persona.id];
+  return variants[((seed % variants.length) + variants.length) % variants.length];
 }
 
 /** Commento sull'apertura scelta; stringa vuota se non c'è nulla da dire. */
 export function buildRepertoireNote(
-  tone: InstructorTone,
+  persona: InstructorPersona,
   note: RepertoireNote | null,
   opening: Opening | null,
 ): string {
@@ -86,7 +42,7 @@ export function buildRepertoireNote(
     return `${opening.name}: ${note.step}/${note.total}. Restiamo sulla linea preparata.`;
   }
   if (note.who === "you") {
-    const lead = tone === "strict" ? "Fuori linea." : "Sei uscito dalla tua linea.";
+    const lead = buildTheoryExitComment(persona);
     return `${lead} Qui cambia la ${opening.name}.`;
   }
   return `L'avversario esce dalla ${opening.name}: da qui ragiona con la tua testa.`;

@@ -69,7 +69,7 @@ function FlaggedBanner({
           <span className="rank-chip">
             <strong>{info.symbol}</strong> {info.label}
           </span>
-          <span>{buildComment(persona.tone, { ...review, bestSan: null })}</span>
+          <span>{buildComment(persona, { ...review, bestSan: null })}</span>
         </div>
       </div>
       <div className="guard-banner-actions">

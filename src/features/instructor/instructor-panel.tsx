@@ -5,11 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getOpening, OPENINGS, RANK_INFO, type Opening } from "@/lib/chess";
 import { cn } from "@/lib/utils";
-import { buildComment, buildRepertoireNote } from "./comments";
+import { buildComment, buildEndGameComment, buildRepertoireNote } from "./comments";
 import { GUARD_LEVELS, type GuardLevel } from "./guard";
 import {
-  INSTRUCTOR_ELO_MAX,
-  INSTRUCTOR_ELO_MIN,
+  PERSONAS,
   type InstructorPersona,
 } from "./personas";
 import type { MoveReview } from "@/lib/review";
@@ -49,6 +48,7 @@ export function InstructorAvatar({
         <circle cx="24" cy="24" r="15" fill="oklch(0.93 0.055 85)" />
         {persona.id === "gino" ? (
           <>
+            <path d="M10 16c4-8 24-8 28 0l-3 4H13Z" fill="oklch(0.52 0.09 70)" />
             <path d="M13 20c1-8 7-12 11-12 6 0 11 4 12 12-7-4-16-4-23 0Z" fill="oklch(0.88 0.018 90)" />
             <path d="M16 17c2-5 5-7 8-8M32 17c-2-5-5-7-8-8" fill="none" stroke="oklch(0.96 0.01 100)" strokeWidth="2" />
             <path d="M18 29c2-2 4-1 6 1 2-2 4-3 6-1-1 4-11 4-12 0Z" fill="oklch(0.86 0.02 90)" />
@@ -128,6 +128,7 @@ interface InstructorPanelProps {
   onRetry: () => void;
   showEvaluation: boolean;
   onShowEvaluationChange: (show: boolean) => void;
+  gameOutcome: "win" | "loss" | "draw" | null;
 }
 
 export function InstructorPanel({
@@ -149,9 +150,12 @@ export function InstructorPanel({
   onRetry,
   showEvaluation,
   onShowEvaluationChange,
+  gameOutcome,
 }: InstructorPanelProps) {
   let speech: ReactNode;
-  if (error) {
+  if (gameOutcome) {
+    speech = buildEndGameComment(persona, gameOutcome, moveCount);
+  } else if (error) {
     speech = (
       <>
         <span>{error}</span>
@@ -169,7 +173,7 @@ export function InstructorPanel({
     const visibleBot = visibleReview(botReview);
     const repertoireReview = visibleHuman ?? visibleBot;
     const repertoire = repertoireReview
-      ? buildRepertoireNote(persona.tone, repertoireReview.repertoire, opening)
+      ? buildRepertoireNote(persona, repertoireReview.repertoire, opening)
       : null;
     speech = (
       <>
@@ -180,7 +184,7 @@ export function InstructorPanel({
               <MoveRankIcon rank={visibleHuman.rank} size={20} />
               {RANK_INFO[visibleHuman.rank].label}
             </span>
-            {" "}{buildComment(persona.tone, visibleHuman)}
+            {" "}{buildComment(persona, visibleHuman)}
           </span>
         )}
         {visibleBot ? (
@@ -190,7 +194,7 @@ export function InstructorPanel({
               <MoveRankIcon rank={visibleBot.rank} size={20} />
               {RANK_INFO[visibleBot.rank].label}
             </span>
-            {" "}{buildComment(persona.tone, visibleBot)}
+            {" "}{buildComment(persona, visibleBot)}
           </span>
         ) : (
           <span>Sto analizzando la mossa…</span>
@@ -244,12 +248,32 @@ export function InstructorPanel({
               <p className="instructor-hint">Bloccato durante la partita.</p>
             ) : (
               <>
+                <div className="instructor-persona-list" role="radiogroup" aria-label="Istruttore">
+                  {PERSONAS.map((option) => (
+                    <button
+                      type="button"
+                      key={option.id}
+                      className={cn(
+                        "instructor-persona-card",
+                        persona.id === option.id && "instructor-persona-card--active",
+                      )}
+                      role="radio"
+                      aria-checked={persona.id === option.id}
+                      onClick={() => onEloChange(option.elo)}
+                    >
+                      <InstructorAvatar persona={option} />
+                      <span className="instructor-persona-name">{option.name}</span>
+                      <span className="instructor-persona-title">{option.title}</span>
+                      <span className="instructor-persona-range">{option.eloMin}–{option.eloMax}</span>
+                    </button>
+                  ))}
+                </div>
                 <input
                   id="instructor-elo"
                   className="instructor-slider"
                   type="range"
-                  min={INSTRUCTOR_ELO_MIN}
-                  max={INSTRUCTOR_ELO_MAX}
+                  min={persona.eloMin}
+                  max={persona.eloMax}
                   step={100}
                   value={elo}
                   onChange={(event) => onEloChange(Number(event.target.value))}
@@ -328,7 +352,7 @@ export function InstructorPanel({
                         <span className={cn("rank-chip", `rank--${review.rank}`)}>
                           {RANK_INFO[review.rank].symbol} {RANK_INFO[review.rank].label}
                         </span>{" "}
-                        {buildComment(persona.tone, visible)}
+                        {buildComment(persona, visible)}
                       </p>
                     );
                   })}

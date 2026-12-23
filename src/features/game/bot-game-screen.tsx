@@ -153,6 +153,16 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const timeFlagged = timedOutColor;
   const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
   const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
+  const instructorGameOutcome: "win" | "loss" | "draw" | null =
+    mode !== "instructor" || !isGameOver
+      ? null
+      : outcome.type === "draw" || timeDraw
+        ? "draw"
+        : hasResigned || (outcome.type === "checkmate" && outcome.winner !== playerColor) || timeFlagged === playerColor
+          ? "loss"
+          : outcome.type === "checkmate" && outcome.winner === playerColor
+            ? "win"
+            : null;
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
     appendMove(move);
   }, [appendMove]);
@@ -702,6 +712,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     onRetry={instructor.retry}
                     showEvaluation={showEvaluation}
                     onShowEvaluationChange={changeShowEvaluation}
+                    gameOutcome={instructorGameOutcome}
                   />
                 )}
 
@@ -737,6 +748,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     onRetry={instructor.retry}
                     showEvaluation={showEvaluation}
                     onShowEvaluationChange={changeShowEvaluation}
+                    gameOutcome={instructorGameOutcome}
                   />
                 )}
                 <div className="panel-heading">

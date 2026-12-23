@@ -10,6 +10,7 @@ export { InstructorPanel } from "./instructor-panel";
 export { InstructorAvatar } from "./instructor-panel";
 export {
   getPersonaForElo,
+  PERSONAS,
   INSTRUCTOR_ELO_DEFAULT,
   type InstructorPersona,
 } from "./personas";
