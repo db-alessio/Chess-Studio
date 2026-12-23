@@ -1983,6 +1983,66 @@ html[data-board="blue"] {
   border-color: oklch(0.62 0.22 28 / 75%);
 }
 
+.grandmaster-section {
+  margin-top: 10px;
+  border: 0;
+  padding: 0;
+}
+
+.grandmaster-card-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.grandmaster-card {
+  display: flex;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 8px 4px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: center;
+}
+
+.grandmaster-avatar {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border: 1px solid oklch(0.55 0.12 var(--grandmaster-hue));
+  border-radius: 50%;
+  background: oklch(0.28 0.06 var(--grandmaster-hue));
+  color: oklch(0.96 0.01 100);
+  font-family: Georgia, serif;
+  font-size: 30px;
+}
+
+.grandmaster-name,
+.grandmaster-elo,
+.grandmaster-arriving,
+.grandmaster-note {
+  max-width: 100%;
+  font-size: 8px;
+  line-height: 1.2;
+}
+
+.grandmaster-name {
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.grandmaster-arriving {
+  color: var(--loss);
+  font-weight: 800;
+}
+
 .bot-comments-toggle,
 .engine-choice {
   margin-top: 8px;
@@ -2072,6 +2132,9 @@ html[data-board="blue"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .bot-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grandmaster-card-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

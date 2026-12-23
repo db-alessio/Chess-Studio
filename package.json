@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "build:puzzles": "node scripts/build-puzzles.mjs",
+    "build:player-books": "node scripts/build-player-books.mjs",
     "test:watch": "vitest",
     "test:e2e": "node scripts/run-playwright.mjs"
   },

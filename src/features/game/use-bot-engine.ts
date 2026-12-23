@@ -9,6 +9,7 @@ import { STOCKFISH_SCRIPT_URL } from "@/lib/engine";
 import { getRepertoireMove } from "@/features/instructor/repertoire";
 import type { BotLevel, BotStrength } from "./bot-strength";
 import { choosePersonalMove, type PersonalMoveBook } from "./evil";
+import { isSacrifice } from "@/lib/chess/tactics";
 
 export type BotLevelConfig = {
   label: string;
@@ -39,6 +40,7 @@ type UseBotEngineOptions = {
   onMove: (move: ChessMoveRecord, source?: "book" | "engine" | "repertoire") => void;
   opening?: Opening | null;
   personalBook?: PersonalMoveBook | null;
+  grandmasterId?: string;
 };
 
 export type BotEngineStatus = "idle" | "loading" | "ready" | "error";
@@ -87,6 +89,7 @@ export function useBotEngine({
   onMove,
   opening = null,
   personalBook = null,
+  grandmasterId,
 }: UseBotEngineOptions) {
   const engineRef = useRef<UciEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
@@ -178,7 +181,31 @@ export function useBotEngine({
           } else {
             const limits: EngineSearchLimits = strength.limits;
             engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
-            move = parseBestMove(await engine.go(limits));
+            if (grandmasterId === "tal") {
+              await engine.setOptions({ "MultiPV": 3 });
+              const lines = await engine.goLines(limits, 3);
+              const bestCp = lines[0]?.cp ?? 0;
+              let selected = lines[0]?.move;
+              for (const line of lines.slice(1)) {
+                if (bestCp - line.cp > 150) continue;
+                const parsed = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/.exec(line.move);
+                if (!parsed) continue;
+                const candidate = parsed;
+                const candidateGame = new Chess(game.fen());
+                const moveResult = candidateGame.move({
+                  from: candidate[1] as ChessMoveRecord["from"],
+                  to: candidate[2] as ChessMoveRecord["to"],
+                  ...(candidate[3] ? { promotion: candidate[3] as NonNullable<ChessMoveRecord["promotion"]> } : {}),
+                });
+                if (isSacrifice(moveResult, 2705)) {
+                  selected = line.move;
+                  break;
+                }
+              }
+              move = parseBestMove(selected ?? await engine.go(limits));
+            } else {
+              move = parseBestMove(await engine.go(limits));
+            }
           }
 
           if (active) {
@@ -203,7 +230,7 @@ export function useBotEngine({
       queueMicrotask(() => setIsThinking(false));
       if (engine) void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, isGameOver, moves, onMove, opening, paused, personalBook, strength, turn]);
+  }, [botColor, engineStatus, enabled, grandmasterId, isGameOver, moves, onMove, opening, paused, personalBook, strength, turn]);
 
   return {
     engineStatus,

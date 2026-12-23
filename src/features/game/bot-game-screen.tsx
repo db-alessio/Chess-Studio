@@ -47,6 +47,7 @@ import { ENGINE_ELO_MAX, ENGINE_ELO_MIN, strengthForElo } from "./bot-strength";
 import { CHESS_BOTS, getBotById, type BotEvent } from "./bots";
 import { BotAvatar } from "./components/bot-avatar";
 import { EvilAvatar } from "./components/evil-avatar";
+import { GrandmasterAvatar } from "./components/grandmaster-avatar";
 import { EVIL_COMMENTS, type EvilCommentEvent } from "./evil-comments";
 import {
   buildPersonalMoveBook,
@@ -56,6 +57,10 @@ import {
 } from "./evil";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { createPremove, executePremove, type Premove } from "./premove";
+import {
+  GRANDMASTER_BOTS,
+  type PlayerMoveBook,
+} from "./grandmasters";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -143,6 +148,20 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [evilUsedBookMove, setEvilUsedBookMove] = useState(false);
   const [premove, setPremove] = useState<Premove | null>(null);
   const [premoveSource, setPremoveSource] = useState<Square | null>(null);
+  const [grandmasterBooks, setGrandmasterBooks] = useState<Record<string, PlayerMoveBook | null>>({});
+  const loadGrandmasterBook = useCallback(async (id: string) => {
+    if (grandmasterBooks[id] !== undefined) return grandmasterBooks[id];
+    try {
+      const response = await fetch(`/player-books/${id}.json`, { cache: "force-cache" });
+      if (!response.ok) throw new Error("missing");
+      const book = await response.json() as PlayerMoveBook;
+      setGrandmasterBooks((previous) => ({ ...previous, [id]: book }));
+      return book;
+    } catch {
+      setGrandmasterBooks((previous) => ({ ...previous, [id]: null }));
+      return null;
+    }
+  }, [grandmasterBooks]);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -267,6 +286,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const material = useMemo(() => calculateMaterial(history), [history]);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
   const evilSelected = opponentKind === "bot" && selectedBotId === "evil";
+  const grandmasterId = selectedBotId.startsWith("grandmaster:")
+    ? selectedBotId.slice("grandmaster:".length)
+    : null;
+  const grandmaster = grandmasterId
+    ? GRANDMASTER_BOTS.find((bot) => bot.id === grandmasterId) ?? null
+    : null;
   useEffect(() => {
     if (
       !isStarted
@@ -310,6 +335,28 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   }, [history, isGameOver]);
   useEffect(() => {
     if (mode !== "bot" || !botComments) return;
+    if (grandmaster) {
+      if (isGameOver) {
+        if (outcome.type === "draw" || timeDraw) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- update the result bubble for a completed game
+          setBotSpeech("Patta. Alla prossima.");
+        } else if (hasResigned) {
+          setBotSpeech(`Bot ${grandmaster.name} perde.`);
+        } else if (outcome.type === "checkmate") {
+          setBotSpeech(outcome.winner === botColor
+            ? `Bot ${grandmaster.name} vince.`
+            : `Bot ${grandmaster.name} perde.`);
+        }
+        return;
+      }
+      if (!lastMove || history.length - lastBotCommentMove.current < 3) return;
+      if (lastMove.color === botColor) {
+        if (lastMove.captured) setBotSpeech(`Bot ${grandmaster.name} cattura un pezzo.`);
+        else if (lastMove.san.includes("+") || lastMove.san.includes("#")) setBotSpeech(`Bot ${grandmaster.name} dà scacco.`);
+      }
+      lastBotCommentMove.current = history.length;
+      return;
+    }
     const pickEvil = (event: EvilCommentEvent) => {
       const variants = EVIL_COMMENTS[event];
       setBotSpeech(variants[history.length % variants.length]);
@@ -318,7 +365,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     if (evilSelected) {
       if (isGameOver) {
         if (outcome.type === "draw" || timeDraw) {
-          // eslint-disable-next-line react-hooks/set-state-in-effect -- update the result bubble for a completed game
           setBotSpeech("Patta. Alla prossima.");
         } else if (hasResigned) {
           pickEvil("loss");
@@ -362,7 +408,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     } else if (lastMove.captured) {
       pick("captured");
     }
-  }, [botColor, botComments, evilSelected, evilUsedBookMove, hasResigned, history.length, isGameOver, lastMove, mode, outcome, selectedBot, timeDraw]);
+  }, [botColor, botComments, evilSelected, evilUsedBookMove, grandmaster, hasResigned, history.length, isGameOver, lastMove, mode, outcome, selectedBot, timeDraw]);
   const instructorGameOutcome: "win" | "loss" | "draw" | null =
     mode !== "instructor" || !isGameOver
       ? null
@@ -389,9 +435,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       : opponentKind === "bot"
         ? evilSelected
           ? strengthForElo(evilFixedElo)
-          : strengthForElo(selectedBot.elo)
+          : grandmaster
+            ? strengthForElo(grandmaster.elo)
+            : strengthForElo(selectedBot.elo)
         : strengthForElo(engineElo),
-    [engineElo, evilFixedElo, evilSelected, instructorElo, mode, opponentKind, selectedBot.elo],
+    [engineElo, evilFixedElo, evilSelected, grandmaster, instructorElo, mode, opponentKind, selectedBot.elo],
   );
   const instructor = useInstructor({
     moves: history,
@@ -526,10 +574,17 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     onMove: applyBotMove,
     opening: mode === "instructor"
       ? opening
-      : opponentKind === "bot" && !evilSelected
+      : opponentKind === "bot" && !evilSelected && !grandmaster
         ? selectedOpening
         : null,
-    personalBook: mode === "bot" && evilSelected ? evilPersonalBook : null,
+    personalBook: mode === "bot"
+      ? evilSelected
+        ? evilPersonalBook
+        : grandmaster
+          ? grandmasterBooks[grandmaster.id] ?? null
+          : null
+      : null,
+    grandmasterId: grandmaster?.id,
   });
   const interactionLocked =
     !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
@@ -541,6 +596,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         : opponentKind === "bot"
           ? evilSelected
             ? evilName
+            : grandmaster
+              ? `Bot ${grandmaster.name}`
             : selectedBot.name
           : engineElo === "max"
             ? "Stockfish (Massima)"
@@ -572,6 +629,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       const evilElo = await loadEvilData();
       setEvilFixedElo(evilElo);
     }
+    if (opponentKind === "bot" && grandmaster) {
+      await loadGrandmasterBook(grandmaster.id);
+    }
     setPlayerColor(nextPlayerColor);
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
@@ -583,7 +643,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setPremoveSource(null);
     lastBotCommentMove.current = 0;
     if (mode === "bot" && botComments) {
-      if (selectedBotId === "evil") {
+      if (grandmaster) {
+        setBotSpeech(`Bot ${grandmaster.name} entra in partita.`);
+      } else if (selectedBotId === "evil") {
         setBotSpeech(EVIL_COMMENTS.greeting[0]);
       } else {
         const greeting = selectedBot.phrases.greeting;
@@ -600,7 +662,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           openingId,
         ),
       );
-    } else if (mode === "bot" && opponentKind === "bot" && selectedBotId !== "evil") {
+    } else if (mode === "bot" && opponentKind === "bot" && selectedBotId !== "evil" && !grandmaster) {
       const botColor = oppositeColor(nextPlayerColor);
       setRepertoireOpening(getOpening(selectedBot.repertoire[botColor][0]));
     } else {
@@ -822,6 +884,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               opponentElo: opponentKind === "bot"
                   ? evilSelected
                     ? evilFixedElo
+                    : grandmaster
+                      ? grandmaster.elo
                     : selectedBot.elo
                 : engineElo === "max"
                   ? undefined
@@ -869,6 +933,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   : mode === "bot" && opponentKind === "bot" && botColor === "b"
                     ? evilSelected
                       ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                      : grandmaster
+                        ? <GrandmasterAvatar bot={grandmaster} />
                       : <BotAvatar bot={selectedBot} />
                     : undefined
               }
@@ -974,6 +1040,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   : mode === "bot" && opponentKind === "bot" && botColor === "w"
                     ? evilSelected
                       ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                      : grandmaster
+                        ? <GrandmasterAvatar bot={grandmaster} />
                       : <BotAvatar bot={selectedBot} />
                     : undefined
               }
@@ -1100,6 +1168,34 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                             </button>
                           )}
                         </div>
+                        <fieldset className="grandmaster-section">
+                          <legend>Grandi giocatori</legend>
+                          <div className="grandmaster-card-list">
+                            {GRANDMASTER_BOTS.map((bot) => {
+                              const id = `grandmaster:${bot.id}`;
+                              const arriving = grandmasterBooks[bot.id] === null;
+                              return (
+                                <button
+                                  type="button"
+                                  key={bot.id}
+                                  className={`grandmaster-card${selectedBotId === id ? " bot-card--active" : ""}`}
+                                  role="radio"
+                                  aria-checked={selectedBotId === id}
+                                  onClick={() => {
+                                    setSelectedBotId(id);
+                                    void loadGrandmasterBook(bot.id);
+                                  }}
+                                >
+                                  <GrandmasterAvatar bot={bot} />
+                                  <span className="grandmaster-name">Bot {bot.name}</span>
+                                  <span className="grandmaster-elo">Elo {bot.elo}</span>
+                                  {arriving && <span className="grandmaster-arriving">In arrivo</span>}
+                                  <span className="grandmaster-note">Simulazione, non affiliata al giocatore</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </fieldset>
                         <label className="bot-comments-toggle">
                           <span>Commenti del bot</span>
                           <input

@@ -38,6 +38,7 @@ type PendingRequest = {
   timeout: ReturnType<typeof setTimeout>;
   matcher: (line: string) => boolean;
   transform: (line: string) => string;
+  onLine?: (line: string) => void;
 };
 
 function assertPositiveInteger(value: number | undefined, name: string): void {
@@ -120,6 +121,35 @@ export class UciEngine {
     return bestMove;
   }
 
+  async goLines(limits: EngineSearchLimits, count = 3): Promise<readonly { move: string; cp: number }[]> {
+    if (this.stopBarrier) await this.stopBarrier;
+    assertPositiveInteger(limits.depth, "depth");
+    assertPositiveInteger(limits.movetime, "movetime");
+    assertPositiveInteger(limits.nodes, "nodes");
+
+    const lines = new Map<number, { move: string; cp: number }>();
+    const commands = ["go"];
+    if (limits.depth !== undefined) commands.push("depth", String(limits.depth));
+    if (limits.movetime !== undefined) commands.push("movetime", String(limits.movetime));
+    if (limits.nodes !== undefined) commands.push("nodes", String(limits.nodes));
+
+    const json = await this.waitForLine(
+      commands.join(" "),
+      (line) => line.startsWith("bestmove "),
+      () => JSON.stringify([...lines.entries()].sort(([a], [b]) => a - b).slice(0, count).map(([, value]) => value)),
+      (line) => {
+        if (!line.startsWith("info ")) return;
+        const multipv = /^.*\bmultipv (\d+)\b/.exec(line);
+        const score = /\bscore cp (-?\d+)\b/.exec(line);
+        const pv = /\bpv (\S+)/.exec(line);
+        if (!multipv || !score || !pv) return;
+        const rank = Number(multipv[1]);
+        lines.set(rank, { move: pv[1], cp: Number(score[1]) });
+      },
+    );
+    return JSON.parse(json) as { move: string; cp: number }[];
+  }
+
   async stop(): Promise<void> {
     if (this.closed) {
       return;
@@ -159,6 +189,7 @@ export class UciEngine {
     command: string,
     matcher: (line: string) => boolean,
     transform: (line: string) => string = (line) => line,
+    onLine?: (line: string) => void,
   ): Promise<string> {
     this.assertAvailable();
     if (this.pending) {
@@ -181,6 +212,7 @@ export class UciEngine {
         resolve,
         timeout,
         transform,
+        onLine,
       };
       this.worker.postMessage(command);
     });
@@ -204,6 +236,7 @@ export class UciEngine {
     }
 
     const line = typeof event.data === "string" ? event.data.trim() : "";
+    pending.onLine?.(line);
     if (!pending.matcher(line)) {
       return;
     }
