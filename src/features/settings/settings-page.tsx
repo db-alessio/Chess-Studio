@@ -4,10 +4,10 @@ import { AuthNavStatus } from "@/features/auth";
 import Link from "next/link";
 import { GUARD_LEVELS, InstructorAvatar } from "@/features/instructor";
 import { getPersonaForElo, PERSONAS } from "@/features/instructor/personas";
+import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "@/features/game/bot-strength";
 import {
   updateSettings,
   useSettings,
-  type AppSettings,
   type BoardSet,
   type ThemePreference,
 } from ".";
@@ -105,16 +105,16 @@ export function SettingsPage() {
       <section className="settings-section" aria-labelledby="game-heading">
         <h2 id="game-heading">Predefiniti di partita</h2>
         <label className="settings-field" htmlFor="settings-bot-level">
-          <span>Livello bot</span>
-          <select
+          <span>Elo del Motore: <strong>{settings.engineElo === "max" ? "Massima" : settings.engineElo}</strong></span>
+          <input
             id="settings-bot-level"
-            value={settings.botLevel}
-            onChange={(event) => updateSettings({ botLevel: Number(event.target.value) as AppSettings["botLevel"] })}
-          >
-            {[1, 2, 3, 4, 5, 6].map((level) => (
-              <option key={level} value={level}>Livello {level}</option>
-            ))}
-          </select>
+            type="range"
+            min={ENGINE_ELO_MIN}
+            max={ENGINE_ELO_MAX}
+            step={50}
+            value={settings.engineElo === "max" ? ENGINE_ELO_MAX : settings.engineElo}
+            onChange={(event) => updateSettings({ engineElo: Number(event.target.value) })}
+          />
         </label>
         <label className="settings-field" htmlFor="settings-instructor-elo">
           <span>Elo istruttore: <strong>{settings.instructorElo}</strong></span>

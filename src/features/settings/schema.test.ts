@@ -29,6 +29,7 @@ describe("settings schema", () => {
       coordinates: false,
       animations: false,
       botLevel: 5,
+      engineElo: 2200,
       instructorElo: 1800,
       guardLevel: "mistake",
     });

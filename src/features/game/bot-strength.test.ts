@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ELO_MAX, ELO_MIN } from "@/lib/chess";
-import { strengthForElo, strengthForLevel, UCI_ELO_MIN } from "./bot-strength";
+import { ENGINE_ELO_MAX, strengthForElo, strengthForLevel, strengthForMaximum, UCI_ELO_MIN } from "./bot-strength";
 
 describe("bot strength", () => {
   it("is monotonic across the Elo range", () => {
@@ -63,6 +63,15 @@ describe("bot strength", () => {
   });
 
   it("clamps UCI Elo to the verified range", () => {
-    expect(Number(strengthForElo(5000).uciOptions["UCI_Elo"])).toBe(ELO_MAX);
+    expect(Number(strengthForElo(5000).uciOptions["UCI_Elo"])).toBe(ENGINE_ELO_MAX);
+  });
+
+  it("supports the requested engine Elo boundaries and maximum mode", () => {
+    expect(strengthForElo(600).uciOptions["UCI_LimitStrength"]).toBe(false);
+    expect(Number(strengthForElo(1320).uciOptions["UCI_Elo"])).toBe(1320);
+    expect(Number(strengthForElo(2800).uciOptions["UCI_Elo"])).toBe(2800);
+    expect(Number(strengthForElo(3150).uciOptions["UCI_Elo"])).toBe(3150);
+    expect(strengthForMaximum().uciOptions["UCI_LimitStrength"]).toBe(false);
+    expect(strengthForElo("max")).toEqual(strengthForMaximum());
   });
 });

@@ -18,6 +18,10 @@ export const settingsSchema = z.object({
     z.literal(5),
     z.literal(6),
   ]).default(3),
+  engineElo: z.union([
+    z.number().int().min(600).max(3150),
+    z.literal("max"),
+  ]).default(1500),
   instructorElo: z.number().int().min(600).max(2800).default(INSTRUCTOR_ELO_DEFAULT),
   guardLevel: z.enum(["off", "blunder", "mistake"]).default(GUARD_DEFAULT as GuardLevel),
 });
@@ -32,11 +36,19 @@ export const DEFAULT_SETTINGS: AppSettings = {
   coordinates: true,
   animations: true,
   botLevel: 3,
+  engineElo: 1500,
   instructorElo: INSTRUCTOR_ELO_DEFAULT,
   guardLevel: GUARD_DEFAULT,
 };
 
 export function parseSettings(value: unknown): AppSettings {
+  if (value && typeof value === "object" && "botLevel" in value && !("engineElo" in value)) {
+    const legacy = value as { botLevel?: unknown };
+    const eloByLevel: Record<number, number> = { 1: 600, 2: 900, 3: 1500, 4: 1800, 5: 2200, 6: 2800 };
+    const level = typeof legacy.botLevel === "number" ? eloByLevel[legacy.botLevel] : undefined;
+    const parsed = settingsSchema.safeParse({ ...(value as object), engineElo: level ?? 1500 });
+    return parsed.success ? parsed.data : { ...DEFAULT_SETTINGS };
+  }
   const parsed = settingsSchema.safeParse(value);
   return parsed.success ? parsed.data : { ...DEFAULT_SETTINGS };
 }

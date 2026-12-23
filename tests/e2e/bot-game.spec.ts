@@ -63,3 +63,17 @@ test("the bot opens when the player is black", async ({ page }, testInfo) => {
   });
   await expect(page.locator(".move-row").first().locator(".move-san").nth(1)).not.toHaveText("…");
 });
+
+test("bot and engine cards replace the legacy level menu", async ({ page }) => {
+  await page.goto("/gioca/bot");
+  await page.waitForLoadState("networkidle");
+
+  await expect(page.getByRole("button", { name: "Bot", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Motore", exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: /Pino/i })).toBeVisible();
+
+  await page.getByRole("button", { name: "Motore", exact: true }).click();
+  await expect(page.getByText("Elo:", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Massima", exact: true })).toBeVisible();
+  await expect(page.locator(".bot-card")).toHaveCount(0);
+});

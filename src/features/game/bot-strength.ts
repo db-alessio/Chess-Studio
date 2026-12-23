@@ -1,4 +1,4 @@
-import { ELO_MAX, ELO_MIN } from "@/lib/chess";
+import { ELO_MIN } from "@/lib/chess";
 
 export interface BotStrength {
   uciOptions: Record<string, string | number | boolean>;
@@ -11,8 +11,14 @@ export interface BotStrength {
 // "option name UCI_Elo type spin default 1320 min 1320 max 3190".
 export const UCI_ELO_MIN = 1320;
 export const UCI_ELO_MAX = 3190;
+export const ENGINE_ELO_MIN = 600;
+export const ENGINE_ELO_MAX = 3150;
 
 export type BotLevel = 1 | 2 | 3 | 4 | 5 | 6;
+
+export function strengthForMaximum(): BotStrength {
+  return strengthForElo("max");
+}
 
 export function strengthForLevel(level: BotLevel): BotStrength {
   const configs: Record<BotLevel, Omit<BotStrength, "thinkDelayMs"> & { thinkDelayMs: number }> = {
@@ -30,8 +36,17 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-export function strengthForElo(elo: number): BotStrength {
-  const clamped = clamp(Math.round(elo), ELO_MIN, ELO_MAX);
+export function strengthForElo(elo: number | "max"): BotStrength {
+  if (elo === "max") {
+    return {
+      uciOptions: { "UCI_LimitStrength": false },
+      limits: { depth: 20, movetime: 1200 },
+      randomChance: 0,
+      thinkDelayMs: 1100,
+    };
+  }
+
+  const clamped = clamp(Math.round(elo), ENGINE_ELO_MIN, ENGINE_ELO_MAX);
 
   if (clamped >= UCI_ELO_MIN) {
     const ratio = (clamped - UCI_ELO_MIN) / (UCI_ELO_MAX - UCI_ELO_MIN);

@@ -42,8 +42,10 @@ import { MoveList } from "./components/move-list";
 import { PlayerStrip } from "./components/player-strip";
 import { PromotionDialog } from "./components/promotion-dialog";
 import { useLocalGame } from "./use-local-game";
-import { BOT_LEVELS, useBotEngine } from "./use-bot-engine";
-import { strengthForElo, strengthForLevel, type BotLevel } from "./bot-strength";
+import { useBotEngine } from "./use-bot-engine";
+import { ENGINE_ELO_MAX, ENGINE_ELO_MIN, strengthForElo } from "./bot-strength";
+import { CHESS_BOTS, getBotById, type BotEvent } from "./bots";
+import { BotAvatar } from "./components/bot-avatar";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -95,7 +97,31 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [isFlipped, setIsFlipped] = useState(false);
   const [botColorChoice, setBotColorChoice] = useState<BotColorChoice>("w");
   const [playerColor, setPlayerColor] = useState<Color>("w");
-  const [botLevel, setBotLevel] = useState<BotLevel>(settings.botLevel);
+  const [opponentKind, setOpponentKind] = useState<"bot" | "engine">(() => {
+    if (typeof window === "undefined") return "bot";
+    return localStorage.getItem("chess-studio-opponent-kind") === "engine" ? "engine" : "bot";
+  });
+  const [selectedBotId, setSelectedBotId] = useState(() => {
+    if (typeof window === "undefined") return "pino";
+    return localStorage.getItem("chess-studio-selected-bot") ?? "pino";
+  });
+  const [engineElo, setEngineElo] = useState<number | "max">(() =>
+    typeof window === "undefined"
+      ? 1500
+      : (localStorage.getItem("chess-studio-engine-elo") === "max"
+        ? "max"
+        : (() => {
+            const stored = localStorage.getItem("chess-studio-engine-elo");
+            const candidate = stored !== null ? Number(stored) : settings.engineElo;
+            return candidate === "max" ? 1500 : Number(candidate);
+          })()),
+  );
+  const [botComments, setBotComments] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return localStorage.getItem("chess-studio-bot-comments") !== "false";
+  });
+  const [botSpeech, setBotSpeech] = useState("");
+  const lastBotCommentMove = useRef(0);
   const [isStarted, setIsStarted] = useState(false);
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
@@ -148,11 +174,43 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     appendMove,
   } = useLocalGame();
   const lastMove = history.at(-1);
+  const selectedBot = getBotById(selectedBotId);
   const material = useMemo(() => calculateMaterial(history), [history]);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
+  const selectedOpening = repertoireOpening
+    ?? (mode === "bot" && botColor
+      ? getOpening(selectedBot.repertoire[botColor][0])
+      : openingId ? getOpening(openingId) : null);
   const timeFlagged = timedOutColor;
   const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
   const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
+  useEffect(() => {
+    if (mode !== "bot" || !botComments) return;
+    const pick = (event: BotEvent) => {
+      const variants = selectedBot.phrases[event];
+      setBotSpeech(variants[history.length % variants.length]);
+      lastBotCommentMove.current = history.length;
+    };
+    if (isGameOver) {
+      if (outcome.type === "draw" || timeDraw) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- update the result bubble for a completed game
+        setBotSpeech("Patta. Alla prossima.");
+      } else if (hasResigned) {
+        pick("loss");
+      } else if (outcome.type === "checkmate") {
+        pick(outcome.winner === botColor ? "win" : "loss");
+      }
+      return;
+    }
+    if (!lastMove || history.length - lastBotCommentMove.current < 3) return;
+    if (lastMove.color === botColor) {
+      if (lastMove.captured || lastMove.san.includes("+") || lastMove.san.includes("#")) {
+        pick("captureOrCheck");
+      }
+    } else if (lastMove.captured) {
+      pick("captured");
+    }
+  }, [botColor, botComments, hasResigned, history.length, isGameOver, lastMove, mode, outcome, selectedBot, timeDraw]);
   const instructorGameOutcome: "win" | "loss" | "draw" | null =
     mode !== "instructor" || !isGameOver
       ? null
@@ -173,8 +231,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const strength = useMemo(
     () => mode === "instructor"
       ? strengthForElo(instructorElo)
-      : strengthForLevel(botLevel),
-    [botLevel, instructorElo, mode],
+      : opponentKind === "bot"
+        ? strengthForElo(selectedBot.elo)
+        : strengthForElo(engineElo),
+    [engineElo, instructorElo, mode, opponentKind, selectedBot.elo],
   );
   const instructor = useInstructor({
     moves: history,
@@ -216,7 +276,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     const now = performance.now();
     if (history.length === 1 && clock === null) {
       const next = applyMove(startClock(timeControl.initialMs, timeControl.incrementMs, now), now);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize and apply the first move atomically
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize and apply the first clock move atomically
       setClock(next);
       setClockSnapshots([{ ply: 1, state: { ...next, remaining: { ...next.remaining } } }]);
     } else if (clock) {
@@ -282,7 +342,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   useEffect(() => {
     if (!clock) return;
     const now = performance.now();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize pause/resume with the guard state
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize clock pause/resume with guard state
     setClock((state) => state
       ? guard.status === "idle" ? resume(state, now) : pause(state, now)
       : state);
@@ -296,7 +356,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     turn: game.turn(),
     isGameOver,
     onMove: applyBotMove,
-    opening: mode === "instructor" ? opening : null,
+    opening: mode === "instructor" ? opening : opponentKind === "bot" ? selectedOpening : null,
   });
   const interactionLocked =
     !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
@@ -305,7 +365,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       ? "Tu"
       : mode === "instructor"
         ? persona.name
-        : "Stockfish";
+        : opponentKind === "bot"
+          ? selectedBot.name
+          : engineElo === "max"
+            ? "Stockfish (Massima)"
+            : `Stockfish (${engineElo})`;
 
   function startBotGame() {
     const control = mode === "instructor"
@@ -329,6 +393,13 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
     setAcknowledged(new Set());
+    lastBotCommentMove.current = 0;
+    if (mode === "bot" && botComments) {
+      const greeting = selectedBot.phrases.greeting;
+      setBotSpeech(greeting[0]);
+    } else {
+      setBotSpeech("");
+    }
     if (mode === "instructor") {
       setRepertoireOpening(
         chooseRepertoireOpening(
@@ -337,6 +408,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           openingId,
         ),
       );
+    } else if (mode === "bot" && opponentKind === "bot") {
+      const botColor = oppositeColor(nextPlayerColor);
+      setRepertoireOpening(getOpening(selectedBot.repertoire[botColor][0]));
+    } else {
+      setRepertoireOpening(null);
     }
     setIsStarted(true);
     resetGame();
@@ -507,7 +583,15 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         whiteName: playerName("w"),
         blackName: playerName("b"),
         userColor: playerColor,
-        ...(mode === "bot" ? { botLevel } : {}),
+        ...(mode === "bot"
+          ? {
+              opponentElo: opponentKind === "bot"
+                ? selectedBot.elo
+                : engineElo === "max"
+                  ? undefined
+                  : engineElo,
+            }
+          : {}),
       }
     : null;
   const saveStatus = useSaveFinishedGame(finishedSaveInput, finishedSaveInput !== null);
@@ -543,13 +627,20 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               avatar={
                 mode === "instructor" && playerColor === "w"
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
-                  : undefined
+                  : mode === "bot" && opponentKind === "bot" && botColor === "b"
+                    ? <BotAvatar bot={selectedBot} />
+                    : undefined
               }
               isThinking={isThinking && botColor === "b"}
               clock={clock ?? undefined}
               clockRunning={clock?.running === true && clock.moving === "b" && isStarted && !isGameOver}
               onClockTimeout={setTimedOutColor}
             />
+            {mode === "bot" && isStarted && botComments && opponentKind === "bot" && botSpeech && (
+              <div className="bot-speech-bubble" role="status" aria-live="polite">
+                {botSpeech}
+              </div>
+            )}
 
             {mode === "instructor" && showEvaluation && isStarted ? (
               <div className="instructor-board-with-eval">
@@ -625,7 +716,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               avatar={
                 mode === "instructor" && playerColor === "b"
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
-                  : undefined
+                  : mode === "bot" && opponentKind === "bot" && botColor === "w"
+                    ? <BotAvatar bot={selectedBot} />
+                    : undefined
               }
               isThinking={isThinking && botColor === "w"}
               clock={clock ?? undefined}
@@ -679,19 +772,105 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   />
                 )}
                 {mode === "bot" ? (
-                  <label className="setup-group setup-level">
-                    <span>Livello</span>
-                    <select
-                      value={botLevel}
-                      onChange={(event) => setBotLevel(Number(event.target.value) as BotLevel)}
-                    >
-                      {Object.entries(BOT_LEVELS).map(([value, config]) => (
-                        <option key={value} value={value}>
-                          {value}. {config.label} — {config.description}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <div className="setup-group bot-opponent-choice">
+                    <fieldset>
+                      <legend>Avversario</legend>
+                      <div className="bot-kind-cards">
+                        {(["bot", "engine"] as const).map((kind) => (
+                          <button
+                            type="button"
+                            key={kind}
+                            className={`bot-kind-card${opponentKind === kind ? " bot-kind-card--active" : ""}`}
+                            aria-pressed={opponentKind === kind}
+                            onClick={() => {
+                              setOpponentKind(kind);
+                              try {
+                                localStorage.setItem("chess-studio-opponent-kind", kind);
+                              } catch {}
+                            }}
+                          >
+                            {kind === "bot" ? "Bot" : "Motore"}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+
+                    {opponentKind === "bot" ? (
+                      <>
+                        <div className="bot-card-list" role="radiogroup" aria-label="Bot">
+                          {CHESS_BOTS.map((bot) => (
+                            <button
+                              type="button"
+                              key={bot.id}
+                              className={`bot-card${selectedBotId === bot.id ? " bot-card--active" : ""}`}
+                              role="radio"
+                              aria-checked={selectedBotId === bot.id}
+                              onClick={() => {
+                                setSelectedBotId(bot.id);
+                                try {
+                                  localStorage.setItem("chess-studio-selected-bot", bot.id);
+                                } catch {}
+                              }}
+                            >
+                              <BotAvatar bot={bot} />
+                              <span className="bot-card-name">{bot.name}</span>
+                              <span className="bot-card-elo">Elo {bot.elo}</span>
+                              <span className="bot-card-style">{bot.style}</span>
+                            </button>
+                          ))}
+                        </div>
+                        <label className="bot-comments-toggle">
+                          <span>Commenti del bot</span>
+                          <input
+                            type="checkbox"
+                            checked={botComments}
+                            onChange={(event) => {
+                              setBotComments(event.target.checked);
+                              try {
+                                localStorage.setItem("chess-studio-bot-comments", String(event.target.checked));
+                              } catch {}
+                            }}
+                          />
+                        </label>
+                      </>
+                    ) : (
+                      <div className="engine-choice">
+                        <label htmlFor="engine-elo">
+                          Elo: <strong>{engineElo === "max" ? "Massima" : engineElo}</strong>
+                        </label>
+                        <input
+                          id="engine-elo"
+                          type="range"
+                          min={ENGINE_ELO_MIN}
+                          max={ENGINE_ELO_MAX}
+                          step={50}
+                          value={engineElo === "max" ? ENGINE_ELO_MAX : engineElo}
+                          disabled={engineElo === "max"}
+                          onChange={(event) => {
+                            const elo = Number(event.target.value);
+                            setEngineElo(elo);
+                            try {
+                              localStorage.setItem("chess-studio-engine-elo", String(elo));
+                            } catch {}
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className={`engine-max${engineElo === "max" ? " engine-max--active" : ""}`}
+                          aria-pressed={engineElo === "max"}
+                          onClick={() => {
+                            const next: number | "max" = engineElo === "max" ? 1500 : "max";
+                            setEngineElo(next);
+                            try {
+                              localStorage.setItem("chess-studio-engine-elo", String(next));
+                            } catch {}
+                          }}
+                        >
+                          Massima
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <InstructorPanel
                     elo={instructorElo}
