@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ProfilePage, calculateProfileStatistics } from "@/features/profile";
 import type { StatisticsGame } from "@/features/profile/statistics";
+import { estimateChessStudioElo, type EloGame } from "@/features/game/evil";
 
 export const metadata: Metadata = {
   title: "Profilo | Chess Studio",
@@ -53,10 +54,34 @@ export default async function ProfiloPage() {
     if (data.length < 1000) break;
   }
 
+  const { data: eloRows } = await supabase
+    .from("games")
+    .select("result,user_color,opponent_elo,played_at")
+    .order("played_at", { ascending: false })
+    .limit(200);
+  const eloGames: EloGame[] = (eloRows ?? []).flatMap((row) => {
+    if (
+      (row.user_color !== "w" && row.user_color !== "b")
+      || row.opponent_elo === null
+      || (row.result !== "1-0" && row.result !== "0-1" && row.result !== "1/2-1/2")
+    ) return [];
+    return [{
+      playedAt: row.played_at,
+      result: row.result,
+      userColor: row.user_color,
+      opponentElo: row.opponent_elo,
+    }];
+  });
+  const evilEstimate = estimateChessStudioElo(eloGames);
+
   return (
     <ProfilePage
       email={user.email ?? ""}
       displayName={displayName}
+      userId={user.id}
+      evilElo={evilEstimate.elo}
+      eloProvisional={evilEstimate.provisional}
+      eloValidCount={evilEstimate.validCount}
       statistics={calculateProfileStatistics(rows)}
       statisticsError={statisticsError}
     />

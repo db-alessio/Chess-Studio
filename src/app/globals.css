@@ -1934,6 +1934,34 @@ html[data-board="blue"] {
   height: 42px;
 }
 
+.evil-avatar {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid oklch(0.62 0.22 28);
+  border-radius: 50%;
+  background: oklch(0.16 0.03 28);
+}
+
+.evil-avatar img,
+.evil-avatar svg {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.evil-avatar img {
+  filter: invert(1);
+}
+
+.evil-card {
+  border-color: oklch(0.62 0.22 28 / 75%);
+}
+
 .bot-comments-toggle,
 .engine-choice {
   margin-top: 8px;
@@ -3124,6 +3152,46 @@ html[data-board="blue"] {
 .profile-message {
   color: var(--text-secondary);
   font-size: 13px;
+}
+
+.profile-photo-picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.profile-photo-preview {
+  width: 128px;
+  height: 128px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-photo-preview--empty {
+  display: grid;
+  place-items: center;
+  background: var(--surface-raised);
+  color: var(--text-secondary);
+  font-weight: 800;
+}
+
+.profile-elo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-raised);
+  padding: 10px;
+}
+
+.profile-elo span {
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 800;
 }
 
 .profile-stat-grid {

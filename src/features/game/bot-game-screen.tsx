@@ -46,6 +46,15 @@ import { useBotEngine } from "./use-bot-engine";
 import { ENGINE_ELO_MAX, ENGINE_ELO_MIN, strengthForElo } from "./bot-strength";
 import { CHESS_BOTS, getBotById, type BotEvent } from "./bots";
 import { BotAvatar } from "./components/bot-avatar";
+import { EvilAvatar } from "./components/evil-avatar";
+import { EVIL_COMMENTS, type EvilCommentEvent } from "./evil-comments";
+import {
+  buildPersonalMoveBook,
+  estimateChessStudioElo,
+  type EloGame,
+  type PersonalMoveBook,
+} from "./evil";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -122,6 +131,79 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   });
   const [botSpeech, setBotSpeech] = useState("");
   const lastBotCommentMove = useRef(0);
+  const [evilUserId, setEvilUserId] = useState<string | null>(null);
+  const [evilName, setEvilName] = useState("Evil Te");
+  const [evilPhoto, setEvilPhoto] = useState<string | null>(null);
+  const [evilEstimate, setEvilEstimate] = useState({ elo: 1200, validCount: 0, provisional: true });
+  const [evilPersonalBook, setEvilPersonalBook] = useState<PersonalMoveBook | null>(null);
+  const [evilFixedElo, setEvilFixedElo] = useState(1200);
+  const [evilUsedBookMove, setEvilUsedBookMove] = useState(false);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    void supabase.auth.getUser().then(({ data }) => {
+      const user = data.user;
+      if (!user) return;
+      setEvilUserId(user.id);
+      const displayName = user.user_metadata?.display_name;
+      setEvilName(typeof displayName === "string" && displayName.trim()
+        ? `Evil ${displayName.trim()}`
+        : "Evil Te");
+      try {
+        setEvilPhoto(localStorage.getItem(`chess-studio-profile-photo:${user.id}`));
+      } catch {
+        setEvilPhoto(null);
+      }
+    });
+  }, []);
+
+  const loadEvilData = useCallback(async () => {
+    if (!evilUserId) return evilEstimate.elo;
+    if (evilPersonalBook !== null) return evilEstimate.elo;
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) {
+      return evilEstimate.elo;
+    }
+    const { data } = await supabase
+      .from("games")
+      .select("result,user_color,opponent_elo,pgn,played_at")
+      .order("played_at", { ascending: false })
+      .limit(200);
+    const rows = data ?? [];
+    const eloGames: EloGame[] = rows.flatMap((row) => {
+      if (
+        (row.user_color !== "w" && row.user_color !== "b")
+        || row.opponent_elo === null
+        || (row.result !== "1-0" && row.result !== "0-1" && row.result !== "1/2-1/2")
+      ) return [];
+      return [{
+        playedAt: row.played_at,
+        result: row.result,
+        userColor: row.user_color,
+        opponentElo: row.opponent_elo,
+      }];
+    });
+    const estimate = estimateChessStudioElo(eloGames);
+    let elo = estimate.elo;
+    if (estimate.provisional) {
+      try {
+        const saved = localStorage.getItem(`chess-studio-evil-elo:${evilUserId}`);
+        elo = saved ? Number(saved) : elo;
+      } catch {
+        // Keep the estimate if localStorage is unavailable.
+      }
+    }
+    elo = Math.max(600, Math.min(3150, Math.round(Number.isFinite(elo) ? elo : 1200)));
+    setEvilEstimate({ ...estimate, elo });
+    const personalGames = rows.flatMap((row) =>
+      typeof row.pgn === "string" && (row.user_color === "w" || row.user_color === "b")
+        ? [{ pgn: row.pgn, userColor: row.user_color }]
+        : [],
+    );
+    setEvilPersonalBook(buildPersonalMoveBook(personalGames));
+    return elo;
+  }, [evilEstimate.elo, evilPersonalBook, evilUserId]);
   const [isStarted, setIsStarted] = useState(false);
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
@@ -177,6 +259,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const selectedBot = getBotById(selectedBotId);
   const material = useMemo(() => calculateMaterial(history), [history]);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
+  const evilSelected = opponentKind === "bot" && selectedBotId === "evil";
   const selectedOpening = repertoireOpening
     ?? (mode === "bot" && botColor
       ? getOpening(selectedBot.repertoire[botColor][0])
@@ -186,6 +269,35 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
   useEffect(() => {
     if (mode !== "bot" || !botComments) return;
+    const pickEvil = (event: EvilCommentEvent) => {
+      const variants = EVIL_COMMENTS[event];
+      setBotSpeech(variants[history.length % variants.length]);
+      lastBotCommentMove.current = history.length;
+    };
+    if (evilSelected) {
+      if (isGameOver) {
+        if (outcome.type === "draw" || timeDraw) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- update the result bubble for a completed game
+          setBotSpeech("Patta. Alla prossima.");
+        } else if (hasResigned) {
+          pickEvil("loss");
+        } else if (outcome.type === "checkmate") {
+          pickEvil(outcome.winner === botColor ? "win" : "loss");
+        }
+        return;
+      }
+      if (!lastMove || history.length - lastBotCommentMove.current < 3) return;
+      if (lastMove.color === botColor) {
+        if (evilUsedBookMove) {
+          pickEvil("bookMove");
+        } else if (lastMove.captured || lastMove.san.includes("+") || lastMove.san.includes("#")) {
+          pickEvil("captureOrCheck");
+        }
+      } else if (lastMove.captured) {
+        pickEvil("captured");
+      }
+      return;
+    }
     const pick = (event: BotEvent) => {
       const variants = selectedBot.phrases[event];
       setBotSpeech(variants[history.length % variants.length]);
@@ -193,7 +305,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     };
     if (isGameOver) {
       if (outcome.type === "draw" || timeDraw) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect -- update the result bubble for a completed game
         setBotSpeech("Patta. Alla prossima.");
       } else if (hasResigned) {
         pick("loss");
@@ -210,7 +321,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     } else if (lastMove.captured) {
       pick("captured");
     }
-  }, [botColor, botComments, hasResigned, history.length, isGameOver, lastMove, mode, outcome, selectedBot, timeDraw]);
+  }, [botColor, botComments, evilSelected, evilUsedBookMove, hasResigned, history.length, isGameOver, lastMove, mode, outcome, selectedBot, timeDraw]);
   const instructorGameOutcome: "win" | "loss" | "draw" | null =
     mode !== "instructor" || !isGameOver
       ? null
@@ -221,9 +332,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           : outcome.type === "checkmate" && outcome.winner === playerColor
             ? "win"
             : null;
-  const applyBotMove = useCallback((move: ChessMoveRecord) => {
+  const applyBotMove = useCallback((move: ChessMoveRecord, source?: "book" | "engine" | "repertoire") => {
     appendMove(move);
-  }, [appendMove]);
+    if (opponentKind === "bot" && selectedBotId === "evil") {
+      setEvilUsedBookMove(source === "book");
+    }
+  }, [appendMove, opponentKind, selectedBotId]);
   const persona = getPersonaForElo(instructorElo);
   const opening = mode === "instructor"
     ? repertoireOpening ?? getOpening(openingId)
@@ -232,9 +346,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     () => mode === "instructor"
       ? strengthForElo(instructorElo)
       : opponentKind === "bot"
-        ? strengthForElo(selectedBot.elo)
+        ? evilSelected
+          ? strengthForElo(evilFixedElo)
+          : strengthForElo(selectedBot.elo)
         : strengthForElo(engineElo),
-    [engineElo, instructorElo, mode, opponentKind, selectedBot.elo],
+    [engineElo, evilFixedElo, evilSelected, instructorElo, mode, opponentKind, selectedBot.elo],
   );
   const instructor = useInstructor({
     moves: history,
@@ -356,7 +472,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     turn: game.turn(),
     isGameOver,
     onMove: applyBotMove,
-    opening: mode === "instructor" ? opening : opponentKind === "bot" ? selectedOpening : null,
+    opening: mode === "instructor"
+      ? opening
+      : opponentKind === "bot" && !evilSelected
+        ? selectedOpening
+        : null,
+    personalBook: mode === "bot" && evilSelected ? evilPersonalBook : null,
   });
   const interactionLocked =
     !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
@@ -366,12 +487,14 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       : mode === "instructor"
         ? persona.name
         : opponentKind === "bot"
-          ? selectedBot.name
+          ? evilSelected
+            ? evilName
+            : selectedBot.name
           : engineElo === "max"
             ? "Stockfish (Massima)"
             : `Stockfish (${engineElo})`;
 
-  function startBotGame() {
+  async function startBotGame() {
     const control = mode === "instructor"
       ? null
       : TIME_CONTROLS.find((item) => item.id === timeControlId) ?? TIME_CONTROLS.find((item) => item.id === "10+0")!;
@@ -389,14 +512,23 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     const nextPlayerColor = botColorChoice === "random"
       ? randomColor()
       : botColorChoice;
+    if (opponentKind === "bot" && selectedBotId === "evil") {
+      const evilElo = await loadEvilData();
+      setEvilFixedElo(evilElo);
+    }
     setPlayerColor(nextPlayerColor);
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
     setAcknowledged(new Set());
+    setEvilUsedBookMove(false);
     lastBotCommentMove.current = 0;
     if (mode === "bot" && botComments) {
-      const greeting = selectedBot.phrases.greeting;
-      setBotSpeech(greeting[0]);
+      if (selectedBotId === "evil") {
+        setBotSpeech(EVIL_COMMENTS.greeting[0]);
+      } else {
+        const greeting = selectedBot.phrases.greeting;
+        setBotSpeech(greeting[0]);
+      }
     } else {
       setBotSpeech("");
     }
@@ -408,7 +540,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           openingId,
         ),
       );
-    } else if (mode === "bot" && opponentKind === "bot") {
+    } else if (mode === "bot" && opponentKind === "bot" && selectedBotId !== "evil") {
       const botColor = oppositeColor(nextPlayerColor);
       setRepertoireOpening(getOpening(selectedBot.repertoire[botColor][0]));
     } else {
@@ -586,12 +718,16 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         ...(mode === "bot"
           ? {
               opponentElo: opponentKind === "bot"
-                ? selectedBot.elo
+                  ? evilSelected
+                    ? evilFixedElo
+                    : selectedBot.elo
                 : engineElo === "max"
                   ? undefined
                   : engineElo,
             }
-          : {}),
+          : mode === "instructor"
+            ? { opponentElo: instructorElo }
+            : {}),
       }
     : null;
   const saveStatus = useSaveFinishedGame(finishedSaveInput, finishedSaveInput !== null);
@@ -628,7 +764,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 mode === "instructor" && playerColor === "w"
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
                   : mode === "bot" && opponentKind === "bot" && botColor === "b"
-                    ? <BotAvatar bot={selectedBot} />
+                    ? evilSelected
+                      ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                      : <BotAvatar bot={selectedBot} />
                     : undefined
               }
               isThinking={isThinking && botColor === "b"}
@@ -717,7 +855,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 mode === "instructor" && playerColor === "b"
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
                   : mode === "bot" && opponentKind === "bot" && botColor === "w"
-                    ? <BotAvatar bot={selectedBot} />
+                    ? evilSelected
+                      ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                      : <BotAvatar bot={selectedBot} />
                     : undefined
               }
               isThinking={isThinking && botColor === "w"}
@@ -818,6 +958,30 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                               <span className="bot-card-style">{bot.style}</span>
                             </button>
                           ))}
+                          {evilUserId && (
+                            <button
+                              type="button"
+                              className={`bot-card evil-card${selectedBotId === "evil" ? " bot-card--active" : ""}`}
+                              role="radio"
+                              aria-checked={selectedBotId === "evil"}
+                              onClick={() => {
+                                setSelectedBotId("evil");
+                                try {
+                                  localStorage.setItem("chess-studio-selected-bot", "evil");
+                                } catch {}
+                                void loadEvilData();
+                              }}
+                            >
+                              <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                              <span className="bot-card-name">{evilName}</span>
+                              <span className="bot-card-elo">
+                                {evilEstimate.provisional ? "Stima provvisoria" : "Elo Chess Studio"} {evilEstimate.elo}
+                              </span>
+                              <span className="bot-card-style">
+                                Ripete le tue mosse nelle posizioni che hai già giocato, poi gioca al tuo livello
+                              </span>
+                            </button>
+                          )}
                         </div>
                         <label className="bot-comments-toggle">
                           <span>Commenti del bot</span>
@@ -895,7 +1059,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   />
                 )}
 
-                <Button className="play-button" onClick={startBotGame}>
+                <Button className="play-button" onClick={() => void startBotGame()}>
                   <Play weight="duotone" aria-hidden="true" />
                   Gioca
                 </Button>

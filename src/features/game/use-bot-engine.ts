@@ -8,6 +8,7 @@ import type { Opening } from "@/lib/chess";
 import { STOCKFISH_SCRIPT_URL } from "@/lib/engine";
 import { getRepertoireMove } from "@/features/instructor/repertoire";
 import type { BotLevel, BotStrength } from "./bot-strength";
+import { choosePersonalMove, type PersonalMoveBook } from "./evil";
 
 export type BotLevelConfig = {
   label: string;
@@ -35,8 +36,9 @@ type UseBotEngineOptions = {
   moves: readonly ChessMoveRecord[];
   turn: Color;
   isGameOver: boolean;
-  onMove: (move: ChessMoveRecord) => void;
+  onMove: (move: ChessMoveRecord, source?: "book" | "engine" | "repertoire") => void;
   opening?: Opening | null;
+  personalBook?: PersonalMoveBook | null;
 };
 
 export type BotEngineStatus = "idle" | "loading" | "ready" | "error";
@@ -84,6 +86,7 @@ export function useBotEngine({
   isGameOver,
   onMove,
   opening = null,
+  personalBook = null,
 }: UseBotEngineOptions) {
   const engineRef = useRef<UciEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
@@ -153,14 +156,21 @@ export function useBotEngine({
       void (async () => {
         try {
           if (repertoireMove) {
-            if (active) onMove(repertoireMove);
+            if (active) onMove(repertoireMove, "repertoire");
             return;
           }
-          if (!engine) return;
           const game = new Chess();
           for (const move of moves) {
             game.move(move);
           }
+          const personalMove = personalBook
+            ? choosePersonalMove(personalBook, game.fen(), botColor)
+            : null;
+          if (personalMove) {
+            if (active) onMove(personalMove, "book");
+            return;
+          }
+          if (!engine) return;
 
           let move: ChessMoveRecord;
           if (Math.random() < strength.randomChance) {
@@ -172,7 +182,7 @@ export function useBotEngine({
           }
 
           if (active) {
-            onMove(move);
+            onMove(move, "engine");
           }
         } catch (error) {
           if (active) {
@@ -193,7 +203,7 @@ export function useBotEngine({
       queueMicrotask(() => setIsThinking(false));
       if (engine) void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, isGameOver, moves, onMove, opening, paused, strength, turn]);
+  }, [botColor, engineStatus, enabled, isGameOver, moves, onMove, opening, paused, personalBook, strength, turn]);
 
   return {
     engineStatus,

@@ -10,11 +10,19 @@ export function ProfilePage({
   displayName,
   statistics,
   statisticsError,
+  userId,
+  evilElo,
+  eloProvisional,
+  eloValidCount,
 }: {
   email: string;
   displayName: string;
   statistics: ProfileStatistics;
   statisticsError: boolean;
+  userId: string;
+  evilElo: number;
+  eloProvisional: boolean;
+  eloValidCount: number;
 }) {
   const [name, setName] = useState(displayName);
   const [password, setPassword] = useState("");
@@ -22,6 +30,24 @@ export function ProfilePage({
   const [passwordMessage, setPasswordMessage] = useState<string | null>(null);
   const [busyName, setBusyName] = useState(false);
   const [busyPassword, setBusyPassword] = useState(false);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      return localStorage.getItem(`chess-studio-profile-photo:${userId}`);
+    } catch {
+      return null;
+    }
+  });
+  const [photoMessage, setPhotoMessage] = useState<string | null>(null);
+  const [manualElo, setManualElo] = useState(() => {
+    if (typeof window === "undefined") return evilElo;
+    try {
+      const saved = localStorage.getItem(`chess-studio-evil-elo:${userId}`);
+      return saved ? Number(saved) : evilElo;
+    } catch {
+      return evilElo;
+    }
+  });
 
   async function saveName() {
     setBusyName(true);
@@ -38,6 +64,52 @@ export function ProfilePage({
     setBusyPassword(false);
     if (result.ok) setPassword("");
     setPasswordMessage(result.ok ? "Password aggiornata." : result.reason);
+  }
+
+  async function changeProfilePhoto(file: File | undefined) {
+    setPhotoMessage(null);
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setPhotoMessage("Formato non supportato.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoMessage("La foto supera 5 MB.");
+      return;
+    }
+
+    try {
+      const bitmap = await createImageBitmap(file);
+      const size = Math.min(bitmap.width, bitmap.height);
+      const sx = Math.round((bitmap.width - size) / 2);
+      const sy = Math.round((bitmap.height - size) / 2);
+      const canvas = document.createElement("canvas");
+      canvas.width = 128;
+      canvas.height = 128;
+      const context = canvas.getContext("2d");
+      if (!context) {
+        setPhotoMessage("Impossibile elaborare la foto.");
+        bitmap.close();
+        return;
+      }
+      context.drawImage(bitmap, sx, sy, size, size, 0, 0, 128, 128);
+      bitmap.close();
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+      localStorage.setItem(`chess-studio-profile-photo:${userId}`, dataUrl);
+      setProfilePhoto(dataUrl);
+      setPhotoMessage("Foto profilo aggiornata.");
+    } catch {
+      setPhotoMessage("Impossibile elaborare la foto.");
+    }
+  }
+
+  function changeManualElo(elo: number) {
+    setManualElo(elo);
+    try {
+      localStorage.setItem(`chess-studio-evil-elo:${userId}`, String(elo));
+    } catch {
+      // The estimated Elo remains available for this session.
+    }
   }
 
   return (
@@ -65,6 +137,44 @@ export function ProfilePage({
         <Button type="button" disabled={busyName} onClick={() => void saveName()}>
           {busyName ? "Attendi…" : "Salva nome"}
         </Button>
+        <div className="profile-photo-picker">
+          {profilePhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img className="profile-photo-preview" src={profilePhoto} alt="Foto profilo" />
+          ) : (
+            <div className="profile-photo-preview profile-photo-preview--empty" aria-hidden="true">Tu</div>
+          )}
+          <label className="profile-field" htmlFor="profile-photo">
+            <span>Foto profilo</span>
+            <input
+              id="profile-photo"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(event) => void changeProfilePhoto(event.target.files?.[0])}
+            />
+          </label>
+        </div>
+        {photoMessage && <p className="profile-message" role="status">{photoMessage}</p>}
+        <div className="profile-elo">
+          <strong>{eloProvisional ? "Stima provvisoria" : "Elo Chess Studio"}</strong>
+          <span>{eloProvisional ? manualElo : evilElo}</span>
+        </div>
+        {eloProvisional && (
+          <label className="profile-field" htmlFor="profile-evil-elo">
+            <span>Scegli il tuo Elo iniziale</span>
+            <input
+              id="profile-evil-elo"
+              type="range"
+              min={600}
+              max={3150}
+              step={50}
+              value={manualElo}
+              onChange={(event) => changeManualElo(Number(event.target.value))}
+            />
+            <strong>{manualElo}</strong>
+          </label>
+        )}
+        {eloValidCount > 0 && <p className="profile-message">{eloValidCount} partite valide nella stima.</p>}
       </section>
 
       <section className="profile-section" aria-labelledby="password-heading">
