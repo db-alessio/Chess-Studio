@@ -14,6 +14,11 @@ export default function StudiaPage() {
         <h1>Scegli cosa studiare</h1>
       </header>
       <section className="study-topic-grid" aria-label="Argomenti di studio">
+        <Link className="study-topic-card" href="/studia/errori">
+          <strong>Errori dalle tue partite</strong>
+          <span>Rivedi gli errori delle partite analizzate</span>
+          <ArrowRight size={18} weight="regular" aria-hidden="true" />
+        </Link>
         <Link className="study-topic-card" href="/studia/aperture">
           <BookOpen size={30} weight="regular" aria-hidden="true" />
           <strong>Aperture</strong>

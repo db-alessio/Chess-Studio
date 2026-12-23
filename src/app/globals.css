@@ -3279,6 +3279,50 @@ html[data-board="blue"] {
   gap: 12px;
 }
 
+.errors-page {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+}
+
+.errors-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.errors-exercise {
+  display: grid;
+  grid-template-columns: minmax(280px, 520px) minmax(220px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.errors-board {
+  width: 100%;
+  border-radius: var(--radius-board);
+}
+
+.errors-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.errors-actions button {
+  min-height: 44px;
+}
+
+.errors-message,
+.errors-empty {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  padding: 14px;
+  color: var(--text);
+}
+
 .study-topic-card {
   display: grid;
   min-height: 150px;
@@ -3590,6 +3634,9 @@ html[data-board="blue"] {
 @media (max-width: 520px) {
   .study-topic-grid,
   .study-opening-list {
+    grid-template-columns: 1fr;
+  }
+  .errors-exercise {
     grid-template-columns: 1fr;
   }
 
