@@ -3146,6 +3146,67 @@ html[data-board="blue"] {
   margin-top: 12px;
 }
 
+.puzzle-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.puzzle-controls label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.puzzle-controls select {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0 10px;
+  color: var(--text);
+}
+
+.puzzle-score {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+
+.puzzle-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 620px) 280px;
+  gap: 16px;
+}
+
+.puzzle-board-column {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.puzzle-actions {
+  display: grid;
+  width: min(560px, 100%);
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.puzzle-actions button {
+  min-height: 44px;
+}
+
+.puzzle-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  min-height: 120px;
+  padding: 14px;
+}
+
 .settings-history-link {
   display: inline-flex;
   min-height: 44px;
@@ -3172,6 +3233,15 @@ html[data-board="blue"] {
 @media (max-width: 520px) {
   .study-topic-grid,
   .study-opening-list {
+    grid-template-columns: 1fr;
+  }
+
+  .puzzle-controls,
+  .puzzle-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .puzzle-actions {
     grid-template-columns: 1fr;
   }
 

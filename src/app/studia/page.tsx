@@ -20,10 +20,11 @@ export default function StudiaPage() {
           <span>Impara e allena le linee</span>
           <ArrowRight size={18} weight="regular" aria-hidden="true" />
         </Link>
-        <article className="study-topic-card study-topic-card--disabled">
+        <Link className="study-topic-card" href="/studia/tattiche">
           <strong>Tattiche</strong>
-          <span>In arrivo</span>
-        </article>
+          <span>Allenati su fork, pin e matto</span>
+          <ArrowRight size={18} weight="regular" aria-hidden="true" />
+        </Link>
         <article className="study-topic-card study-topic-card--disabled">
           <strong>Finali</strong>
           <span>In arrivo</span>

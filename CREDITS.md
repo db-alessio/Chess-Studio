@@ -1,5 +1,10 @@
 # Crediti
 
+## Puzzle Lichess
+
+I puzzle di tattica provengono dal [database pubblico dei puzzle di Lichess](https://database.lichess.org),
+utilizzato nel dominio pubblico secondo la [licenza CC0](https://creativecommons.org/publicdomain/zero/1.0/).
+
 ## Stockfish
 
 Chess Studio usa la build lite single-threaded di [Stockfish.js](https://github.com/nmrugg/stockfish.js),

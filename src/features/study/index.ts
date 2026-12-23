@@ -4,3 +4,13 @@ export {
   judgeTrainingMove,
   type TrainingJudgement,
 } from "./opening-training";
+export {
+  judgePuzzleMove,
+  puzzleProgressSchema,
+  puzzlesDataSchema,
+  updatePuzzleElo,
+  PUZZLE_THEMES,
+  type Puzzle,
+  type PuzzleDifficulty,
+  type PuzzleTheme,
+} from "./puzzles";
