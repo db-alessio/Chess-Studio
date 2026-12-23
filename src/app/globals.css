@@ -74,6 +74,7 @@
   --board-dark: #a98467;
   --board-last-move: rgba(242, 177, 79, 0.48);
   --board-selected: rgba(242, 177, 79, 0.78);
+  --board-premove: rgba(99, 220, 190, 0.95);
   --board-mark: rgba(220, 55, 55, 0.58);
   --board-arrow: #ffaa00;
   --board-threat: #e45e62;
@@ -164,6 +165,7 @@
   --move-current: rgba(166, 104, 20, 0.10);
   --board-last-move: rgba(166, 104, 20, 0.38);
   --board-selected: rgba(166, 104, 20, 0.48);
+  --board-premove: rgba(28, 145, 118, 0.95);
   --board-legal-dot: rgba(62, 48, 34, 0.58);
   --board-legal-capture: rgba(62, 48, 34, 0.68);
   --board-check: rgba(184, 75, 59, 0.40);

@@ -48,6 +48,10 @@ type GameBoardProps = {
   arrows?: Arrow[];
   moveBadge?: { square: Square; rank: MoveRank } | null;
   highlightSquares?: Square[];
+  premoveEnabled?: boolean;
+  premoveColor?: Color;
+  premoveSquares?: Square[];
+  onPremoveCancel?: () => void;
 };
 
 export function GameBoard({
@@ -67,6 +71,10 @@ export function GameBoard({
   arrows,
   moveBadge,
   highlightSquares = [],
+  premoveEnabled = false,
+  premoveColor,
+  premoveSquares = [],
+  onPremoveCancel,
 }: GameBoardProps) {
   const settings = useSettings();
   const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
@@ -113,6 +121,15 @@ export function GameBoard({
       };
     }
 
+    for (const square of premoveSquares) {
+      styles[square] = {
+        ...styles[square],
+        boxShadow: "inset 0 0 0 3px var(--board-premove)",
+        outline: "2px dashed var(--board-premove)",
+        outlineOffset: "-5px",
+      };
+    }
+
     if (checkedKing) {
       styles[checkedKing] = {
         ...styles[checkedKing],
@@ -133,7 +150,7 @@ export function GameBoard({
     }
 
     return styles;
-  }, [checkedKing, highlightSquares, lastMove, legalMoves, marks, selectedSquare]);
+  }, [checkedKing, highlightSquares, lastMove, legalMoves, marks, premoveSquares, selectedSquare]);
 
   const options = useMemo<ChessboardOptions>(
     () => ({
@@ -143,14 +160,18 @@ export function GameBoard({
       pieces: cburnettPieces,
       showNotation: settings.coordinates,
       showAnimations: settings.animations,
-      allowDragging: !isGameOver && !interactionLocked,
+      allowDragging: !isGameOver && (!interactionLocked || premoveEnabled),
       allowDrawingArrows: true,
       clearArrowsOnClick: true,
       clearArrowsOnPositionChange: true,
       arrowOptions,
       arrows,
       canDragPiece: ({ piece }) =>
-        !isGameOver && !interactionLocked && piece.pieceType.startsWith(turn),
+        !isGameOver
+        && (
+          (!interactionLocked && piece.pieceType.startsWith(turn))
+          || (premoveEnabled && premoveColor !== undefined && piece.pieceType.startsWith(premoveColor))
+        ),
       boardStyle: {
         width: "100%",
         height: "100%",
@@ -185,11 +206,12 @@ export function GameBoard({
       lightSquareNotationStyle: { color: "var(--board-dark)", fontWeight: 700 },
       dropSquareStyle: { boxShadow: "inset 0 0 0 3px var(--accent)" },
       onSquareClick: ({ square }) => {
-        if (!interactionLocked && isChessSquare(square)) {
+        if ((!interactionLocked || premoveEnabled) && isChessSquare(square)) {
           onSquareClick(square);
         }
       },
       onSquareRightClick: ({ square }) => {
+        onPremoveCancel?.();
         if (isChessSquare(square)) {
           setMarksState((previous) => ({
             fen,
@@ -212,7 +234,7 @@ export function GameBoard({
       },
       onPieceDragCancel: onDragCancel,
       onPieceDrop: ({ sourceSquare, targetSquare }) =>
-        !interactionLocked
+        (!interactionLocked || premoveEnabled)
         && targetSquare !== null
         && onDropPiece(sourceSquare, targetSquare),
     }),
@@ -229,6 +251,9 @@ export function GameBoard({
       turn,
       arrows,
       moveBadge,
+      premoveEnabled,
+      premoveColor,
+      onPremoveCancel,
       settings.coordinates,
       settings.animations,
     ],

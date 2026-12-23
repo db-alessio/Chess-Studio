@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { calculateMaterial, getGameOutcome } from "@/lib/chess";
-import { getOpening, type ChessMoveRecord, type Color } from "@/lib/chess";
+import { getOpening, isChessSquare, type ChessMoveRecord, type Color, type Square } from "@/lib/chess";
 import {
   GuardBanner,
   InstructorPanel,
@@ -55,6 +55,7 @@ import {
   type PersonalMoveBook,
 } from "./evil";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { createPremove, executePremove, type Premove } from "./premove";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -140,6 +141,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [evilPersonalBook, setEvilPersonalBook] = useState<PersonalMoveBook | null>(null);
   const [evilFixedElo, setEvilFixedElo] = useState(1200);
   const [evilUsedBookMove, setEvilUsedBookMove] = useState(false);
+  const [premove, setPremove] = useState<Premove | null>(null);
+  const [premoveSource, setPremoveSource] = useState<Square | null>(null);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
@@ -264,6 +267,24 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const material = useMemo(() => calculateMaterial(history), [history]);
   const botColor = isStarted ? oppositeColor(playerColor) : undefined;
   const evilSelected = opponentKind === "bot" && selectedBotId === "evil";
+  useEffect(() => {
+    if (
+      !isStarted
+      || outcome.type !== "active"
+      || hasResigned
+      || timedOutColor !== null
+      || premove === null
+      || game.turn() !== playerColor
+    ) return;
+    const move = executePremove(game, premove);
+    if (move) {
+      appendMove(move);
+      playChessSound("premove");
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- consume the premove exactly once
+    setPremove(null);
+    setPremoveSource(null);
+  }, [appendMove, game, hasResigned, isStarted, outcome.type, playerColor, premove, timedOutColor]);
   const selectedOpening = repertoireOpening
     ?? (mode === "bot" && botColor
       ? getOpening(selectedBot.repertoire[botColor][0])
@@ -272,6 +293,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
   const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
   useEffect(() => {
+    if (isGameOver) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear premove when the game ends
+      setPremove(null);
+      setPremoveSource(null);
+    }
     if (readSoundMuted()) {
       soundHistoryLength.current = history.length;
       return;
@@ -478,9 +504,13 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     acknowledged,
   });
   useEffect(() => {
+    if (guard.status !== "idle") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clear premove during guard intervention
+      setPremove(null);
+      setPremoveSource(null);
+    }
     if (!clock) return;
     const now = performance.now();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- synchronize clock pause/resume with guard state
     setClock((state) => state
       ? guard.status === "idle" ? resume(state, now) : pause(state, now)
       : state);
@@ -546,7 +576,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
     setAcknowledged(new Set());
+    setPremove(null);
+    setPremoveSource(null);
     setEvilUsedBookMove(false);
+    setPremove(null);
+    setPremoveSource(null);
     lastBotCommentMove.current = 0;
     if (mode === "bot" && botComments) {
       if (selectedBotId === "evil") {
@@ -639,6 +673,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function undoCurrentMove() {
     if (timeFlagged) return;
+    setPremove(null);
+    setPremoveSource(null);
     setThreatVisible(false);
     const targetLength = lastMove?.color === botColor
       ? Math.max(0, history.length - 2)
@@ -669,17 +705,57 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   }
 
   function handleSquareClick(square: string) {
+    if (
+      isStarted
+      && game.turn() !== playerColor
+      && isChessSquare(square)
+    ) {
+      const piece = game.get(square);
+      if (!premoveSource) {
+        if (piece?.color === playerColor) setPremoveSource(square);
+        return;
+      }
+      if (piece?.color === playerColor) {
+        setPremoveSource(square);
+        setPremove(null);
+        return;
+      }
+      const next = createPremove(game, premoveSource, square, playerColor);
+      setPremove(next);
+      setPremoveSource(null);
+      return;
+    }
     setThreatVisible(false);
     selectSquare(square);
   }
 
   function handleDropPiece(from: string, to: string): boolean {
+    if (
+      isStarted
+      && game.turn() !== playerColor
+      && isChessSquare(from)
+      && isChessSquare(to)
+    ) {
+      const next = createPremove(game, from, to, playerColor);
+      setPremove(next);
+      setPremoveSource(null);
+      return next !== null;
+    }
     const moved = dropPiece(from, to);
     if (moved && mode === "instructor") setThreatVisible(true);
     return moved;
   }
 
   function handleDragPiece(square: string) {
+    if (
+      isStarted
+      && game.turn() !== playerColor
+      && isChessSquare(square)
+      && game.get(square)?.color === playerColor
+    ) {
+      setPremoveSource(square);
+      return;
+    }
     dragPiece(square);
   }
 
@@ -828,6 +904,13 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     onDragPiece={handleDragPiece}
                     onDragCancel={clearSelection}
                     onSquareClick={handleSquareClick}
+                    premoveEnabled={isStarted && game.turn() !== playerColor}
+                    premoveColor={playerColor}
+                    premoveSquares={premove ? [premove.from, premove.to] : premoveSource ? [premoveSource] : []}
+                    onPremoveCancel={() => {
+                      setPremove(null);
+                      setPremoveSource(null);
+                    }}
                     selectedSquare={selectedSquare}
                     turn={game.turn()}
                     arrows={threatArrow}
@@ -853,6 +936,13 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   onDragPiece={handleDragPiece}
                   onDragCancel={clearSelection}
                   onSquareClick={handleSquareClick}
+                  premoveEnabled={isStarted && game.turn() !== playerColor}
+                  premoveColor={playerColor}
+                  premoveSquares={premove ? [premove.from, premove.to] : premoveSource ? [premoveSource] : []}
+                  onPremoveCancel={() => {
+                    setPremove(null);
+                    setPremoveSource(null);
+                  }}
                   selectedSquare={selectedSquare}
                   turn={game.turn()}
                   arrows={threatArrow}
