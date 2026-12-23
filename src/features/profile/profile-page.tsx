@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { changePassword, signOut, updateDisplayName } from "@/features/auth";
 import type { ProfileStatistics } from "./statistics";
@@ -175,6 +176,7 @@ export function ProfilePage({
           </label>
         )}
         {eloValidCount > 0 && <p className="profile-message">{eloValidCount} partite valide nella stima.</p>}
+        <Link className="profile-progress-link" href="/progressi">Vedi i tuoi progressi</Link>
       </section>
 
       <section className="profile-section" aria-labelledby="password-heading">

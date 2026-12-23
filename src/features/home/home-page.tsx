@@ -107,6 +107,14 @@ export function HomePage({ lastGame }: { lastGame: GameRow | null }) {
               </span>
               <ArrowRight size={18} weight="regular" aria-hidden="true" />
             </GuardedLink>
+            <GuardedLink href="/progressi" className="home-improvement">
+              <ChartBar size={22} weight="regular" aria-hidden="true" />
+              <span>
+                <strong>Progressi</strong>
+                <small>Elo, precisione e aperture</small>
+              </span>
+              <ArrowRight size={18} weight="regular" aria-hidden="true" />
+            </GuardedLink>
             <GuardedLink href="/studia" className="home-improvement">
               <GraduationCap size={22} weight="regular" aria-hidden="true" />
               <span>
