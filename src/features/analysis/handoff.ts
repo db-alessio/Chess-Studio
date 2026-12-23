@@ -7,6 +7,7 @@ export function saveGameForAnalysis(data: {
   pgn: string;
   whiteName: string;
   blackName: string;
+  client_game_id?: string;
 }): void {
   try {
     const handedOffAt = Date.now();
@@ -25,7 +26,7 @@ export function saveGameForAnalysis(data: {
 }
 
 export function takeGameForAnalysis():
-  | { pgn: string; whiteName: string; blackName: string; createdAt: number }
+  | { pgn: string; whiteName: string; blackName: string; client_game_id?: string; createdAt: number }
   | null {
   try {
     const raw = sessionStorage.getItem(HANDOFF_KEY);

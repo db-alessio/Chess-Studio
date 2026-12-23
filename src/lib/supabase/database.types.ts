@@ -47,6 +47,36 @@ export interface Database {
         Update: never;
         Relationships: [];
       };
+      game_analyses: {
+        Row: {
+          game_id: string;
+          user_id: string;
+          version: number;
+          depth: number;
+          data: Json;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          game_id: string;
+          user_id: string;
+          version: number;
+          depth: number;
+          data: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          game_id?: string;
+          user_id?: string;
+          version?: number;
+          depth?: number;
+          data?: Json;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

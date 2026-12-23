@@ -14,15 +14,19 @@ import { ANALYSIS_ELO } from "../config";
 
 export type AnalysisStatus = "idle" | "analysing" | "done" | "cancelled" | "error";
 
-export function useGameAnalysis(moves: readonly Move[] | null) {
+export function useGameAnalysis(
+  moves: readonly Move[] | null,
+  initialAnalyses: Record<string, PlyAnalysis> = {},
+  initialReady = true,
+) {
   const key = moves?.map((move) => `${move.color}:${move.san}:${move.after}`).join("|") ?? "";
   const [analysisState, setAnalysisState] = useState<{ key: string; analyses: Record<string, PlyAnalysis> }>({
     key,
-    analyses: {},
+    analyses: key ? initialAnalyses : {},
   });
   const analyses = useMemo(
-    () => analysisState.key === key ? analysisState.analyses : {},
-    [analysisState, key],
+    () => analysisState.key === key ? analysisState.analyses : initialReady ? initialAnalyses : {},
+    [analysisState, initialAnalyses, initialReady, key],
   );
   const [progress, setProgress] = useState({ done: 0, total: moves?.length ?? 0 });
   const [status, setStatus] = useState<AnalysisStatus>("idle");
@@ -33,7 +37,7 @@ export function useGameAnalysis(moves: readonly Move[] | null) {
   const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    if (!moves || moves.length === 0) {
+    if (!moves || moves.length === 0 || !initialReady) {
       return;
     }
     const engine = new UciEngine();
@@ -58,6 +62,12 @@ export function useGameAnalysis(moves: readonly Move[] | null) {
           }
           const move = moves[index];
           if (!move) continue;
+          const existingKey = plyKey(index, move);
+          const existing = initialAnalyses[existingKey];
+          if (existing) {
+            setProgress({ done: index + 1, total: moves.length });
+            continue;
+          }
           const analysis = await analysePly(engine, move, cacheRef.current);
           if (controller.signal.aborted) {
             setStatus("cancelled");
@@ -66,6 +76,7 @@ export function useGameAnalysis(moves: readonly Move[] | null) {
           setAnalysisState((previous) => ({
             key,
             analyses: {
+              ...initialAnalyses,
               ...(previous.key === key ? previous.analyses : {}),
               [plyKey(index, move)]: analysis,
             },
@@ -89,7 +100,7 @@ export function useGameAnalysis(moves: readonly Move[] | null) {
       engineRef.current = null;
       setStatus("idle");
     };
-  }, [attempt, key, moves]);
+  }, [attempt, initialAnalyses, initialReady, key, moves]);
 
   const reviews = useMemo(
     () => buildReviews(moves ?? [], analyses, ANALYSIS_ELO, null),

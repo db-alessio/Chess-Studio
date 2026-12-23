@@ -23,6 +23,7 @@ export function HomePage({ lastGame }: { lastGame: GameRow | null }) {
       pgn: lastGame.pgn,
       whiteName: lastGame.white_name,
       blackName: lastGame.black_name,
+      client_game_id: lastGame.client_game_id,
     });
     router.push("/analisi");
   }

@@ -32,6 +32,7 @@ export const gameRowSchema = z.object({
   move_count: z.number().int().positive(),
   played_at: z.string(),
   created_at: z.string(),
+  analysed: z.boolean().optional(),
 });
 
 export type SaveGameInput = z.infer<typeof saveGameInputSchema>;

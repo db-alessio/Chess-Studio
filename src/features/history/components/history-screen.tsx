@@ -29,6 +29,7 @@ export function HistoryScreen({
       pgn: row.pgn,
       whiteName: row.white_name,
       blackName: row.black_name,
+      client_game_id: row.client_game_id,
     });
     router.push("/analisi");
   }
@@ -145,6 +146,7 @@ export function HistoryScreen({
               </div>
               <p>{row.white_name} — {row.black_name}</p>
               <p>{userOutcome(row)} · {row.move_count} mosse · {row.termination ?? "risultato"}</p>
+              {row.analysed && <p><strong>Analizzata</strong></p>}
               {row.user_color && <p>Colore: {row.user_color === "w" ? "Bianco" : "Nero"}</p>}
               <div className="history-actions">
                 <Button onClick={() => analyze(row)}>Analizza</Button>

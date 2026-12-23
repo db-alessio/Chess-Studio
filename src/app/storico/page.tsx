@@ -45,6 +45,17 @@ export default async function StoricoPage({
     }
     return [parsed.data];
   });
+  const gameIds = validRows.map((row) => row.id);
+  if (gameIds.length > 0) {
+    const { data: analyses } = await supabase
+      .from("game_analyses")
+      .select("game_id")
+      .in("game_id", gameIds);
+    const analysedIds = new Set((analyses ?? []).map((analysis) => analysis.game_id));
+    validRows.forEach((row) => {
+      row.analysed = analysedIds.has(row.id);
+    });
+  }
   const nextCursor = (data?.[20] as { played_at?: string } | undefined)?.played_at ?? null;
   return <HistoryScreen rows={validRows} nextCursor={nextCursor} mode={mode} />;
 }

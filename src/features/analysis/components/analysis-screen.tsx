@@ -2,13 +2,16 @@
 
 import { Chess, type Move } from "chess.js";
 import type { Arrow } from "react-chessboard";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GameBoard } from "@/features/game/components/game-board";
 import { parsePgn, type ParsePgnResult } from "@/lib/chess";
 import { takeGameForAnalysis } from "../handoff";
 import { pgnInputSchema } from "../schemas";
 import { useGameAnalysis } from "../hooks/use-game-analysis";
+import { loadGameAnalysis, saveGameAnalysis } from "../server/game-analysis";
+import { ANALYSIS_DEPTH } from "@/lib/review";
+import type { PlyAnalysis } from "@/lib/review";
 import { buildEvalSeries } from "../series";
 import { summarizeGame } from "../summary";
 import { AnalysisMoveList } from "./analysis-move-list";
@@ -31,11 +34,18 @@ function parseLoadedPgn(text: string): LoadedGame | null {
 }
 
 export function AnalysisScreen() {
-  const [initialGame] = useState<{ loaded: LoadedGame | null }>(() => {
+  const [initialGame] = useState<{ loaded: LoadedGame | null; clientGameId?: string; pgn?: string }>(() => {
     const handoff = takeGameForAnalysis();
-    return { loaded: handoff ? parseLoadedPgn(handoff.pgn) : null };
+    return {
+      loaded: handoff ? parseLoadedPgn(handoff.pgn) : null,
+      clientGameId: handoff?.client_game_id,
+      pgn: handoff?.pgn,
+    };
   });
   const [loaded, setLoaded] = useState<LoadedGame | null>(initialGame.loaded);
+  const [initialAnalyses, setInitialAnalyses] = useState<Record<string, PlyAnalysis>>({});
+  const [analysisReady, setAnalysisReady] = useState(!initialGame.clientGameId);
+  const savedDoneRef = useRef(new Set<string>());
   const [isFlipped, setIsFlipped] = useState(initialGame.loaded?.headers.Black === "Tu");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -46,7 +56,43 @@ export function AnalysisScreen() {
   const selected = moves
     ? Math.max(-1, Math.min(selectedRaw, moves.length - 1))
     : -1;
-  const analysis = useGameAnalysis(moves);
+  useEffect(() => {
+    if (!initialGame.clientGameId || !initialGame.pgn) {
+      return;
+    }
+    let cancelled = false;
+    void loadGameAnalysis({
+      clientGameId: initialGame.clientGameId,
+      pgn: initialGame.pgn,
+    }).then((result) => {
+      if (cancelled) return;
+      if (result.ok && result.data) setInitialAnalyses(result.data);
+      setAnalysisReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [initialGame]);
+
+  const activeMoves = analysisReady ? moves : null;
+  const analysis = useGameAnalysis(activeMoves, initialAnalyses, analysisReady);
+
+  useEffect(() => {
+    if (
+      analysis.status !== "done"
+      || !initialGame.clientGameId
+      || !initialGame.pgn
+      || savedDoneRef.current.has(initialGame.clientGameId)
+    ) return;
+    savedDoneRef.current.add(initialGame.clientGameId);
+    void saveGameAnalysis({
+      clientGameId: initialGame.clientGameId,
+      pgn: initialGame.pgn,
+      version: 1,
+      depth: ANALYSIS_DEPTH,
+      data: analysis.analyses,
+    });
+  }, [analysis.analyses, analysis.status, initialGame]);
   const series = useMemo(
     () => buildEvalSeries(moves ?? [], analysis.analyses, analysis.reviews),
     [analysis.analyses, analysis.reviews, moves],

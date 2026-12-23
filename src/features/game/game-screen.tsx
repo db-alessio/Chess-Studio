@@ -164,6 +164,7 @@ export function GameScreen() {
       pgn,
       whiteName: "Giocatore 1",
       blackName: "Giocatore 2",
+      client_game_id: clientGameId,
     });
     router.push("/analisi");
   }

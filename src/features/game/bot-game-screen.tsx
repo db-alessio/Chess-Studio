@@ -373,6 +373,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       pgn,
       whiteName: playerName("w"),
       blackName: playerName("b"),
+      client_game_id: clientGameId,
     });
     router.push("/analisi");
   }
