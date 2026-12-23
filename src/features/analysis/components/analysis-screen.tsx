@@ -6,19 +6,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { GameBoard } from "@/features/game/components/game-board";
 import { parsePgn, type ParsePgnResult } from "@/lib/chess";
+import { getLegalMoves, isChessSquare, moveToUci, uciToMove } from "@/lib/chess";
+import type { Color, PromotionPiece, Square } from "@/lib/chess";
+import { UciEngine } from "@/lib/engine";
 import { takeGameForAnalysis } from "../handoff";
 import { pgnInputSchema } from "../schemas";
 import { useGameAnalysis } from "../hooks/use-game-analysis";
 import { loadGameAnalysis, saveGameAnalysis } from "../server/game-analysis";
-import { ANALYSIS_DEPTH } from "@/lib/review";
+import { ANALYSIS_DEPTH, analysePly, judgeTrialMove, plyKey, type TrialJudgement } from "@/lib/review";
 import type { PlyAnalysis } from "@/lib/review";
 import { buildEvalSeries } from "../series";
+import { ANALYSIS_ELO } from "../config";
 import { summarizeGame } from "../summary";
 import { AnalysisMoveList } from "./analysis-move-list";
 import { EvalBar } from "@/components/ui/eval-bar";
 import { EvalChart } from "./eval-chart";
 import { MoveDetail } from "./move-detail";
 import { SummaryPanel } from "./summary-panel";
+import { PromotionDialog } from "@/features/game/components/promotion-dialog";
 
 type LoadedGame = {
   moves: Move[];
@@ -52,6 +57,17 @@ export function AnalysisScreen() {
   const [selectedRaw, setSelectedRaw] = useState(-1);
   const [advanced, setAdvanced] = useState(false);
   const [tab, setTab] = useState<"moves" | "chart" | "summary">("moves");
+  const [trialIndex, setTrialIndex] = useState<number | null>(null);
+  const [trialGame, setTrialGame] = useState<Chess | null>(null);
+  const [trialSelected, setTrialSelected] = useState<Square | null>(null);
+  const [trialPromotion, setTrialPromotion] = useState<{
+    from: Square;
+    to: Square;
+    color: Color;
+  } | null>(null);
+  const [trialLastMove, setTrialLastMove] = useState<Move | null>(null);
+  const [trialOutcome, setTrialOutcome] = useState<TrialJudgement | null>(null);
+  const [trialBusy, setTrialBusy] = useState(false);
   const moves = loaded?.moves ?? null;
   const selected = moves
     ? Math.max(-1, Math.min(selectedRaw, moves.length - 1))
@@ -121,6 +137,7 @@ export function AnalysisScreen() {
     function handleKey(event: KeyboardEvent) {
       const target = event.target as HTMLElement | null;
       if (target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable) return;
+      if (trialIndex !== null) return;
       if (event.key === "ArrowLeft") setSelectedRaw((value) => Math.max(-1, value - 1));
       if (event.key === "ArrowRight") setSelectedRaw((value) => Math.min(activeMovesLength - 1, value + 1));
       if (event.key === "Home") setSelectedRaw(-1);
@@ -128,7 +145,7 @@ export function AnalysisScreen() {
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [moves]);
+  }, [moves, trialIndex]);
 
   function loadText(value: string) {
     const schemaResult = pgnInputSchema.safeParse(value);
@@ -150,6 +167,7 @@ export function AnalysisScreen() {
     }
     setError(null);
     setSelectedRaw(-1);
+    returnToGame();
     setLoaded({ moves: parsed.moves, headers: parsed.headers, result: parsed.result });
     setIsFlipped(parsed.headers.Black === "Tu");
   }
@@ -163,6 +181,116 @@ export function AnalysisScreen() {
     } catch {
       setError("Non è stato possibile leggere il file PGN.");
     }
+  }
+
+  function resetTrialPosition(index = trialIndex) {
+    if (index === null) return;
+    const move = moves?.[index];
+    if (!move) return;
+    setTrialIndex(index);
+    setTrialGame(new Chess(move.before));
+    setTrialSelected(null);
+    setTrialPromotion(null);
+    setTrialLastMove(null);
+    setTrialOutcome(null);
+    setTrialBusy(false);
+  }
+
+  function startTrial(index: number) {
+    resetTrialPosition(index);
+  }
+
+  function returnToGame() {
+    setTrialIndex(null);
+    setTrialGame(null);
+    setTrialSelected(null);
+    setTrialPromotion(null);
+    setTrialLastMove(null);
+    setTrialOutcome(null);
+    setTrialBusy(false);
+  }
+
+  function selectTrialSquare(square: Square) {
+    if (!trialGame || trialOutcome || trialBusy || trialGame.isGameOver()) return;
+    if (trialSelected && trialSelected !== square) {
+      if (playTrialMove(trialSelected, square)) return;
+    }
+    const piece = trialGame.get(square);
+    setTrialSelected(piece?.color === trialGame.turn() ? square : null);
+  }
+
+  function playTrialMove(from: Square, to: Square, promotion?: PromotionPiece): boolean {
+    if (!trialGame || trialIndex === null || trialOutcome || trialBusy) return false;
+    const candidates = getLegalMoves(trialGame, from).filter((move) => move.to === to);
+    if (candidates.length === 0) return false;
+    if (candidates.some((move) => move.promotion) && !promotion) {
+      const piece = trialGame.get(from);
+      if (!piece) return false;
+      setTrialPromotion({ from, to, color: piece.color });
+      return true;
+    }
+
+    let candidate: Move;
+    try {
+      candidate = trialGame.move({
+        from,
+        to,
+        ...(promotion ? { promotion } : {}),
+      });
+    } catch {
+      return false;
+    }
+    setTrialSelected(null);
+    setTrialPromotion(null);
+    setTrialLastMove(candidate);
+    setTrialBusy(true);
+    setTrialGame(new Chess(trialGame.fen()));
+
+    const originalMove = moves?.[trialIndex];
+    const originalAnalysis = originalMove
+      ? analysis.analyses[plyKey(trialIndex, originalMove)]
+      : undefined;
+    void (async () => {
+      const engine = new UciEngine();
+      try {
+        const candidateAnalysis = await analysePly(
+          engine,
+          candidate,
+          new Map(),
+        );
+        const result = judgeTrialMove({
+          elo: ANALYSIS_ELO,
+          bestLine: originalAnalysis?.before[0],
+          candidateUci: moveToUci(candidate),
+          candidateAnalysis,
+        });
+        setTrialOutcome(result);
+      } finally {
+        engine.dispose();
+        setTrialBusy(false);
+      }
+    })();
+    return true;
+  }
+
+  function showSolution() {
+    if (trialIndex === null) return;
+    const move = moves?.[trialIndex];
+    const originalAnalysis = move
+      ? analysis.analyses[plyKey(trialIndex, move)]
+      : undefined;
+    if (!move || !originalAnalysis?.before[0]) return;
+    const solution = uciToMove(move.before, originalAnalysis.before[0].move);
+    if (!solution) return;
+    const game = new Chess(move.before);
+    const played = game.move({
+      from: solution.from,
+      to: solution.to,
+      ...(solution.promotion ? { promotion: solution.promotion } : {}),
+    });
+    setTrialGame(game);
+    setTrialLastMove(played);
+    setTrialSelected(null);
   }
 
   if (!loaded) {
@@ -197,6 +325,7 @@ export function AnalysisScreen() {
 
   const whiteName = loaded.headers.White ?? "Bianco";
   const blackName = loaded.headers.Black ?? "Nero";
+  const isFinished = loaded.result !== "*";
   const statusLabel =
     analysis.status === "done"
       ? "Analisi completata"
@@ -228,37 +357,81 @@ export function AnalysisScreen() {
 
       <div className="analysis-layout">
         <section className="analysis-board-column" aria-label="Scacchiera di analisi">
-          <EvalBar score={currentSeriesScore} bottomColor={isFlipped ? "b" : "w"} />
+          {trialIndex === null && (
+            <EvalBar score={currentSeriesScore} bottomColor={isFlipped ? "b" : "w"} />
+          )}
           <GameBoard
-            fen={currentFen}
+            fen={trialGame?.fen() ?? currentFen}
             flipped={isFlipped}
-            isGameOver={true}
-            interactionLocked={true}
-            legalMoves={[]}
-            lastMove={selectedMove}
+            isGameOver={trialIndex === null}
+            interactionLocked={trialIndex === null || trialBusy || trialOutcome !== null}
+            legalMoves={
+              trialIndex !== null && trialGame && trialSelected && !trialOutcome && !trialBusy
+                ? getLegalMoves(trialGame, trialSelected)
+                : []
+            }
+            lastMove={trialIndex !== null ? trialLastMove ?? undefined : selectedMove}
             moveBadge={
-              selectedMove && currentReview
+              trialIndex === null && selectedMove && currentReview
                 ? { square: selectedMove.to, rank: currentReview.rank }
                 : null
             }
-            onDropPiece={() => false}
-            onDragPiece={() => undefined}
-            onDragCancel={() => undefined}
-            onSquareClick={() => undefined}
-            selectedSquare={null}
-            turn={selectedMove?.color === "b" ? "w" : "b"}
-            arrows={arrows}
+            onDropPiece={(from, to) =>
+              trialIndex !== null
+                ? playTrialMove(from as Square, to as Square)
+                : false
+            }
+            onDragPiece={(square) => {
+              if (trialIndex !== null && isChessSquare(square)) setTrialSelected(square);
+            }}
+            onDragCancel={() => trialIndex !== null && setTrialSelected(null)}
+            onSquareClick={(square) => {
+              if (trialIndex !== null && isChessSquare(square)) selectTrialSquare(square);
+            }}
+            selectedSquare={trialIndex !== null ? trialSelected : null}
+            turn={trialGame?.turn() ?? (selectedMove?.color === "b" ? "w" : "b")}
+            arrows={trialIndex !== null ? [] : arrows}
           />
           <div className="analysis-navigation">
             <Button type="button" onClick={() => setIsFlipped((value) => !value)}>Ruota</Button>
-            <Button onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione">Prima</Button>
-            <Button onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))}>Precedente</Button>
-            <Button onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}>Successiva</Button>
-            <Button onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione">Ultima</Button>
+            {trialIndex !== null ? (
+              <Button onClick={returnToGame}>Torna alla partita</Button>
+            ) : (
+              <>
+                <Button onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione">Prima</Button>
+                <Button onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))}>Precedente</Button>
+                <Button onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}>Successiva</Button>
+                <Button onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione">Ultima</Button>
+              </>
+            )}
           </div>
         </section>
 
         <aside className="analysis-side-panel">
+          {trialIndex !== null ? (
+            <section className="analysis-trial-panel" aria-live="polite">
+              <h2>Riprova la mossa</h2>
+              {trialBusy ? (
+                <p>Controllo la tua mossa…</p>
+              ) : trialOutcome ? (
+                <>
+                  <p><strong>{trialOutcome}</strong></p>
+                  {trialOutcome === "Non ancora" && (
+                    <div className="analysis-trial-actions">
+                      <Button onClick={() => resetTrialPosition()}>Ritenta</Button>
+                      <Button variant="outline" onClick={showSolution}>Mostra soluzione</Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p>Gioca la mossa dalla posizione precedente.</p>
+              )}
+              {trialOutcome !== null && (
+                <Button variant="outline" onClick={returnToGame}>Torna alla partita</Button>
+              )}
+            </section>
+          ) : (
+          <>
           <div className="analysis-tabs" role="tablist">
             {(["moves", "chart", "summary"] as const).map((name) => (
               <Button
@@ -289,9 +462,26 @@ export function AnalysisScreen() {
             />
           )}
           {tab === "summary" && <SummaryPanel reviews={analysis.reviews} status={analysis.status} />}
-          <MoveDetail review={currentReview} selected={selected} advanced={advanced} />
+          <MoveDetail
+            review={currentReview}
+            selected={selected}
+            advanced={advanced}
+            isFinished={isFinished}
+            onRetry={() => selected >= 0 && startTrial(selected)}
+          />
+          </>
+          )}
         </aside>
       </div>
+      <PromotionDialog
+        request={trialPromotion}
+        onChoose={(piece) => {
+          if (trialPromotion) {
+            playTrialMove(trialPromotion.from, trialPromotion.to, piece);
+          }
+        }}
+        onClose={() => setTrialPromotion(null)}
+      />
     </main>
   );
 }

@@ -24,6 +24,36 @@ export interface PlyAnalysis {
   terminal: "checkmate" | "draw" | null;
 }
 
+export type TrialJudgement = "Ottimo" | "Buona alternativa" | "Non ancora";
+
+export function judgeTrialMove({
+  elo,
+  bestLine,
+  candidateUci,
+  candidateAnalysis,
+}: {
+  elo: number;
+  bestLine: EngineLine | undefined;
+  candidateUci: string;
+  candidateAnalysis: PlyAnalysis;
+}): TrialJudgement {
+  if (!bestLine) return "Non ancora";
+  if (candidateUci === bestLine.move) return "Ottimo";
+
+  const epBest = scoreToExpectedPoints(bestLine, elo);
+  let epPlayed = epBest;
+  if (candidateAnalysis.terminal === "checkmate") epPlayed = 1;
+  else if (candidateAnalysis.terminal === "draw") epPlayed = 0.5;
+  else if (candidateAnalysis.after[0]) {
+    epPlayed = 1 - scoreToExpectedPoints(candidateAnalysis.after[0], elo);
+  }
+
+  const loss = Math.max(0, epBest - epPlayed);
+  return loss <= LOSS_LIMITS.excellent
+    ? "Buona alternativa"
+    : "Non ancora";
+}
+
 export type ThreatArrow = {
   startSquare: string;
   endSquare: string;

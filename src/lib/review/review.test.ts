@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { getOpening } from "@/lib/chess";
 import type { Analyser, EngineLine } from "@/lib/engine";
 import { parseInfoLine } from "@/lib/engine";
-import { analysePly, buildReviews, deriveThreatArrow, plyKey, type AnalysisCache, type PlyAnalysis } from "./review";
+import { analysePly, buildReviews, deriveThreatArrow, judgeTrialMove, plyKey, type AnalysisCache, type PlyAnalysis } from "./review";
 
 /** Motore finto: restituisce linee prestabilite per FEN, e conta le chiamate. */
 class FakeEngine implements Analyser {
@@ -125,5 +125,44 @@ describe("buildReviews", () => {
     const reviews = buildReviews(moves, analyses, 1500, getOpening("ruy-lopez"));
     expect(reviews[0]?.repertoire).toMatchObject({ kind: "line", step: 1, next: "e5" });
     expect(reviews[4]?.repertoire).toEqual({ kind: "deviation", who: "you", expected: "Bb5" });
+  });
+});
+
+describe("judgeTrialMove", () => {
+  const bestLine: EngineLine = { move: "e2e4", cp: 30, depth: 12 };
+
+  it("marks the engine best move as excellent", () => {
+    expect(judgeTrialMove({
+      elo: 1500,
+      bestLine,
+      candidateUci: "e2e4",
+      candidateAnalysis: { before: [bestLine], after: [], terminal: null },
+    })).toBe("Ottimo");
+  });
+
+  it("marks a negligible loss as a good alternative", () => {
+    expect(judgeTrialMove({
+      elo: 1500,
+      bestLine,
+      candidateUci: "d2d4",
+      candidateAnalysis: {
+        before: [{ move: "d2d4", cp: 29, depth: 12 }],
+        after: [{ move: "d7d5", cp: -29, depth: 12 }],
+        terminal: null,
+      },
+    })).toBe("Buona alternativa");
+  });
+
+  it("marks a serious loss as not yet", () => {
+    expect(judgeTrialMove({
+      elo: 1500,
+      bestLine,
+      candidateUci: "a2a4",
+      candidateAnalysis: {
+        before: [{ move: "a2a4", cp: -200, depth: 12 }],
+        after: [{ move: "d7d5", cp: 200, depth: 12 }],
+        terminal: null,
+      },
+    })).toBe("Non ancora");
   });
 });

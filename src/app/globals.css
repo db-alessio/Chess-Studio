@@ -2288,6 +2288,29 @@ html[data-board="blue"] {
   padding-top: 12px;
 }
 
+.analysis-trial-panel {
+  display: grid;
+  gap: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+
+.analysis-trial-panel h2 {
+  margin: 0;
+}
+
+.analysis-trial-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.analysis-trial-panel button,
+.analysis-move-detail button {
+  min-height: 44px;
+}
+
 .move-rank-icon {
   display: inline-grid;
   flex: 0 0 auto;
