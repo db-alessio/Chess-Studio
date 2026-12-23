@@ -1,0 +1,38 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, BookOpen } from "@/components/ui/phosphor-icons";
+
+export const metadata: Metadata = {
+  title: "Studia | Chess Studio",
+};
+
+export default function StudiaPage() {
+  return (
+    <main className="study-page">
+      <header className="study-heading">
+        <p className="eyebrow">STUDIA</p>
+        <h1>Scegli cosa studiare</h1>
+      </header>
+      <section className="study-topic-grid" aria-label="Argomenti di studio">
+        <Link className="study-topic-card" href="/studia/aperture">
+          <BookOpen size={30} weight="regular" aria-hidden="true" />
+          <strong>Aperture</strong>
+          <span>Impara e allena le linee</span>
+          <ArrowRight size={18} weight="regular" aria-hidden="true" />
+        </Link>
+        <article className="study-topic-card study-topic-card--disabled">
+          <strong>Tattiche</strong>
+          <span>In arrivo</span>
+        </article>
+        <article className="study-topic-card study-topic-card--disabled">
+          <strong>Finali</strong>
+          <span>In arrivo</span>
+        </article>
+        <article className="study-topic-card study-topic-card--disabled">
+          <strong>Mediogioco</strong>
+          <span>In arrivo</span>
+        </article>
+      </section>
+    </main>
+  );
+}

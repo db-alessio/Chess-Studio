@@ -107,6 +107,14 @@ export function HomePage({ lastGame }: { lastGame: GameRow | null }) {
               </span>
               <ArrowRight size={18} weight="regular" aria-hidden="true" />
             </GuardedLink>
+            <GuardedLink href="/studia" className="home-improvement">
+              <GraduationCap size={22} weight="regular" aria-hidden="true" />
+              <span>
+                <strong>Studia</strong>
+                <small>Impara aperture e linee</small>
+              </span>
+              <ArrowRight size={18} weight="regular" aria-hidden="true" />
+            </GuardedLink>
             <GuardedLink href="/storico" className="home-improvement">
               <ClockCounterClockwise size={22} weight="regular" aria-hidden="true" />
               <span>
@@ -118,7 +126,7 @@ export function HomePage({ lastGame }: { lastGame: GameRow | null }) {
         </div>
       </section>
 
-      <p className="home-coming-soon">In arrivo: Teoria, Amico, Online</p>
+      <p className="home-coming-soon">In arrivo: Amico, Online</p>
     </main>
   );
 }

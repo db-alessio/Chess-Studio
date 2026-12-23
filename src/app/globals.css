@@ -2997,3 +2997,202 @@ html[data-board="blue"] {
   }
 }
 
+.study-page {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 24px 16px 32px;
+}
+
+.study-heading h1 {
+  margin: 4px 0 18px;
+  font-size: 32px;
+}
+
+.study-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.study-topic-card {
+  display: grid;
+  min-height: 150px;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  padding: 18px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.study-topic-card > svg {
+  color: var(--accent);
+}
+
+.study-topic-card--disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.study-topic-card--disabled span {
+  color: var(--text-secondary);
+}
+
+.study-side-selectors {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.study-mode-tabs,
+.study-side-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.study-mode-tabs button,
+.study-side-tabs button {
+  min-height: 44px;
+}
+
+.study-openings-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.study-opening-list {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  max-height: 620px;
+  overflow-y: auto;
+}
+
+.study-opening-option {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 10px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.study-opening-option--active {
+  border-color: var(--accent);
+  background: var(--surface-raised);
+}
+
+.study-opening-option span {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.study-opening-workspace {
+  display: grid;
+  justify-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+  padding: 16px;
+}
+
+.study-board {
+  width: min(560px, 100%);
+  aspect-ratio: 1;
+}
+
+.study-learn-controls {
+  display: grid;
+  width: min(560px, 100%);
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.study-learn-controls button,
+.study-training-actions button,
+.study-start-training button {
+  min-height: 44px;
+}
+
+.study-learn-controls p,
+.study-warning,
+.study-suggestion {
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.study-warning {
+  color: var(--danger);
+}
+
+.study-start-training,
+.study-training-actions {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(560px, 100%);
+  margin-top: 12px;
+}
+
+.settings-history-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 0 12px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+@media (max-width: 1023px) {
+  .study-openings-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .study-opening-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .study-topic-grid,
+  .study-opening-list {
+    grid-template-columns: 1fr;
+  }
+
+  .study-side-selectors {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .study-mode-tabs,
+  .study-side-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .study-learn-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .study-learn-controls p {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+

@@ -2,6 +2,7 @@
 
 import {
   ClockCounterClockwise,
+  GraduationCap,
   GearSix,
   House,
   MagnifyingGlass,
@@ -227,6 +228,19 @@ function DesktopNavigation({
           <span className="nav-label">Analisi</span>
         </GuardedLink>
         <GuardedLink
+          href="/studia"
+          className={`desktop-nav-link${pathname.startsWith("/studia") ? " desktop-nav-link--active" : ""}`}
+          ariaCurrent={pathname.startsWith("/studia") ? "page" : undefined}
+          title={collapsed ? "Studia" : undefined}
+        >
+          <GraduationCap
+            size={22}
+            weight={pathname.startsWith("/studia") ? "fill" : "regular"}
+            aria-hidden="true"
+          />
+          <span className="nav-label">Studia</span>
+        </GuardedLink>
+        <GuardedLink
           href="/storico"
           className={`desktop-nav-link${pathname === "/storico" ? " desktop-nav-link--active" : ""}`}
           ariaCurrent={pathname === "/storico" ? "page" : undefined}
@@ -271,7 +285,7 @@ function MobileNavigation({ pathname }: { pathname: string }) {
       tone: "bot",
     },
     { label: "Analisi", href: "/analisi", Icon: MagnifyingGlass, active: pathname === "/analisi", tone: "analysis" },
-    { label: "Storico", href: "/storico", Icon: ClockCounterClockwise, active: pathname === "/storico", tone: "history" },
+    { label: "Studia", href: "/studia", Icon: GraduationCap, active: pathname.startsWith("/studia"), tone: "study" },
     { label: "Altro", href: "/impostazioni", Icon: GearSix, active: pathname === "/impostazioni", tone: "settings" },
   ];
 

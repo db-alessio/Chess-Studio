@@ -30,6 +30,10 @@ export function SettingsPage() {
         <h1>Impostazioni</h1>
       </header>
 
+      <Link className="settings-history-link" href="/storico">
+        Storico
+      </Link>
+
       <section className="settings-section" aria-labelledby="theme-heading">
         <h2 id="theme-heading">Tema</h2>
         <div className="settings-segments">
