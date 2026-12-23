@@ -31,6 +31,7 @@ import {
   InstructorAvatar,
   getGuardState,
   getPersonaForElo,
+  chooseRepertoireOpening,
   plyKey,
   useInstructor,
   type GuardLevel,
@@ -109,6 +110,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   });
   const [guardLevel, setGuardLevel] = useState<GuardLevel>(settings.guardLevel);
   const [openingId, setOpeningId] = useState("");
+  const [repertoireOpening, setRepertoireOpening] = useState<ReturnType<typeof getOpening>>(null);
   const [timeControlId, setTimeControlId] = useState(() => {
     if (mode === "instructor") return "unlimited";
     if (typeof window === "undefined") return "10+0";
@@ -154,8 +156,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const applyBotMove = useCallback((move: ChessMoveRecord) => {
     appendMove(move);
   }, [appendMove]);
-  const opening = getOpening(openingId);
   const persona = getPersonaForElo(instructorElo);
+  const opening = mode === "instructor"
+    ? repertoireOpening ?? getOpening(openingId)
+    : getOpening(openingId);
   const strength = useMemo(
     () => mode === "instructor"
       ? strengthForElo(instructorElo)
@@ -282,6 +286,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     turn: game.turn(),
     isGameOver,
     onMove: applyBotMove,
+    opening: mode === "instructor" ? opening : null,
   });
   const interactionLocked =
     !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
@@ -314,6 +319,15 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setIsFlipped(nextPlayerColor === "b");
     setHasResigned(false);
     setAcknowledged(new Set());
+    if (mode === "instructor") {
+      setRepertoireOpening(
+        chooseRepertoireOpening(
+          persona,
+          oppositeColor(nextPlayerColor),
+          openingId,
+        ),
+      );
+    }
     setIsStarted(true);
     resetGame();
     setClientGameId(crypto.randomUUID());
@@ -321,6 +335,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function startNewGame() {
     resetGame();
+    setRepertoireOpening(null);
     setClock(null);
     setClockSnapshots([]);
     setTimeControl(null);

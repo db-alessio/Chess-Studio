@@ -10,6 +10,10 @@ export interface InstructorPersona {
   tone: InstructorTone;
   hue: number;
   greeting: string;
+  repertoire: {
+    w: string[];
+    b: string[];
+  };
 }
 
 export const INSTRUCTOR_ELO_MIN = ELO_MIN;
@@ -25,6 +29,7 @@ export const PERSONAS: InstructorPersona[] = [
     tone: "warm",
     hue: 70,
     greeting: "Siediti, giochiamo con calma. Ti dico io come va ogni mossa.",
+    repertoire: { w: ["italian", "london"], b: ["petrov", "caro-kann"] },
   },
   {
     id: "marta",
@@ -34,6 +39,7 @@ export const PERSONAS: InstructorPersona[] = [
     tone: "warm",
     hue: 150,
     greeting: "Ciao! Ti seguo mossa per mossa, senza fretta.",
+    repertoire: { w: ["ruy-lopez", "italian"], b: ["french", "caro-kann"] },
   },
   {
     id: "luca",
@@ -43,6 +49,7 @@ export const PERSONAS: InstructorPersona[] = [
     tone: "coach",
     hue: 230,
     greeting: "Iniziamo. Commento ogni mossa con precisione.",
+    repertoire: { w: ["english", "queens-gambit"], b: ["two-knights", "kings-indian"] },
   },
   {
     id: "ilaria",
@@ -52,6 +59,7 @@ export const PERSONAS: InstructorPersona[] = [
     tone: "coach",
     hue: 310,
     greeting: "Pronti. Non farò sconti sugli errori posizionali.",
+    repertoire: { w: ["scotch", "london"], b: ["nimzo-indian", "berlin"] },
   },
   {
     id: "viktor",
@@ -61,6 +69,7 @@ export const PERSONAS: InstructorPersona[] = [
     tone: "strict",
     hue: 20,
     greeting: "Muovi. Vedremo cosa sai fare.",
+    repertoire: { w: ["ruy-lopez", "vienna"], b: ["sicilian-najdorf", "kings-indian"] },
   },
 ];
 

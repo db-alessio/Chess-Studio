@@ -16,3 +16,7 @@ export {
 export { plyKey } from "@/lib/review";
 export type { MoveReview } from "@/lib/review";
 export { useInstructor } from "./use-instructor";
+export {
+  chooseRepertoireOpening,
+  getRepertoireMove,
+} from "./repertoire";

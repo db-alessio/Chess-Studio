@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Move } from "chess.js";
 import { UciEngine, type EngineSearchLimits } from "@/lib/engine/uci-engine";
 import type { ChessMoveRecord, Color } from "@/lib/chess";
+import type { Opening } from "@/lib/chess";
 import { STOCKFISH_SCRIPT_URL } from "@/lib/engine";
+import { getRepertoireMove } from "@/features/instructor/repertoire";
 import type { BotLevel, BotStrength } from "./bot-strength";
 
 export type BotLevelConfig = {
@@ -34,6 +36,7 @@ type UseBotEngineOptions = {
   turn: Color;
   isGameOver: boolean;
   onMove: (move: ChessMoveRecord) => void;
+  opening?: Opening | null;
 };
 
 export type BotEngineStatus = "idle" | "loading" | "ready" | "error";
@@ -80,6 +83,7 @@ export function useBotEngine({
   turn,
   isGameOver,
   onMove,
+  opening = null,
 }: UseBotEngineOptions) {
   const engineRef = useRef<UciEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
@@ -126,13 +130,13 @@ export function useBotEngine({
 
   useEffect(() => {
     const engine = engineRef.current;
+    const repertoireMove = getRepertoireMove(opening, moves, botColor);
     if (
       !enabled
       || paused
-      || engineStatus !== "ready"
       || isGameOver
       || turn !== botColor
-      || !engine
+      || (!repertoireMove && (engineStatus !== "ready" || !engine))
     ) {
       return;
     }
@@ -148,6 +152,11 @@ export function useBotEngine({
     const timer = setTimeout(() => {
       void (async () => {
         try {
+          if (repertoireMove) {
+            if (active) onMove(repertoireMove);
+            return;
+          }
+          if (!engine) return;
           const game = new Chess();
           for (const move of moves) {
             game.move(move);
@@ -182,9 +191,9 @@ export function useBotEngine({
       active = false;
       clearTimeout(timer);
       queueMicrotask(() => setIsThinking(false));
-      void engine.stop();
+      if (engine) void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, isGameOver, moves, onMove, paused, strength, turn]);
+  }, [botColor, engineStatus, enabled, isGameOver, moves, onMove, opening, paused, strength, turn]);
 
   return {
     engineStatus,

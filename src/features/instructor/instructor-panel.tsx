@@ -3,7 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { OPENINGS, RANK_INFO, type Opening } from "@/lib/chess";
+import { getOpening, OPENINGS, RANK_INFO, type Opening } from "@/lib/chess";
 import { cn } from "@/lib/utils";
 import { buildComment, buildRepertoireNote } from "./comments";
 import { GUARD_LEVELS, type GuardLevel } from "./guard";
@@ -209,6 +209,12 @@ export function InstructorPanel({
           <p className="eyebrow">ISTRUTTORE</p>
           <CardTitle className="game-card-title">{persona.name}</CardTitle>
           <p className="instructor-subtitle">{persona.title}</p>
+          <p className="instructor-repertoire-list">
+            Mi piace giocare: {[
+              ...persona.repertoire.w,
+              ...persona.repertoire.b,
+            ].map((id) => getOpening(id)?.name).filter(Boolean).join(", ")}
+          </p>
         </div>
       </CardHeader>
 
