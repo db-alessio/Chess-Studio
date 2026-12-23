@@ -58,7 +58,9 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
+import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
+import { SoundMuteButton } from "@/lib/sound/mute-button";
+import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, remainingFor, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
 import { TimeControlPicker } from "./components/time-control-picker";
 import { useSettings } from "@/features/settings";
 import { EvalBar, getWhitePerspectiveScore, type EvalScore } from "@/components/ui/eval-bar";
@@ -233,6 +235,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [clockSnapshots, setClockSnapshots] = useState<ClockSnapshot[]>([]);
   const [timedOutColor, setTimedOutColor] = useState<Color | null>(null);
   const previousHistoryLength = useRef(0);
+  const soundHistoryLength = useRef(0);
+  const lowTimeSoundPlayed = useRef(false);
   const [acknowledged, setAcknowledged] = useState<ReadonlySet<string>>(() => new Set());
   const [threatVisible, setThreatVisible] = useState(false);
   const setHasActiveGame = useActiveGameStatus();
@@ -267,6 +271,17 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const timeFlagged = timedOutColor;
   const timeDraw = timeFlagged ? !hasMatingMaterial(game, oppositeColor(timeFlagged)) : false;
   const isGameOver = outcome.type !== "active" || hasResigned || timeFlagged !== null;
+  useEffect(() => {
+    if (readSoundMuted()) {
+      soundHistoryLength.current = history.length;
+      return;
+    }
+    if (history.length > soundHistoryLength.current) {
+      const move = history.at(-1);
+      if (move) playChessSound(chooseChessSound(move, isGameOver));
+    }
+    soundHistoryLength.current = history.length;
+  }, [history, isGameOver]);
   useEffect(() => {
     if (mode !== "bot" || !botComments) return;
     const pickEvil = (event: EvilCommentEvent) => {
@@ -395,16 +410,23 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- initialize and apply the first clock move atomically
       setClock(next);
       setClockSnapshots([{ ply: 1, state: { ...next, remaining: { ...next.remaining } } }]);
+      if (!lowTimeSoundPlayed.current && !readSoundMuted() &&
+        (remainingFor(next, "w", now) < 10_000 || remainingFor(next, "b", now) < 10_000)) {
+        lowTimeSoundPlayed.current = true;
+        playChessSound("lowTime");
+      }
     } else if (clock) {
-      setClock((state) => {
-        if (!state) return state;
-        const next = applyMove(state, now);
-        setClockSnapshots((snapshots) => [
-          ...snapshots.slice(0, history.length - 1),
-          createClockSnapshot(history.length, next),
-        ]);
-        return next;
-      });
+      const next = applyMove(clock, now);
+      setClock(next);
+      setClockSnapshots((snapshots) => [
+        ...snapshots.slice(0, history.length - 1),
+        createClockSnapshot(history.length, next),
+      ]);
+      if (!lowTimeSoundPlayed.current && !readSoundMuted() &&
+        (remainingFor(next, "w", now) < 10_000 || remainingFor(next, "b", now) < 10_000)) {
+        lowTimeSoundPlayed.current = true;
+        playChessSound("lowTime");
+      }
     }
     previousHistoryLength.current = history.length;
   }, [history.length, isStarted, timeControl, clock]);
@@ -509,6 +531,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setClock(null);
     setClockSnapshots([]);
     previousHistoryLength.current = 0;
+    soundHistoryLength.current = 0;
+    lowTimeSoundPlayed.current = false;
+    soundHistoryLength.current = 0;
+    lowTimeSoundPlayed.current = false;
     const nextPlayerColor = botColorChoice === "random"
       ? randomColor()
       : botColorChoice;
@@ -748,6 +774,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           <div className="header-status" aria-live="polite">
             <span />
             {isThinking ? "Il bot sta pensando" : statusLabel}
+            <SoundMuteButton />
           </div>
         </header>
 

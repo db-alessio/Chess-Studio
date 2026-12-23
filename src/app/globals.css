@@ -498,6 +498,25 @@ html[data-board="blue"] {
   box-shadow: 0 0 12px rgba(242, 177, 79, 0.3);
 }
 
+.sound-mute-button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0;
+}
+
+.sound-mute-button::before {
+  content: "♪";
+  font-size: 18px;
+}
+
+.sound-mute-button[aria-pressed="true"]::before {
+  content: "×";
+}
+
 .game-layout {
   display: grid;
   min-height: 0;

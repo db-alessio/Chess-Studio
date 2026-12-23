@@ -24,6 +24,7 @@ import { EvalChart } from "./eval-chart";
 import { MoveDetail } from "./move-detail";
 import { SummaryPanel } from "./summary-panel";
 import { PromotionDialog } from "@/features/game/components/promotion-dialog";
+import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
 
 type LoadedGame = {
   moves: Move[];
@@ -72,6 +73,17 @@ export function AnalysisScreen() {
   const selected = moves
     ? Math.max(-1, Math.min(selectedRaw, moves.length - 1))
     : -1;
+  const soundSelectedRef = useRef(-1);
+  useEffect(() => {
+    if (readSoundMuted()) {
+      soundSelectedRef.current = selected;
+      return;
+    }
+    if (selected > soundSelectedRef.current && moves?.[selected]) {
+      playChessSound(chooseChessSound(moves[selected]));
+    }
+    soundSelectedRef.current = selected;
+  }, [moves, selected]);
   useEffect(() => {
     if (!initialGame.clientGameId || !initialGame.pgn) {
       return;

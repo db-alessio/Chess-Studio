@@ -10,12 +10,14 @@ import {
   ClockCounterClockwise as RotateCcw,
   ArrowUUpLeft as Undo2,
 } from "@/components/ui/phosphor-icons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useActiveGameStatus } from "@/components/app-shell";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
+import { SoundMuteButton } from "@/lib/sound/mute-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -101,6 +103,7 @@ export function GameScreen() {
     to: Square;
     color: Color;
   } | null>(null);
+  const soundHistoryRef = useRef(0);
   const setHasActiveGame = useActiveGameStatus();
   const board = game.board();
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` invalida la memo dopo ogni mossa su `game` (mutabile)
@@ -108,6 +111,16 @@ export function GameScreen() {
   const material = useMemo(() => calculateMaterial(history), [history]);
   const outcome = getGameOutcome(game);
   const lastMove = history.at(-1);
+  useEffect(() => {
+    if (readSoundMuted()) {
+      soundHistoryRef.current = history.length;
+      return;
+    }
+    if (history.length > soundHistoryRef.current && lastMove) {
+      playChessSound(chooseChessSound(lastMove, outcome.type !== "active"));
+    }
+    soundHistoryRef.current = history.length;
+  }, [history.length, lastMove, outcome.type]);
   const legalMoves = selectedSquare ? getLegalMoves(game, selectedSquare) : [];
   const checkedKing = outcome.type === "active" && outcome.inCheck
     ? board.flat().find((piece) => piece?.type === "k" && piece.color === game.turn())?.square
@@ -221,6 +234,7 @@ export function GameScreen() {
 
   function resetGame() {
     setGame(new Chess());
+    soundHistoryRef.current = 0;
     setSelectedSquare(null);
     setPromotionMove(null);
     refreshGame();
@@ -229,6 +243,7 @@ export function GameScreen() {
 
   function undoMove() {
     if (game.undo()) {
+      soundHistoryRef.current = Math.max(0, soundHistoryRef.current - 1);
       setSelectedSquare(null);
       setPromotionMove(null);
       refreshGame();
@@ -256,6 +271,7 @@ export function GameScreen() {
         <div className="header-status" aria-live="polite">
           <span />
           {statusLabel}
+          <SoundMuteButton />
         </div>
       </header>
 

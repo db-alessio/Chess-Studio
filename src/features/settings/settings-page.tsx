@@ -5,6 +5,7 @@ import Link from "next/link";
 import { GUARD_LEVELS, InstructorAvatar } from "@/features/instructor";
 import { getPersonaForElo, PERSONAS } from "@/features/instructor/personas";
 import { ENGINE_ELO_MAX, ENGINE_ELO_MIN } from "@/features/game/bot-strength";
+import { SoundMuteButton } from "@/lib/sound/mute-button";
 import {
   updateSettings,
   useSettings,
@@ -84,6 +85,7 @@ export function SettingsPage() {
 
       <section className="settings-section" aria-labelledby="display-heading">
         <h2 id="display-heading">Visualizzazione</h2>
+        <SoundMuteButton />
         <label className="settings-toggle">
           <span>Coordinate</span>
           <input
