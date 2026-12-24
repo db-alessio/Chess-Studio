@@ -46,6 +46,7 @@ type GameBoardProps = {
   selectedSquare: Square | null;
   turn: Color;
   arrows?: Arrow[];
+  automaticArrows?: Arrow[];
   moveBadge?: { square: Square; rank: MoveRank } | null;
   highlightSquares?: Square[];
   premoveEnabled?: boolean;
@@ -69,6 +70,7 @@ export function GameBoard({
   selectedSquare,
   turn,
   arrows,
+  automaticArrows = [],
   moveBadge,
   highlightSquares = [],
   premoveEnabled = false,
@@ -165,7 +167,7 @@ export function GameBoard({
       clearArrowsOnClick: true,
       clearArrowsOnPositionChange: true,
       arrowOptions,
-      arrows,
+      arrows: [...(arrows ?? []), ...automaticArrows],
       canDragPiece: ({ piece }) =>
         !isGameOver
         && (
@@ -250,6 +252,7 @@ export function GameBoard({
       squareStyles,
       turn,
       arrows,
+      automaticArrows,
       moveBadge,
       premoveEnabled,
       premoveColor,

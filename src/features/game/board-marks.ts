@@ -2,6 +2,7 @@ export type SquareMarks = ReadonlySet<string>;
 
 /** BOARD_ARROW_COLOR rimane allineato a --board-arrow in globals.css. */
 export const BOARD_ARROW_COLOR = "#ffaa00";
+export const BOARD_BEST_MOVE_COLOR = "var(--success)";
 
 /**
  * Aggiunge la casella se manca, la toglie se c'è.

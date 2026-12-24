@@ -25,6 +25,7 @@ import { MoveDetail } from "./move-detail";
 import { SummaryPanel } from "./summary-panel";
 import { PromotionDialog } from "@/features/game/components/promotion-dialog";
 import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
+import { bestMoveArrow } from "../best-move-arrow";
 
 type LoadedGame = {
   moves: Move[];
@@ -134,13 +135,14 @@ export function AnalysisScreen() {
   const currentSeriesScore = series.find((point) => point.index === selected)?.score ?? null;
 
   const arrows = useMemo(() => {
-    if (!advanced || !selectedMove || !currentReview?.bestSan) return [] as Arrow[];
-    const chess = new Chess(selectedMove.before);
-    const best = chess.moves({ verbose: true }).find((move) => move.san === currentReview.bestSan);
-    return best
-      ? [{ startSquare: best.from, endSquare: best.to, color: "#ffaa00" }]
-      : [];
-  }, [advanced, currentReview, selectedMove]);
+    if (selected < 0 || !selectedMove) return [] as Arrow[];
+    const selectedAnalysis = analysis.analyses[plyKey(selected, selectedMove)];
+    return bestMoveArrow({
+      move: selectedMove,
+      review: currentReview,
+      analysis: selectedAnalysis,
+    });
+  }, [analysis.analyses, currentReview, selected, selectedMove]);
 
   useEffect(() => {
     const activeMoves = moves;
@@ -402,7 +404,7 @@ export function AnalysisScreen() {
             }}
             selectedSquare={trialIndex !== null ? trialSelected : null}
             turn={trialGame?.turn() ?? (selectedMove?.color === "b" ? "w" : "b")}
-            arrows={trialIndex !== null ? [] : arrows}
+            automaticArrows={trialIndex !== null ? [] : arrows}
           />
           <div className="analysis-navigation">
             <Button type="button" onClick={() => setIsFlipped((value) => !value)}>Ruota</Button>
