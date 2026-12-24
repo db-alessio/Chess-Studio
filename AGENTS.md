@@ -25,6 +25,16 @@ instructor/   # commenti a ogni mossa, guardia sugli errori, apertura scelta
 
 L'istruttore è disattivato nelle partite contro persone.
 
+## Regole UI
+
+- Gerarchia: in ogni schermata un solo pulsante primario pieno; gli altri sono con bordo o solo testo.
+- Ordine: prima l'azione principale, poi "riprendi da dove eri", poi migliorare e statistiche, infine le opzioni.
+- Scala dei testi: 12, 14, 16, 18, 24, 32 px. 12 solo per informazioni secondarie brevi. Un solo h1 per pagina, il più grande.
+- Spaziature su griglia di 4 px (4, 8, 12, 16, 24, 32). Elementi collegati vicini, gruppi distinti più distanti.
+- Profondità su tre livelli: sfondo, pannello piatto, elemento in evidenza con ombra. Non dare a tutto lo stesso riquadro.
+- Non ripetere nel contenuto i link già presenti nella navigazione, salvo scorciatoie a un'azione precisa.
+- Controlli di almeno 44 px, focus visibile, contrasto testo almeno 4,5:1, informazioni mai affidate solo al colore.
+
 ## Regole comuni
 
 - L'interfaccia utente è in italiano; nomi di file, simboli, identificatori, variabili e commenti nel codice sono in inglese.
@@ -34,4 +44,4 @@ L'istruttore è disattivato nelle partite contro persone.
 - Tutti i controlli touch hanno dimensione minima di 44px.
 - A 1280x720 la scacchiera deve essere interamente visibile, senza scroll.
 - Motore e teoria non sono disponibili durante le partite contro persone.
-- A fine lavoro eseguire lint, typecheck, test e test:e2e.
+- A fine lavoro eseguire lint, typecheck e test. Non eseguire test:e2e: lo lancia l'utente.

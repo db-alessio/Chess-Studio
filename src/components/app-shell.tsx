@@ -2,12 +2,15 @@
 
 import {
   ClockCounterClockwise,
+  ChartBar,
+  DotsThree,
   GraduationCap,
   GearSix,
   House,
   MagnifyingGlass,
   SidebarSimple,
   Sword,
+  UserCircle,
 } from "@/components/ui/phosphor-icons";
 import Link from "next/link";
 import Image from "next/image";
@@ -52,12 +55,14 @@ export function GuardedLink({
   className,
   ariaCurrent,
   title,
+  ariaLabel,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
   ariaCurrent?: "page";
   title?: string;
+  ariaLabel?: string;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -93,7 +98,14 @@ export function GuardedLink({
 
   return (
     <>
-      <Link href={href} className={className} aria-current={ariaCurrent} title={title} onClick={handleClick}>
+      <Link
+        href={href}
+        className={className}
+        aria-current={ariaCurrent}
+        aria-label={ariaLabel}
+        title={title}
+        onClick={handleClick}
+      >
         {children}
       </Link>
       <Dialog
@@ -169,22 +181,24 @@ function DesktopNavigation({
   const isGameRoute = pathname === "/gioca" || pathname.startsWith("/gioca/");
   return (
     <aside className="desktop-sidebar" aria-label="Navigazione principale">
-      <GuardedLink href="/" className="nav-brand-link">
-        <span className="nav-brand" aria-hidden="true">
-          <Image src="/pieces/cburnett/wN.svg" alt="" width={32} height={32} />
-        </span>
-        <span className="nav-brand-name nav-label">Chess Studio</span>
-      </GuardedLink>
-      <button
-        type="button"
-        className="sidebar-toggle"
-        aria-label={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}
-        aria-expanded={!collapsed}
-        title={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}
-        onClick={onToggle}
-      >
-        <SidebarSimple size={22} weight="regular" aria-hidden="true" />
-      </button>
+      <div className="sidebar-header">
+        <GuardedLink href="/" className="nav-brand-link" ariaLabel="Chess Studio">
+          <span className="nav-brand" aria-hidden="true">
+            <Image src="/pieces/cburnett/wN.svg" alt="" width={32} height={32} />
+          </span>
+          <span className="nav-brand-name nav-label">Chess Studio</span>
+        </GuardedLink>
+        <button
+          type="button"
+          className="sidebar-toggle"
+          aria-label={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Espandi navigazione" : "Comprimi navigazione"}
+          onClick={onToggle}
+        >
+          <SidebarSimple size={22} weight="regular" aria-hidden="true" />
+        </button>
+      </div>
       <nav className="desktop-nav">
         <GuardedLink
           href="/"
@@ -214,51 +228,75 @@ function DesktopNavigation({
           <span className="nav-label">Gioca</span>
         </GuardedLink>
 
-        <GuardedLink
-          href="/analisi"
-          className={`desktop-nav-link${pathname === "/analisi" ? " desktop-nav-link--active" : ""}`}
-          ariaCurrent={pathname === "/analisi" ? "page" : undefined}
-          title={collapsed ? "Analisi" : undefined}
-        >
-          <MagnifyingGlass
-            size={22}
-            weight={pathname === "/analisi" ? "fill" : "regular"}
-            aria-hidden="true"
-          />
-          <span className="nav-label">Analisi</span>
-        </GuardedLink>
-        <GuardedLink
-          href="/studia"
-          className={`desktop-nav-link${pathname.startsWith("/studia") ? " desktop-nav-link--active" : ""}`}
-          ariaCurrent={pathname.startsWith("/studia") ? "page" : undefined}
-          title={collapsed ? "Studia" : undefined}
-        >
-          <GraduationCap
-            size={22}
-            weight={pathname.startsWith("/studia") ? "fill" : "regular"}
-            aria-hidden="true"
-          />
-          <span className="nav-label">Studia</span>
-        </GuardedLink>
-        <GuardedLink
-          href="/storico"
-          className={`desktop-nav-link${pathname === "/storico" ? " desktop-nav-link--active" : ""}`}
-          ariaCurrent={pathname === "/storico" ? "page" : undefined}
-          title={collapsed ? "Storico" : undefined}
-        >
-          <ClockCounterClockwise
-            size={22}
-            weight={pathname === "/storico" ? "fill" : "regular"}
-            aria-hidden="true"
-          />
-          <span className="nav-label">Storico</span>
-        </GuardedLink>
+        <div className="nav-section" role="group" aria-label="Migliora">
+          <span className="nav-section-title" aria-hidden={collapsed}>Migliora</span>
+          <GuardedLink
+            href="/analisi"
+            className={`desktop-nav-link${pathname === "/analisi" ? " desktop-nav-link--active" : ""}`}
+            ariaCurrent={pathname === "/analisi" ? "page" : undefined}
+            ariaLabel="Analisi"
+            title={collapsed ? "Analisi" : undefined}
+          >
+            <MagnifyingGlass
+              size={22}
+              weight={pathname === "/analisi" ? "fill" : "regular"}
+              aria-hidden="true"
+            />
+            <span className="nav-label">Analisi</span>
+          </GuardedLink>
+          <GuardedLink
+            href="/studia"
+            className={`desktop-nav-link${pathname.startsWith("/studia") ? " desktop-nav-link--active" : ""}`}
+            ariaCurrent={pathname.startsWith("/studia") ? "page" : undefined}
+            ariaLabel="Studia"
+            title={collapsed ? "Studia" : undefined}
+          >
+            <GraduationCap
+              size={22}
+              weight={pathname.startsWith("/studia") ? "fill" : "regular"}
+              aria-hidden="true"
+            />
+            <span className="nav-label">Studia</span>
+          </GuardedLink>
+        </div>
 
+        <div className="nav-section" role="group" aria-label="I tuoi dati">
+          <span className="nav-section-title" aria-hidden={collapsed}>I tuoi dati</span>
+          <GuardedLink
+            href="/storico"
+            className={`desktop-nav-link${pathname === "/storico" ? " desktop-nav-link--active" : ""}`}
+            ariaCurrent={pathname === "/storico" ? "page" : undefined}
+            ariaLabel="Storico"
+            title={collapsed ? "Storico" : undefined}
+          >
+            <ClockCounterClockwise
+              size={22}
+              weight={pathname === "/storico" ? "fill" : "regular"}
+              aria-hidden="true"
+            />
+            <span className="nav-label">Storico</span>
+          </GuardedLink>
+          <GuardedLink
+            href="/progressi"
+            className={`desktop-nav-link${pathname === "/progressi" ? " desktop-nav-link--active" : ""}`}
+            ariaCurrent={pathname === "/progressi" ? "page" : undefined}
+            ariaLabel="Progressi"
+            title={collapsed ? "Progressi" : undefined}
+          >
+            <ChartBar
+              size={22}
+              weight={pathname === "/progressi" ? "fill" : "regular"}
+              aria-hidden="true"
+            />
+            <span className="nav-label">Progressi</span>
+          </GuardedLink>
+        </div>
       </nav>
       <GuardedLink
         href="/impostazioni"
         className={`desktop-nav-link${pathname === "/impostazioni" ? " desktop-nav-link--active" : ""}`}
         ariaCurrent={pathname === "/impostazioni" ? "page" : undefined}
+        ariaLabel="Impostazioni"
         title={collapsed ? "Impostazioni" : undefined}
       >
         <GearSix
@@ -268,41 +306,96 @@ function DesktopNavigation({
         />
         <span className="nav-label">Impostazioni</span>
       </GuardedLink>
-      <AuthNavStatus showProfileLink />
+      <AuthNavStatus
+        showProfileLink
+        ProfileLink={GuardedLink}
+        LoginLink={GuardedLink}
+      />
     </aside>
   );
 }
 
 function MobileNavigation({ pathname }: { pathname: string }) {
+  const [moreOpen, setMoreOpen] = useState(false);
   const isGameRoute = pathname === "/gioca" || pathname.startsWith("/gioca/");
-  const items = [
-    { label: "Home", href: "/", Icon: House, active: pathname === "/", tone: "home" },
-    {
-      label: "Gioca",
-      href: "/gioca",
-      Icon: Sword,
-      active: isGameRoute,
-      tone: "bot",
-    },
-    { label: "Analisi", href: "/analisi", Icon: MagnifyingGlass, active: pathname === "/analisi", tone: "analysis" },
-    { label: "Studia", href: "/studia", Icon: GraduationCap, active: pathname.startsWith("/studia"), tone: "study" },
-    { label: "Altro", href: "/impostazioni", Icon: GearSix, active: pathname === "/impostazioni", tone: "settings" },
-  ];
+  const moreActive = ["/storico", "/progressi", "/profilo", "/impostazioni"].some(
+    (href) => pathname === href,
+  );
 
   return (
-    <nav className="mobile-navigation" aria-label="Navigazione principale">
-      {items.map(({ label, href, Icon, active, tone }) => (
+    <>
+      <nav className="mobile-navigation" aria-label="Navigazione principale">
         <GuardedLink
-          key={label}
-          href={href}
-          className={`mobile-nav-link mobile-nav-link--${tone}${active ? " mobile-nav-link--active" : ""}`}
-          ariaCurrent={active ? "page" : undefined}
+          href="/"
+          className={`mobile-nav-link mobile-nav-link--home${pathname === "/" ? " mobile-nav-link--active" : ""}`}
+          ariaCurrent={pathname === "/" ? "page" : undefined}
         >
-          <Icon size={22} weight={active ? "fill" : "regular"} aria-hidden="true" />
-          <span>{label}</span>
+          <House size={22} weight={pathname === "/" ? "fill" : "regular"} aria-hidden="true" />
+          <span>Home</span>
         </GuardedLink>
-      ))}
-    </nav>
+        <GuardedLink
+          href="/gioca"
+          className={`mobile-nav-link mobile-nav-link--bot${isGameRoute ? " mobile-nav-link--active" : ""}`}
+          ariaCurrent={isGameRoute ? "page" : undefined}
+        >
+          <Sword size={22} weight={isGameRoute ? "fill" : "regular"} aria-hidden="true" />
+          <span>Gioca</span>
+        </GuardedLink>
+        <GuardedLink
+          href="/analisi"
+          className={`mobile-nav-link mobile-nav-link--analysis${pathname === "/analisi" ? " mobile-nav-link--active" : ""}`}
+          ariaCurrent={pathname === "/analisi" ? "page" : undefined}
+        >
+          <MagnifyingGlass size={22} weight={pathname === "/analisi" ? "fill" : "regular"} aria-hidden="true" />
+          <span>Analisi</span>
+        </GuardedLink>
+        <GuardedLink
+          href="/studia"
+          className={`mobile-nav-link mobile-nav-link--study${pathname.startsWith("/studia") ? " mobile-nav-link--active" : ""}`}
+          ariaCurrent={pathname.startsWith("/studia") ? "page" : undefined}
+        >
+          <GraduationCap size={22} weight={pathname.startsWith("/studia") ? "fill" : "regular"} aria-hidden="true" />
+          <span>Studia</span>
+        </GuardedLink>
+        <button
+          type="button"
+          className={`mobile-nav-link mobile-nav-link--settings${moreActive ? " mobile-nav-link--active" : ""}`}
+          aria-label="Altro"
+          aria-haspopup="dialog"
+          aria-expanded={moreOpen}
+          onClick={() => setMoreOpen(true)}
+        >
+          <DotsThree size={22} weight={moreActive ? "fill" : "regular"} aria-hidden="true" />
+          <span>Altro</span>
+        </button>
+      </nav>
+      <Dialog open={moreOpen} onOpenChange={setMoreOpen}>
+        <DialogContent className="mobile-more-dialog">
+          <DialogHeader>
+            <DialogTitle>Altro</DialogTitle>
+            <DialogDescription>Storico, progressi, profilo e impostazioni.</DialogDescription>
+          </DialogHeader>
+          <nav className="mobile-more-links" aria-label="Altre pagine">
+            <GuardedLink href="/storico" className="mobile-more-link">
+              <ClockCounterClockwise size={22} aria-hidden="true" />
+              <span>Storico</span>
+            </GuardedLink>
+            <GuardedLink href="/progressi" className="mobile-more-link">
+              <ChartBar size={22} aria-hidden="true" />
+              <span>Progressi</span>
+            </GuardedLink>
+            <GuardedLink href="/profilo" className="mobile-more-link">
+              <UserCircle size={22} aria-hidden="true" />
+              <span>Profilo</span>
+            </GuardedLink>
+            <GuardedLink href="/impostazioni" className="mobile-more-link">
+              <GearSix size={22} aria-hidden="true" />
+              <span>Impostazioni</span>
+            </GuardedLink>
+          </nav>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 

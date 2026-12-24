@@ -12,6 +12,7 @@ export {
   Clock,
   ClockCounterClockwise,
   Crown,
+  DotsThree,
   DotOutline,
   Flag,
   Fire,

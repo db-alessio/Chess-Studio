@@ -41,6 +41,7 @@
     radial-gradient(ellipse at 8% 0%, rgba(242, 177, 79, 0.09), transparent 38%),
     radial-gradient(ellipse at 96% 100%, rgba(232, 116, 90, 0.08), transparent 42%);
   --surface-sidebar: #1d1a17;
+  --nav-active-background: #3a2d1a;
   --surface: #27221d;
   --surface-raised: #322b24;
   --border: rgba(255, 235, 205, 0.08);
@@ -129,6 +130,7 @@
     radial-gradient(ellipse at 8% 0%, rgba(166, 104, 20, 0.08), transparent 38%),
     radial-gradient(ellipse at 96% 100%, rgba(184, 75, 59, 0.06), transparent 42%);
   --surface-sidebar: #ebe4d7;
+  --nav-active-background: #e5d2a8;
   --surface: #fbf8f1;
   --surface-raised: #eee7da;
   --border: rgba(62, 48, 34, 0.14);
@@ -260,8 +262,8 @@ html[data-board="blue"] {
   display: grid;
   min-height: 100dvh;
   grid-template-columns: 224px minmax(0, 1fr);
-  gap: 24px;
-  padding: 20px;
+  gap: 20px;
+  padding: 0 20px 0 0;
 }
 
 .app-shell--collapsed {
@@ -275,24 +277,34 @@ html[data-board="blue"] {
 
 .desktop-sidebar {
   position: sticky;
-  top: 20px;
+  top: 0;
   display: flex;
-  height: calc(100dvh - 40px);
+  height: 100dvh;
   flex-direction: column;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
   background:
     linear-gradient(145deg, rgba(255, 235, 205, 0.025), transparent 46%),
     var(--surface-sidebar);
-  padding: 18px 12px;
-  box-shadow: var(--shadow-card);
+  padding: 16px 12px;
+  box-shadow: none;
+}
+
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-bottom: 8px;
 }
 
 .nav-brand-link {
   display: flex;
+  min-width: 0;
+  flex: 1;
   align-items: center;
   gap: 11px;
-  padding: 0 8px 22px;
+  padding: 0 8px;
   color: var(--text);
   text-decoration: none;
 }
@@ -314,13 +326,32 @@ html[data-board="blue"] {
 .nav-brand-name {
   font-size: 14px;
   font-weight: 740;
+  white-space: nowrap;
   letter-spacing: -0.02em;
 }
 
 .desktop-nav {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 6px;
+  gap: 16px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav-section-title {
+  min-height: 16px;
+  padding: 0 8px 4px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
 }
 
 .desktop-nav-link {
@@ -358,6 +389,7 @@ html[data-board="blue"] {
 }
 
 .desktop-nav-link--active {
+  background: var(--nav-active-background);
   color: var(--accent);
 }
 
@@ -387,6 +419,16 @@ html[data-board="blue"] {
   padding-inline: 0;
 }
 
+.app-shell--collapsed .sidebar-header {
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.app-shell--collapsed .sidebar-header .nav-brand-link {
+  flex: 0 0 auto;
+}
+
 .app-shell--collapsed .sidebar-toggle {
   margin-inline: auto;
 }
@@ -406,6 +448,23 @@ html[data-board="blue"] {
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.app-shell--collapsed .nav-section-title {
+  width: calc(100% - 16px);
+  height: 1px;
+  min-height: 1px;
+  margin: 4px 8px;
+  padding: 0;
+  overflow: hidden;
+  border-top: 1px solid var(--border);
+  color: transparent;
+  line-height: 1;
+}
+
+.app-shell--collapsed .auth-profile-copy,
+.app-shell--collapsed .auth-profile-avatar {
+  display: none;
 }
 
 .desktop-nav-link--disabled {
@@ -1424,8 +1483,8 @@ html[data-board="blue"] {
 @media (max-width: 1199px) and (min-width: 1024px) {
   .app-shell {
     grid-template-columns: 224px minmax(0, 1fr);
-    gap: 18px;
-    padding: 16px;
+    gap: 16px;
+    padding: 0 16px 0 0;
   }
 
   .app-shell--collapsed {
@@ -1433,8 +1492,8 @@ html[data-board="blue"] {
   }
 
   .desktop-sidebar {
-    top: 16px;
-    height: calc(100dvh - 32px);
+    top: 0;
+    height: 100dvh;
   }
 
   .game-layout {
@@ -1516,6 +1575,35 @@ html[data-board="blue"] {
     color: var(--text-secondary);
     font-size: 12px;
     line-height: 1;
+  }
+
+  .mobile-more-dialog {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+    transform: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .mobile-more-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .mobile-more-link {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    color: var(--text);
+    text-decoration: none;
   }
 
   .play-modes-page {
@@ -2185,7 +2273,9 @@ html[data-board="blue"] {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  border-top: 1px solid var(--border);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
   color: var(--text-secondary);
   padding: 8px 10px;
   text-decoration: none;
@@ -2193,6 +2283,54 @@ html[data-board="blue"] {
 
 .auth-nav-status {
   margin-top: auto;
+}
+
+.auth-profile-card {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 8px;
+  min-height: 72px;
+  margin-top: auto;
+}
+
+.auth-profile-avatar {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.auth-profile-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-profile-name {
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-profile-link {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .auth-nav-status form {
@@ -2213,6 +2351,12 @@ html[data-board="blue"] {
 .app-shell--collapsed .auth-nav-status {
   justify-content: center;
   padding-inline: 0;
+}
+
+.app-shell--collapsed .auth-profile-card {
+  display: flex;
+  min-height: 44px;
+  justify-content: center;
 }
 
 .app-shell--collapsed .auth-nav-status button {
