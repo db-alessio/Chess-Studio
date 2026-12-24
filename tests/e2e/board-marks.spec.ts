@@ -91,7 +91,7 @@ test("bot thinking keeps annotations and does not change moves", async ({ page }
   });
   await page.goto("/gioca/bot");
   await page.getByRole("button", { name: "Bianco" }).click();
-  await page.getByRole("button", { name: "Gioca", exact: true }).click();
+  await page.getByRole("button", { name: /Gioca contro/i }).click();
   await page.locator('[data-square="e2"]').click();
   await page.locator('[data-square="e4"]').click();
 

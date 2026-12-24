@@ -42,7 +42,7 @@ test.describe("instructor mode", () => {
 
     await page.goto("/gioca/istruttore");
     await activate(page, page.getByRole("button", { name: "Bianco" }), false);
-    await activate(page, page.getByRole("button", { name: "Gioca", exact: true }), false);
+    await activate(page, page.getByRole("button", { name: /Gioca con/i }), false);
 
     await activate(page, page.locator('[data-square="e2"]'), false);
     await activate(page, page.locator('[data-square="e4"]'), false);
@@ -78,9 +78,9 @@ test.describe("instructor mode", () => {
     await expect(page.getByText("Motore non disponibile")).toHaveCount(0);
     expect(consoleErrors.join("\n")).not.toContain("EngineCancelledError");
 
-    await activate(page, page.getByRole("button", { name: "Nuova partita" }), false);
+    await activate(page, page.getByRole("button", { name: "Nuova", exact: true }), false);
     await activate(page, page.getByRole("button", { name: "Bianco" }), false);
-    await activate(page, page.getByRole("button", { name: "Gioca", exact: true }), false);
+    await activate(page, page.getByRole("button", { name: /Gioca con/i }), false);
     await activate(page, page.locator('[data-square="d2"]'), false);
     await activate(page, page.locator('[data-square="d4"]'), false);
   });
@@ -90,8 +90,8 @@ test.describe("instructor mode", () => {
     await page.goto("/gioca/istruttore");
     await expect(page.locator("#instructor-elo")).toBeVisible();
     await activate(page, page.getByRole("button", { name: "Bianco" }), true);
-    await activate(page, page.getByRole("button", { name: "Gioca", exact: true }), true);
-    await expect(page.locator(".instructor-speech-slot")).toBeVisible();
+    await activate(page, page.getByRole("button", { name: /Gioca con/i }), true);
+    await expect(page.locator(".game-comment-card")).toBeVisible();
   });
 });
 
@@ -110,7 +110,7 @@ test("simple bot has no instructor and uses the canonical Stockfish files", asyn
   await page.goto("/gioca/bot");
   await expect(page.locator(".instructor-card")).toHaveCount(0);
   await page.getByRole("button", { name: "Bianco" }).click();
-  await page.getByRole("button", { name: "Gioca", exact: true }).click();
+  await page.getByRole("button", { name: /Gioca contro/i }).click();
   await page.locator('[data-square="e2"]').click();
   await page.locator('[data-square="e4"]').click();
 

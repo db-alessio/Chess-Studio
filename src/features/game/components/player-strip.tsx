@@ -185,7 +185,7 @@ export function PlayerStrip({
         {isWinner ? (
           <Badge className="winner-badge">Vincitore</Badge>
         ) : isActive ? (
-          <span className="active-turn"><span /> {isThinking ? "Sta pensando…" : "Tocca a lui"}</span>
+          <span className="active-turn"><span /> {isThinking ? "Sta pensando…" : name === "Tu" ? "Tocca a te" : "Tocca a lui"}</span>
         ) : isGameOver ? (
           <span className="finished-label">Partita terminata</span>
         ) : null}

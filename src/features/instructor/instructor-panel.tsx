@@ -208,6 +208,99 @@ export function InstructorPanel({
     speech = busy ? "Sto analizzando la mossa…" : persona.greeting;
   }
 
+  if (compact) {
+    return (
+      <div className="instructor-compact">
+        <div className="instructor-persona-list" role="radiogroup" aria-label="Istruttore">
+          {PERSONAS.map((option) => (
+            <button
+              type="button"
+              key={option.id}
+              role="radio"
+              aria-checked={persona.id === option.id}
+              className={cn(
+                "instructor-persona-choice",
+                persona.id === option.id && "instructor-persona-choice--active",
+              )}
+              onClick={() => onEloChange(option.elo)}
+            >
+              <InstructorAvatar persona={option} />
+              <span>{option.id === "gino" ? "Gino" : option.name.split(" ")[0]}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="instructor-selected-card">
+          <strong>{persona.name}</strong>
+          <span>{persona.title}</span>
+          <p>{persona.greeting}</p>
+          <label htmlFor="instructor-elo" className="instructor-level-label">
+            <span>Elo dell&apos;istruttore</span>
+            <strong>{elo} Elo</strong>
+          </label>
+          <input
+            id="instructor-elo"
+            className="instructor-slider"
+            type="range"
+            min={persona.eloMin}
+            max={persona.eloMax}
+            step={100}
+            value={elo}
+            onChange={(event) => onEloChange(Number(event.target.value))}
+          />
+        </div>
+
+        <div className="instructor-simple-row">
+          <label htmlFor="instructor-opening">Apertura</label>
+          <select
+            id="instructor-opening"
+            className="instructor-select"
+            value={opening?.id ?? ""}
+            onChange={(event) => onOpeningChange(event.target.value)}
+          >
+            <option value="">Partita libera</option>
+            <optgroup label="Con il Bianco">
+              {OPENINGS.filter((item) => item.side === "w").map((item) => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </optgroup>
+            <optgroup label="Con il Nero">
+              {OPENINGS.filter((item) => item.side === "b").map((item) => (
+                <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </optgroup>
+          </select>
+        </div>
+
+        <div className="instructor-simple-row" role="group" aria-label="Fermami se sbaglio">
+          <span>Fermami se sbaglio</span>
+          <div className="instructor-segments">
+            {GUARD_LEVELS.map((level) => (
+              <Button
+                key={level.id}
+                variant="outline"
+                className="action-button instructor-segment"
+                aria-pressed={guardLevel === level.id}
+                onClick={() => onGuardLevelChange(level.id)}
+              >
+                {level.label}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        <label className="instructor-simple-row instructor-evaluation-row">
+          <span>Barra di valutazione</span>
+          <input
+            type="checkbox"
+            checked={showEvaluation}
+            onChange={(event) => onShowEvaluationChange(event.target.checked)}
+          />
+        </label>
+      </div>
+    );
+  }
+
   return (
     <Card className="game-card instructor-card">
       {!compact && (

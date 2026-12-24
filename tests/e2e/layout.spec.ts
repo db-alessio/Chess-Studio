@@ -35,7 +35,7 @@ test("the instructor board and evaluation bar fit in a 1280x720 viewport", async
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/gioca/istruttore");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("button", { name: "Gioca", exact: true }).click();
+  await page.getByRole("button", { name: /Gioca con/i }).click();
 
   const board = page.getByRole("group", { name: "Scacchiera" });
   await expect(board).toBeVisible();

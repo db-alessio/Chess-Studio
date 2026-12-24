@@ -1087,6 +1087,99 @@ html[data-board="blue"] {
   padding: 0 0 12px;
 }
 
+.game-panel {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.game-panel-header {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.game-panel-opponent {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-panel-opponent > .bot-avatar,
+.game-panel-opponent > .evil-avatar,
+.game-panel-opponent > .grandmaster-avatar,
+.game-panel-opponent > .instructor-avatar {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+}
+
+.game-panel-opponent > div:last-child {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-panel-opponent strong {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-panel-opponent span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.game-panel-options {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 0;
+}
+
+.game-comment-card {
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-raised);
+  padding: 8px;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.game-comment-card p {
+  margin: 0;
+}
+
+.game-moves-middle {
+  min-height: 0;
+}
+
+.game-footer-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.game-footer-actions .action-button {
+  min-width: 0;
+  flex-direction: column;
+  height: 44px;
+  gap: 2px;
+  padding: 4px 2px;
+  font-size: 12px;
+}
+
 .panel-heading {
   margin-bottom: 16px;
 }
@@ -1114,9 +1207,9 @@ html[data-board="blue"] {
 }
 
 .setup-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px;
 }
 
 .setup-panel .panel-heading {
@@ -1124,9 +1217,10 @@ html[data-board="blue"] {
 }
 
 .setup-panel > .side-panel-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: block;
+  overflow-y: auto;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
 }
 
 .setup-group {
@@ -1190,6 +1284,136 @@ html[data-board="blue"] {
 .compact-option:hover {
   border-color: var(--text-secondary);
   color: var(--text);
+}
+
+.opponent-accordion {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.opponent-accordion-section {
+  border-bottom: 1px solid var(--border);
+}
+
+.opponent-accordion-trigger {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  grid-template-columns: minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.opponent-range {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.opponent-accordion-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 0 8px;
+}
+
+.opponent-row {
+  display: grid;
+  width: 100%;
+  min-height: 56px;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  padding: 4px 8px 4px 4px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.opponent-row:hover {
+  background: var(--surface-raised);
+}
+
+.opponent-row--selected {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-raised));
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.opponent-row-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opponent-row-copy strong {
+  font-size: 14px;
+}
+
+.opponent-row-copy > span {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opponent-row-elo {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.opponent-disclaimer {
+  margin: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.opponent-engine {
+  gap: 8px;
+  padding: 8px 4px 12px;
+}
+
+.setup-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+
+.setup-footer-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+
+.setup-color {
+  min-width: 0;
+}
+
+.setup-time {
+  min-width: 0;
+}
+
+.setup-time .time-control-trigger {
+  width: 100%;
 }
 
 .compact-option--active {
@@ -2415,9 +2639,106 @@ html[data-board="blue"] {
   line-height: 1.2;
 }
 
+.instructor-compact {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.instructor-compact .instructor-persona-list {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.instructor-persona-choice {
+  display: flex;
+  min-width: 0;
+  min-height: 72px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.instructor-persona-choice .instructor-avatar {
+  width: 56px;
+  height: 56px;
+}
+
+.instructor-persona-choice .instructor-avatar-svg {
+  width: 56px;
+  height: 56px;
+}
+
+.instructor-persona-choice--active {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface-raised));
+  box-shadow: inset 0 -3px 0 var(--primary);
+}
+
+.instructor-selected-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  padding: 12px;
+  box-shadow: 0 8px 20px rgba(20, 17, 15, 0.08);
+}
+
+.instructor-selected-card > strong {
+  font-size: 16px;
+}
+
+.instructor-selected-card > span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.instructor-selected-card p {
+  margin: 4px 0 8px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.instructor-simple-row {
+  display: grid;
+  min-height: 44px;
+  grid-template-columns: minmax(112px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+  color: var(--text);
+  font-size: 12px;
+}
+
+.instructor-simple-row .instructor-segments {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.instructor-evaluation-row {
+  grid-template-columns: minmax(0, 1fr) 44px;
+  justify-items: end;
+}
+
 @media (max-width: 600px) {
   .instructor-persona-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .instructor-compact .instructor-persona-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .bot-card-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));

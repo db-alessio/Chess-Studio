@@ -7,6 +7,8 @@ import {
   Plus,
   ArrowUUpLeft,
   ArrowsLeftRight,
+  GearSix,
+  Crown,
 } from "@/components/ui/phosphor-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -62,6 +64,7 @@ import {
   type PlayerMoveBook,
 } from "./grandmasters";
 import { countryFor, opponentNameAndElo } from "./opponent-info";
+import { BOT_RANKS, botRankForElo, type BotRankId } from "./bot-ranks";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -70,7 +73,6 @@ import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSna
 import { TimeControlPicker } from "./components/time-control-picker";
 import { useSettings } from "@/features/settings";
 import { EvalBar, getWhitePerspectiveScore, type EvalScore } from "@/components/ui/eval-bar";
-import { buildComment, buildRepertoireNote } from "@/features/instructor/comments";
 
 type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
@@ -122,6 +124,14 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [selectedBotId, setSelectedBotId] = useState(() => {
     if (typeof window === "undefined") return "pino";
     return localStorage.getItem("chess-studio-selected-bot") ?? "pino";
+  });
+  type OpponentSection = BotRankId | "campioni" | "motore" | "evil";
+  const [openOpponentSection, setOpenOpponentSection] = useState<OpponentSection>(() => {
+    if (opponentKind === "engine") return "motore";
+    if (selectedBotId === "evil") return "evil";
+    if (selectedBotId.startsWith("grandmaster:")) return "campioni";
+    const selected = getBotById(selectedBotId);
+    return botRankForElo(selected.elo);
   });
   const [engineElo, setEngineElo] = useState<number | "max">(() =>
     typeof window === "undefined"
@@ -924,12 +934,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   const topColor: Color = previewIsFlipped ? "w" : "b";
   const bottomColor: Color = oppositeColor(topColor);
-  const opponentColor = botColor;
-  let instructorSpeech = persona.greeting;
-  if (lastHumanReview) {
-    const repertoireNote = buildRepertoireNote(persona, lastHumanReview.repertoire, opening);
-    instructorSpeech = repertoireNote || buildComment(persona, lastHumanReview);
-  }
 
   return (
     <main className="game-workspace">
@@ -943,13 +947,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
         <div className="game-layout">
           <section className="board-column" aria-label="Partita">
-            {mode === "instructor" && isStarted && (
-              <div className={`instructor-speech-slot${opponentColor === topColor ? " instructor-speech-slot--tailed" : ""}`}>
-                <div className="instructor-speech-bubble" aria-live="polite">
-                  {instructorSpeech}
-                </div>
-              </div>
-            )}
             <PlayerStrip
               color={topColor}
               isActive={isStarted && outcome.type === "active" && outcome.turn === topColor}
@@ -975,11 +972,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               clockRunning={clock?.running === true && clock.moving === topColor && isStarted && !isGameOver}
               onClockTimeout={setTimedOutColor}
             />
-            {mode === "bot" && isStarted && botComments && opponentKind === "bot" && botSpeech && (
-              <div className="bot-speech-bubble" role="status" aria-live="polite">
-                {botSpeech}
-              </div>
-            )}
 
             {mode === "instructor" && showEvaluation && isStarted ? (
               <div className="instructor-board-with-eval">
@@ -1084,266 +1076,216 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 aria-label="Nuova partita"
               >
                 <div className="panel-heading">
-                  <h2>Nuova partita</h2>
+                  <h2>{mode === "bot" ? "Scegli l'avversario" : "Scegli l'istruttore"}</h2>
                 </div>
 
-                <div className="side-panel-body">
-                {mode === "bot" ? (
-                  <>
-                  <div className="setup-group bot-opponent-choice">
-                    <fieldset>
-                      <legend>Avversario</legend>
-                      <div className="bot-kind-cards">
-                        {(["bot", "engine"] as const).map((kind) => (
-                          <button
-                            type="button"
-                            key={kind}
-                            className={`bot-kind-card${opponentKind === kind ? " bot-kind-card--active" : ""}`}
-                            aria-pressed={opponentKind === kind}
-                            onClick={() => {
-                              setOpponentKind(kind);
-                              try {
-                                localStorage.setItem("chess-studio-opponent-kind", kind);
-                              } catch {}
-                            }}
-                          >
-                            {kind === "bot" ? "Bot" : "Motore"}
-                          </button>
-                        ))}
-                      </div>
-                    </fieldset>
+                <div className="side-panel-body setup-scroll">
+                  {mode === "bot" ? (
+                    <div className="opponent-accordion" role="radiogroup" aria-label="Avversario">
+                      {BOT_RANKS.map((rank) => {
+                        const bots = CHESS_BOTS.filter((bot) => botRankForElo(bot.elo) === rank.id);
+                        if (bots.length === 0) return null;
+                        const open = openOpponentSection === rank.id;
+                        return (
+                          <section className="opponent-accordion-section" key={rank.id}>
+                            <button
+                              type="button"
+                              className="opponent-accordion-trigger"
+                              aria-expanded={open}
+                              onClick={() => setOpenOpponentSection(open ? rank.id : rank.id)}
+                            >
+                              <span>{rank.label}</span>
+                              <span className="opponent-range">{rank.range}</span>
+                              <span aria-hidden="true">{open ? "−" : "+"}</span>
+                            </button>
+                            {open && (
+                              <div className="opponent-accordion-content">
+                                {bots.map((bot) => (
+                                  <button
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={opponentKind === "bot" && selectedBotId === bot.id}
+                                    key={bot.id}
+                                    className={`opponent-row${opponentKind === "bot" && selectedBotId === bot.id ? " opponent-row--selected" : ""}`}
+                                    onClick={() => {
+                                      setOpponentKind("bot");
+                                      setSelectedBotId(bot.id);
+                                      try {
+                                        localStorage.setItem("chess-studio-opponent-kind", "bot");
+                                        localStorage.setItem("chess-studio-selected-bot", bot.id);
+                                      } catch {}
+                                    }}
+                                  >
+                                    <BotAvatar bot={bot} />
+                                    <span className="opponent-row-copy">
+                                      <strong>{bot.name}</strong>
+                                      <span>{bot.style}</span>
+                                    </span>
+                                    <span className="opponent-row-elo">Elo {bot.elo}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </section>
+                        );
+                      })}
 
-                    {opponentKind === "bot" ? (
-                      <>
-                        <div className="bot-card-list" role="radiogroup" aria-label="Bot">
-                          {CHESS_BOTS.map((bot) => (
-                            <button
-                              type="button"
-                              key={bot.id}
-                              className={`bot-card${selectedBotId === bot.id ? " bot-card--active" : ""}`}
-                              role="radio"
-                              aria-checked={selectedBotId === bot.id}
-                              onClick={() => {
-                                setSelectedBotId(bot.id);
-                                try {
-                                  localStorage.setItem("chess-studio-selected-bot", bot.id);
-                                } catch {}
-                              }}
-                            >
-                              <BotAvatar bot={bot} />
-                              <span className="bot-card-name">{bot.name}</span>
-                              <span className="bot-card-elo">Elo {bot.elo}</span>
-                              <span className="bot-card-style">{bot.style}</span>
-                            </button>
-                          ))}
-                          {evilUserId && (
-                            <button
-                              type="button"
-                              className={`bot-card evil-card${selectedBotId === "evil" ? " bot-card--active" : ""}`}
-                              role="radio"
-                              aria-checked={selectedBotId === "evil"}
-                              onClick={() => {
-                                setSelectedBotId("evil");
-                                try {
-                                  localStorage.setItem("chess-studio-selected-bot", "evil");
-                                } catch {}
-                                void loadEvilData();
-                              }}
-                            >
-                              <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
-                              <span className="bot-card-name">{evilName}</span>
-                              <span className="bot-card-elo">
-                                {evilEstimate.provisional ? "Stima provvisoria" : "Elo Chess Studio"} {evilEstimate.elo}
-                              </span>
-                              <span className="bot-card-style">
-                                Ripete le tue mosse nelle posizioni che hai già giocato, poi gioca al tuo livello
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                        <fieldset className="grandmaster-section">
-                          <legend>Grandi giocatori</legend>
-                          <div className="grandmaster-card-list">
+                      <section className="opponent-accordion-section">
+                        <button type="button" className="opponent-accordion-trigger" aria-expanded={openOpponentSection === "campioni"} onClick={() => setOpenOpponentSection("campioni")}>
+                          <span>Campioni</span><span aria-hidden="true">{openOpponentSection === "campioni" ? "−" : "+"}</span>
+                        </button>
+                        {openOpponentSection === "campioni" && (
+                          <div className="opponent-accordion-content">
+                            <p className="opponent-disclaimer">Simulazione, non affiliata al giocatore</p>
                             {GRANDMASTER_BOTS.map((bot) => {
                               const id = `grandmaster:${bot.id}`;
                               const arriving = grandmasterBooks[bot.id] === null;
                               return (
                                 <button
                                   type="button"
-                                  key={bot.id}
-                                  className={`grandmaster-card${selectedBotId === id ? " bot-card--active" : ""}`}
                                   role="radio"
-                                  aria-checked={selectedBotId === id}
+                                  aria-checked={opponentKind === "bot" && selectedBotId === id}
+                                  key={bot.id}
+                                  className={`opponent-row${opponentKind === "bot" && selectedBotId === id ? " opponent-row--selected" : ""}`}
                                   onClick={() => {
+                                    setOpponentKind("bot");
                                     setSelectedBotId(id);
                                     void loadGrandmasterBook(bot.id);
+                                    try {
+                                      localStorage.setItem("chess-studio-opponent-kind", "bot");
+                                      localStorage.setItem("chess-studio-selected-bot", id);
+                                    } catch {}
                                   }}
                                 >
                                   <GrandmasterAvatar bot={bot} />
-                                  <span className="grandmaster-name">Bot {bot.name}</span>
-                                  <span className="grandmaster-elo">Elo {bot.elo}</span>
-                                  {arriving && <span className="grandmaster-arriving">In arrivo</span>}
-                                  <span className="grandmaster-note">Simulazione, non affiliata al giocatore</span>
+                                  <span className="opponent-row-copy">
+                                    <strong>Bot {bot.name}</strong>
+                                    {arriving && <span className="grandmaster-arriving">In arrivo</span>}
+                                  </span>
+                                  <span className="opponent-row-elo">Elo {bot.elo}</span>
                                 </button>
                               );
                             })}
                           </div>
-                        </fieldset>
-                      </>
-                    ) : (
-                      <div className="engine-choice">
-                        <label htmlFor="engine-elo">
-                          Elo: <strong>{engineElo === "max" ? "Massima" : engineElo}</strong>
-                        </label>
-                        <input
-                          id="engine-elo"
-                          type="range"
-                          min={ENGINE_ELO_MIN}
-                          max={ENGINE_ELO_MAX}
-                          step={50}
-                          value={engineElo === "max" ? ENGINE_ELO_MAX : engineElo}
-                          disabled={engineElo === "max"}
-                          onChange={(event) => {
-                            const elo = Number(event.target.value);
-                            setEngineElo(elo);
-                            try {
-                              localStorage.setItem("chess-studio-engine-elo", String(elo));
-                            } catch {}
-                          }}
-                        />
-                        <button
-                          type="button"
-                          className={`engine-max${engineElo === "max" ? " engine-max--active" : ""}`}
-                          aria-pressed={engineElo === "max"}
-                          onClick={() => {
-                            const next: number | "max" = engineElo === "max" ? 1500 : "max";
-                            setEngineElo(next);
-                            try {
-                              localStorage.setItem("chess-studio-engine-elo", String(next));
-                            } catch {}
-                          }}
-                        >
-                          Massima
+                        )}
+                      </section>
+
+                      <section className="opponent-accordion-section">
+                        <button type="button" className="opponent-accordion-trigger" aria-expanded={openOpponentSection === "motore"} onClick={() => setOpenOpponentSection("motore")}>
+                          <span>Motore</span><span aria-hidden="true">{openOpponentSection === "motore" ? "−" : "+"}</span>
                         </button>
-                      </div>
-                    )}
-                  </div>
-                  <fieldset className="setup-group">
-                    <legend>Il tuo colore</legend>
-                    <div className="compact-picker" role="radiogroup" aria-label="Colore del giocatore">
-                      {([
-                        ["w", "Bianco"],
-                        ["random", "Casuale"],
-                        ["b", "Nero"],
-                      ] as const).map(([value, label]) => (
-                        <button
-                          type="button"
-                          role="radio"
-                          key={value}
-                          className={
-                            botColorChoice === value
-                              ? "compact-option compact-option--active"
-                              : "compact-option"
-                          }
-                          aria-checked={botColorChoice === value}
-                          onClick={() => setBotColorChoice(value)}
-                        >
-                          {value === "w" ? (
-                            <Image src="/pieces/cburnett/wK.svg" alt="" width={22} height={22} aria-hidden="true" />
-                          ) : value === "b" ? (
-                            <Image src="/pieces/cburnett/bK.svg" alt="" width={22} height={22} aria-hidden="true" />
-                          ) : (
-                            <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
+                        {openOpponentSection === "motore" && (
+                          <div className="opponent-accordion-content opponent-engine">
+                            <label htmlFor="engine-elo">Elo: <strong>{engineElo === "max" ? "Massima" : engineElo}</strong></label>
+                            <input
+                              id="engine-elo"
+                              type="range"
+                              min={ENGINE_ELO_MIN}
+                              max={ENGINE_ELO_MAX}
+                              step={50}
+                              value={engineElo === "max" ? ENGINE_ELO_MAX : engineElo}
+                              onChange={(event) => {
+                                const elo = Number(event.target.value);
+                                setEngineElo(elo);
+                                setOpponentKind("engine");
+                                try {
+                                  localStorage.setItem("chess-studio-opponent-kind", "engine");
+                                  localStorage.setItem("chess-studio-engine-elo", String(elo));
+                                } catch {}
+                              }}
+                            />
+                            <button type="button" className={`engine-max${engineElo === "max" ? " engine-max--active" : ""}`} aria-pressed={engineElo === "max"} onClick={() => {
+                              const next: number | "max" = engineElo === "max" ? 1500 : "max";
+                              setEngineElo(next);
+                              setOpponentKind("engine");
+                              try {
+                                localStorage.setItem("chess-studio-opponent-kind", "engine");
+                                localStorage.setItem("chess-studio-engine-elo", next === "max" ? "max" : String(next));
+                              } catch {}
+                            }}>Massima</button>
+                          </div>
+                        )}
+                      </section>
+
+                      {evilUserId && (
+                        <section className="opponent-accordion-section">
+                          <button type="button" className="opponent-accordion-trigger" aria-expanded={openOpponentSection === "evil"} onClick={() => setOpenOpponentSection("evil")}>
+                            <span>Sfida te stesso</span><span aria-hidden="true">{openOpponentSection === "evil" ? "−" : "+"}</span>
+                          </button>
+                          {openOpponentSection === "evil" && (
+                            <div className="opponent-accordion-content">
+                              <button type="button" role="radio" aria-checked={opponentKind === "bot" && selectedBotId === "evil"} className={`opponent-row${opponentKind === "bot" && selectedBotId === "evil" ? " opponent-row--selected" : ""}`} onClick={() => {
+                                setOpponentKind("bot");
+                                setSelectedBotId("evil");
+                                void loadEvilData();
+                                try {
+                                  localStorage.setItem("chess-studio-opponent-kind", "bot");
+                                  localStorage.setItem("chess-studio-selected-bot", "evil");
+                                } catch {}
+                              }}>
+                                <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                                <span className="opponent-row-copy"><strong>{evilName}</strong><span>Ripete le tue mosse nelle posizioni già giocate</span></span>
+                                <span className="opponent-row-elo">Elo {evilEstimate.elo}</span>
+                              </button>
+                            </div>
                           )}
-                          <span>{label}</span>
-                        </button>
-                      ))}
+                        </section>
+                      )}
                     </div>
-                  </fieldset>
-                  <TimeControlPicker
-                    value={timeControlId}
-                    onChange={(control) => setTimeControlId(control.id)}
-                  />
-                  {opponentKind === "bot" && (
-                    <label className="bot-comments-toggle">
-                      <span>Commenti del bot</span>
-                      <input
-                        type="checkbox"
-                        checked={botComments}
-                        onChange={(event) => {
-                          setBotComments(event.target.checked);
-                          try {
-                            localStorage.setItem("chess-studio-bot-comments", String(event.target.checked));
-                          } catch {}
-                        }}
-                      />
-                    </label>
+                  ) : (
+                    <InstructorPanel
+                      elo={instructorElo}
+                      onEloChange={setInstructorElo}
+                      eloLocked={false}
+                      persona={persona}
+                      guardLevel={guardLevel}
+                      onGuardLevelChange={setGuardLevel}
+                      opening={opening}
+                      onOpeningChange={setOpeningId}
+                      moveCount={0}
+                      humanReview={null}
+                      botReview={null}
+                      reviews={[]}
+                      hideBestMove={false}
+                      busy={false}
+                      error={null}
+                      onRetry={instructor.retry}
+                      showEvaluation={showEvaluation}
+                      onShowEvaluationChange={changeShowEvaluation}
+                      gameOutcome={instructorGameOutcome}
+                      compact
+                    />
                   )}
-                  </>
-                ) : (
-                  <>
-                  <InstructorPanel
-                    elo={instructorElo}
-                    onEloChange={setInstructorElo}
-                    eloLocked={false}
-                    persona={persona}
-                    guardLevel={guardLevel}
-                    onGuardLevelChange={setGuardLevel}
-                    opening={opening}
-                    onOpeningChange={setOpeningId}
-                    moveCount={0}
-                    humanReview={null}
-                    botReview={null}
-                    reviews={[]}
-                    hideBestMove={false}
-                    busy={false}
-                    error={null}
-                    onRetry={instructor.retry}
-                    showEvaluation={showEvaluation}
-                    onShowEvaluationChange={changeShowEvaluation}
-                    gameOutcome={instructorGameOutcome}
-                    compact
-                  />
-                  <fieldset className="setup-group">
-                    <legend>Il tuo colore</legend>
-                    <div className="compact-picker" role="radiogroup" aria-label="Colore del giocatore">
-                      {([
-                        ["w", "Bianco"],
-                        ["random", "Casuale"],
-                        ["b", "Nero"],
-                      ] as const).map(([value, label]) => (
-                        <button
-                          type="button"
-                          role="radio"
-                          key={value}
-                          className={
-                            botColorChoice === value
-                              ? "compact-option compact-option--active"
-                              : "compact-option"
-                          }
-                          aria-checked={botColorChoice === value}
-                          onClick={() => setBotColorChoice(value)}
-                        >
-                          {value === "w" ? (
-                            <Image src="/pieces/cburnett/wK.svg" alt="" width={22} height={22} aria-hidden="true" />
-                          ) : value === "b" ? (
-                            <Image src="/pieces/cburnett/bK.svg" alt="" width={22} height={22} aria-hidden="true" />
-                          ) : (
-                            <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
-                          )}
-                          <span>{label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </fieldset>
-                  </>
-                )}
                 </div>
 
-                <div className="side-panel-footer">
+                <div className="setup-footer">
+                  <div className="setup-footer-options">
+                    <fieldset className="setup-group setup-color">
+                      <legend>Colore</legend>
+                      <div className="compact-picker" role="radiogroup" aria-label="Colore del giocatore">
+                        {(["w", "random", "b"] as const).map((value) => (
+                          <button
+                            type="button"
+                            role="radio"
+                            key={value}
+                            className={botColorChoice === value ? "compact-option compact-option--active" : "compact-option"}
+                            aria-label={value === "w" ? "Bianco" : value === "b" ? "Nero" : "Casuale"}
+                            aria-checked={botColorChoice === value}
+                            onClick={() => setBotColorChoice(value)}
+                          >
+                            {value === "w" ? <Image src="/pieces/cburnett/wK.svg" alt="" width={20} height={20} aria-hidden="true" /> : value === "b" ? <Image src="/pieces/cburnett/bK.svg" alt="" width={20} height={20} aria-hidden="true" /> : <ArrowsLeftRight size={18} weight="duotone" aria-hidden="true" />}
+                          </button>
+                        ))}
+                      </div>
+                    </fieldset>
+                    {mode === "bot" && <div className="setup-time"><TimeControlPicker value={timeControlId} onChange={(control) => setTimeControlId(control.id)} /></div>}
+                  </div>
+                  {mode === "bot" && opponentKind === "bot" && (
+                    <label className="bot-comments-toggle"><span>Commenti del bot</span><input type="checkbox" checked={botComments} onChange={(event) => { setBotComments(event.target.checked); try { localStorage.setItem("chess-studio-bot-comments", String(event.target.checked)); } catch {} }} /></label>
+                  )}
                   <Button className="play-button" onClick={() => void startBotGame()}>
                     <Play weight="duotone" aria-hidden="true" />
-                    Gioca
+                    {mode === "bot" ? `Gioca contro ${previewOpponent.name}` : `Gioca con ${persona.name}`}
                   </Button>
                 </div>
               </section>
@@ -1354,20 +1296,48 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 className="side-panel game-panel"
                 aria-label="Partita"
               >
-                <div className="panel-heading">
-                  <h2>Mosse</h2>
-                </div>
-                <div className="side-panel-middle">
-                  {mode === "instructor" && (
-                    <div className="side-panel-guard">
-                      {instructor.error ? (
+                  <header className="game-panel-header">
+                    <div className="game-panel-opponent">
+                      {mode === "instructor" ? (
+                        <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
+                      ) : opponentKind === "bot" ? (
+                        evilSelected
+                          ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
+                          : grandmaster
+                            ? <GrandmasterAvatar bot={grandmaster} />
+                            : <BotAvatar bot={selectedBot} />
+                      ) : (
+                        <Crown size={40} weight="duotone" aria-hidden="true" />
+                      )}
+                      <div>
+                        <strong>{previewOpponent.name}</strong>
+                        {previewOpponent.elo !== undefined && <span>Elo {previewOpponent.elo}</span>}
+                        {(selectedOpening?.name || opening?.name) && (
+                          <span>{(selectedOpening ?? opening)?.name}</span>
+                        )}
+                      </div>
+                    </div>
+                    {mode === "instructor" && (
+                      <Button
+                        variant="outline"
+                        className="game-panel-options"
+                        aria-label="Opzioni"
+                        onClick={() => setIsInstructorOptionsOpen(true)}
+                      >
+                        <GearSix size={20} weight="duotone" aria-hidden="true" />
+                      </Button>
+                    )}
+                  </header>
+                  <div className="game-comment-card" aria-live="polite">
+                    {mode === "instructor" ? (
+                      instructor.error ? (
                         <div className="guard-banner guard-banner--checking" role="alert">
                           <span>{instructor.error}</span>
                           <Button variant="outline" className="action-button guard-button" onClick={instructor.retry}>
                             Riprova
                           </Button>
                         </div>
-                      ) : isStarted && (
+                      ) : isStarted ? (
                         <GuardBanner
                           persona={persona}
                           state={guard}
@@ -1376,17 +1346,20 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                           onSkip={acknowledgeLastHumanMove}
                           onShowBest={() => setThreatVisible(true)}
                         />
-                      )}
-                    </div>
-                  )}
-                  <div className="side-panel-body">
-                    <MoveList
-                      history={history}
-                      reviews={mode === "instructor" ? instructor.reviews : undefined}
-                      showHeading={false}
-                    />
+                      ) : null
+                    ) : botComments && opponentKind === "bot" && botSpeech ? (
+                      <p role="status">{botSpeech}</p>
+                    ) : null}
                   </div>
-                </div>
+                  <div className="side-panel-middle game-moves-middle">
+                    <div className="side-panel-body">
+                      <MoveList
+                        history={history}
+                        reviews={mode === "instructor" ? instructor.reviews : undefined}
+                        showHeading={false}
+                      />
+                    </div>
+                  </div>
                 {isGameOver ? (
                   <div className={`side-panel-footer result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>
                     <p>Esito</p>
@@ -1401,61 +1374,34 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                         {saveStatus.status === "signed-out" && <a href="/accedi?next=/storico">Accedi per salvare le tue partite</a>}
                       </div>
                     )}
-                    <Button className="play-button" onClick={startNewGame}>
-                      <Plus weight="duotone" aria-hidden="true" />
-                      Nuova partita
-                    </Button>
                     {history.length > 0 && (
                       <Button className="play-button" onClick={analyzeFinishedGame}>
                         Analizza partita
                       </Button>
                     )}
+                    <Button variant="outline" className="action-button" onClick={startNewGame}>
+                      <Plus weight="duotone" aria-hidden="true" />
+                      Nuova partita
+                    </Button>
                   </div>
                 ) : (
-                  <div className="side-panel-footer">
-                    <div className="game-actions">
-                      <Button className="new-game-button" onClick={startNewGame}>
-                        <Plus weight="duotone" aria-hidden="true" />
-                        Nuova partita
-                      </Button>
-                      <div className="secondary-actions">
-                        {mode === "instructor" && (
-                          <Button
-                            variant="outline"
-                            className="action-button"
-                            onClick={() => setIsInstructorOptionsOpen(true)}
-                          >
-                            Opzioni
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          className="action-button"
-                          onClick={undoCurrentMove}
-                          disabled={history.length === 0}
-                        >
-                          <ArrowUUpLeft weight="duotone" aria-hidden="true" />
-                          Annulla
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="action-button"
-                          onClick={() => setIsFlipped((flipped) => !flipped)}
-                          aria-pressed={isFlipped}
-                        >
-                          <ArrowCounterClockwise weight="duotone" aria-hidden="true" />
-                          Ruota
-                        </Button>
-                        <Button
-                          variant="outline"
-                          className="action-button resign-button"
-                          onClick={() => setIsResignDialogOpen(true)}
-                        >
-                          <Flag weight="duotone" aria-hidden="true" />
-                          Abbandona
-                        </Button>
-                      </div>
-                    </div>
+                  <div className="side-panel-footer game-footer-actions">
+                    <Button variant="outline" className="action-button" onClick={undoCurrentMove} disabled={history.length === 0}>
+                      <ArrowUUpLeft weight="duotone" aria-hidden="true" />
+                      Annulla
+                    </Button>
+                    <Button variant="outline" className="action-button" onClick={() => setIsFlipped((flipped) => !flipped)} aria-pressed={isFlipped}>
+                      <ArrowCounterClockwise weight="duotone" aria-hidden="true" />
+                      Ruota
+                    </Button>
+                    <Button variant="outline" className="action-button" onClick={startNewGame}>
+                      <Plus weight="duotone" aria-hidden="true" />
+                      Nuova
+                    </Button>
+                    <Button variant="outline" className="action-button resign-button" onClick={() => setIsResignDialogOpen(true)}>
+                      <Flag weight="duotone" aria-hidden="true" />
+                      Abbandona
+                    </Button>
                   </div>
                 )}
               </section>
