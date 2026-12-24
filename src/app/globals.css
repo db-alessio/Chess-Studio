@@ -633,6 +633,25 @@ html[data-board="blue"] {
   letter-spacing: 0.08em;
 }
 
+.country-flag {
+  display: inline-grid;
+  width: 18px;
+  height: 12px;
+  flex: 0 0 18px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
+  line-height: 0;
+}
+
+.country-flag img {
+  display: block;
+  width: 18px;
+  height: 12px;
+  object-fit: cover;
+}
+
 .player-avatar--custom > .bot-avatar,
 .player-avatar--custom > .evil-avatar,
 .player-avatar--custom > .grandmaster-avatar,

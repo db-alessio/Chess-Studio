@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { Color } from "@/lib/chess";
 import type { CapturedPieces, CapturablePiece, MaterialSummary } from "@/lib/chess/material";
+import { CountryFlag } from "./country-flag";
+import { getCountryInfo } from "../opponent-info";
 
 const PIECE_LABELS: Record<CapturablePiece, [string, string]> = {
   p: ["pedone", "pedoni"],
@@ -143,10 +145,11 @@ export function PlayerStrip({
       ? Math.max(0, material.advantage)
       : Math.max(0, -material.advantage)
     : 0;
+  const countryName = getCountryInfo(countryCode)?.name;
   return (
     <div
       className={cn("player-strip", isActive && "player-strip--active")}
-      aria-label={`${name}, giocatore ${color === "w" ? "bianco" : "nero"}${elo ? `, Elo ${elo}` : ""}${countryCode ? `, ${countryCode}` : ""}`}
+      aria-label={`${name}, giocatore ${color === "w" ? "bianco" : "nero"}${elo ? `, Elo ${elo}` : ""}${countryName ? `, ${countryName}` : ""}`}
     >
       <div className={cn(
         "player-avatar",
@@ -158,7 +161,7 @@ export function PlayerStrip({
         <div className="player-name-line">
           <span className="player-name">{name}</span>
           {elo !== undefined && <span className="player-elo">({elo})</span>}
-          {countryCode && <span className="player-country">{countryCode}</span>}
+          {countryCode && <CountryFlag countryCode={countryCode} />}
         </div>
         <span className="player-color visually-hidden">{color === "w" ? "BIANCO" : "NERO"}</span>
       </div>
