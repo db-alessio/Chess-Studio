@@ -34,6 +34,8 @@ import { InstructorAvatar } from "@/features/instructor";
 import { CHESS_BOTS } from "@/features/game/bots";
 import { GRANDMASTER_BOTS } from "@/features/game/grandmasters";
 import { PERSONAS } from "@/features/instructor/personas";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { estimateChessStudioElo, type EloGame } from "@/features/game/evil";
 
 type LoadedGame = {
   moves: Move[];
@@ -64,6 +66,7 @@ export function AnalysisScreen() {
   const [isFlipped, setIsFlipped] = useState(initialGame.loaded?.headers.Black === "Tu");
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [userKnownElo, setUserKnownElo] = useState<number | null>(null);
   const [selectedRaw, setSelectedRaw] = useState(-1);
   const [advanced, setAdvanced] = useState(false);
   const [tab, setTab] = useState<"moves" | "summary">("moves");
@@ -110,6 +113,38 @@ export function AnalysisScreen() {
       cancelled = true;
     };
   }, [initialGame]);
+
+  useEffect(() => {
+    const supabase = createSupabaseBrowserClient();
+    if (!supabase) return;
+    let cancelled = false;
+    void supabase
+      .from("games")
+      .select("played_at,result,user_color,opponent_elo")
+      .order("played_at", { ascending: false })
+      .limit(200)
+      .then(({ data }) => {
+        if (cancelled) return;
+        const eloGames: EloGame[] = (data ?? []).flatMap((row) => {
+          if (
+            (row.user_color !== "w" && row.user_color !== "b")
+            || row.opponent_elo === null
+            || (row.result !== "1-0" && row.result !== "0-1" && row.result !== "1/2-1/2")
+          ) return [];
+          return [{
+            playedAt: row.played_at,
+            result: row.result,
+            userColor: row.user_color,
+            opponentElo: row.opponent_elo,
+          }];
+        });
+        const estimate = estimateChessStudioElo(eloGames);
+        setUserKnownElo(estimate.validCount > 0 ? estimate.elo : null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const activeMoves = analysisReady ? moves : null;
   const analysis = useGameAnalysis(activeMoves, initialAnalyses, analysisReady);
@@ -547,6 +582,8 @@ export function AnalysisScreen() {
               elo={ANALYSIS_ELO}
               whiteName={whiteName}
               blackName={blackName}
+              whiteKnownElo={whiteName === "Tu" ? userKnownElo : eloFor(whiteName) ?? null}
+              blackKnownElo={blackName === "Tu" ? userKnownElo : eloFor(blackName) ?? null}
             />
           )}
           </>

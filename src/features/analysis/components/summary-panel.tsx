@@ -3,7 +3,7 @@ import type { Move } from "chess.js";
 import type { MoveReview, PlyAnalysis } from "@/lib/review";
 import { buildDetailedSummary } from "../summary";
 import { MoveRankIcon } from "@/components/ui/move-rank-icon";
-import { estimateEloFromPrecision } from "../estimated-elo";
+import { estimatePerformanceElo } from "../estimated-elo";
 
 const RANKS: readonly MoveRank[] = [
   "brilliant", "great", "best", "excellent", "good", "book",
@@ -18,6 +18,8 @@ export function SummaryPanel({
   elo,
   whiteName,
   blackName,
+  whiteKnownElo,
+  blackKnownElo,
 }: {
   reviews: readonly (MoveReview | null)[];
   status: string;
@@ -26,6 +28,8 @@ export function SummaryPanel({
   elo: number;
   whiteName: string;
   blackName: string;
+  whiteKnownElo: number | null;
+  blackKnownElo: number | null;
 }) {
   const summary = buildDetailedSummary({ moves, reviews, analyses, elo });
   return (
@@ -40,11 +44,13 @@ export function SummaryPanel({
               <strong>{summary[color].accuracy === null ? "—" : `${summary[color].accuracy.toFixed(1)}%`}</strong>
             </div>
             <div title={summary[color].nonBookMoves < 10 ? "Stima su una sola partita" : undefined}>
-              <span>Elo stimato</span>
+              <span>Prestazione stimata</span>
               <strong>
-                {summary[color].accuracy === null || summary[color].nonBookMoves < 10
-                  ? "—"
-                  : estimateEloFromPrecision(summary[color].accuracy)}
+                {estimatePerformanceElo(
+                  color === "w" ? whiteKnownElo : blackKnownElo,
+                  summary[color].accuracy,
+                  summary[color].nonBookMoves,
+                ) ?? "—"}
               </strong>
             </div>
           </div>
