@@ -1,6 +1,7 @@
 import { parsePgn, OPENINGS } from "@/lib/chess";
 import { buildReviews, type PlyAnalysis } from "@/lib/review";
 import { estimateChessStudioElo, type EloGame } from "@/features/game/evil";
+import { gameAccuracy } from "@/features/analysis/accuracy";
 
 export type ProgressFilter = "30" | "90" | "all";
 
@@ -60,7 +61,8 @@ export function calculatePrecisionTimeline(
         : [],
     );
     if (losses.length === 0) return [];
-    const precision = losses.reduce((sum, loss) => sum + (1 - loss) * 100, 0) / losses.length;
+    const precision = gameAccuracy(losses);
+    if (precision === null) return [];
     return [{ date: game.playedAt.slice(0, 10), precision: Math.round(precision) }];
   });
 }

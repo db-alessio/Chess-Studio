@@ -1,34 +1,80 @@
 import { RANK_INFO, type MoveRank } from "@/lib/chess";
-import type { MoveReview } from "@/lib/review";
-import { summarizeGame } from "../summary";
+import type { Move } from "chess.js";
+import type { MoveReview, PlyAnalysis } from "@/lib/review";
+import { buildDetailedSummary } from "../summary";
 import { MoveRankIcon } from "@/components/ui/move-rank-icon";
+import { estimateEloFromPrecision } from "../estimated-elo";
+
+const RANKS: readonly MoveRank[] = [
+  "brilliant", "great", "best", "excellent", "good", "book",
+  "tricky", "inaccuracy", "mistake", "miss", "blunder",
+];
 
 export function SummaryPanel({
   reviews,
   status,
+  moves,
+  analyses,
+  elo,
+  whiteName,
+  blackName,
 }: {
   reviews: readonly (MoveReview | null)[];
   status: string;
+  moves: readonly Move[];
+  analyses: Readonly<Record<string, PlyAnalysis>>;
+  elo: number;
+  whiteName: string;
+  blackName: string;
 }) {
-  const summary = summarizeGame(reviews);
+  const summary = buildDetailedSummary({ moves, reviews, analyses, elo });
   return (
     <div className="analysis-summary">
       {status !== "done" && <p>Analisi in corso</p>}
       {(["w", "b"] as const).map((color) => (
-        <section key={color}>
-          <h3>{color === "w" ? "Bianco" : "Nero"}</h3>
-          <p>Precisione (stima): {summary[color].accuracy === null ? "—" : `${summary[color].accuracy.toFixed(1)}%`}</p>
-          {Object.entries(summary[color].counts).map(([rank, count]) => {
-            if (count === 0) return null;
-            const info = RANK_INFO[rank as MoveRank];
-            return (
-              <p key={rank}>
-                <MoveRankIcon rank={rank as MoveRank} size={18} /> {info.label}: {count}
-              </p>
-            );
-          })}
+        <section className="analysis-summary-player" key={color}>
+          <h3>{color === "w" ? whiteName : blackName}</h3>
+          <div className="analysis-summary-stats">
+            <div>
+              <span>Precisione</span>
+              <strong>{summary[color].accuracy === null ? "—" : `${summary[color].accuracy.toFixed(1)}%`}</strong>
+            </div>
+            <div title={summary[color].nonBookMoves < 10 ? "Stima su una sola partita" : undefined}>
+              <span>Elo stimato</span>
+              <strong>
+                {summary[color].accuracy === null || summary[color].nonBookMoves < 10
+                  ? "—"
+                  : estimateEloFromPrecision(summary[color].accuracy)}
+              </strong>
+            </div>
+          </div>
+
+          <table className="analysis-rank-table">
+            <tbody>
+              {RANKS.map((rank) => (
+                <tr key={rank} className={summary[color].counts[rank] === 0 ? "analysis-rank-row--zero" : undefined}>
+                  <th><MoveRankIcon rank={rank} size={18} /> {RANK_INFO[rank].label}</th>
+                  <td>{summary[color].counts[rank]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="analysis-phase-table">
+            <div><span aria-hidden="true">♙</span><span>Apertura</span><strong>{summary[color].phases.apertura === null ? "—" : `${summary[color].phases.apertura.toFixed(1)}%`}</strong></div>
+            <div><span aria-hidden="true">♞</span><span>Mediogioco</span><strong>{summary[color].phases.mediogioco === null ? "—" : `${summary[color].phases.mediogioco.toFixed(1)}%`}</strong></div>
+            <div><span aria-hidden="true">♔</span><span>Finale</span><strong>{summary[color].phases.finale === null ? "—" : `${summary[color].phases.finale.toFixed(1)}%`}</strong></div>
+            <div><span aria-hidden="true">♞</span><span>Tattica</span><strong>{summary[color].tacticAccuracy === null ? "—" : `${summary[color].tacticAccuracy.toFixed(1)}%`}</strong></div>
+            <div><span aria-hidden="true">♜</span><span>Strategia</span><strong>{summary[color].strategyAccuracy === null ? "—" : `${summary[color].strategyAccuracy.toFixed(1)}%`}</strong></div>
+          </div>
         </section>
       ))}
+      <nav className="analysis-study-links" aria-label="Collegamenti allo studio">
+        <a href="/studia/aperture">Aperture</a>
+        <a href="/studia/mediogioco">Mediogioco</a>
+        <a href="/studia/finali">Finali</a>
+        <a href="/studia/tattiche">Tattiche</a>
+      </nav>
     </div>
   );
 }

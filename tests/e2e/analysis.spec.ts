@@ -18,7 +18,7 @@ test("PGN paste analyses Fool's mate and summary", async ({ page }, testInfo) =>
   await expect(page.locator(".analysis-move-row button").filter({ hasText: "g4" }))
     .toHaveAttribute("aria-label", "3. g4, Errore grave");
   await page.getByRole("tab", { name: "Riepilogo" }).click();
-  await expect(page.locator(".analysis-summary")).toContainText("Precisione (stima)");
+  await expect(page.locator(".analysis-summary")).toContainText("Precisione");
   expect(errors).toEqual([]);
 });
 
@@ -102,13 +102,12 @@ test("mobile analysis has no horizontal overflow and 44px navigation", async ({ 
   await page.getByLabel("Incolla qui il PGN").fill("1. e4 e5");
   await page.getByRole("button", { name: "Analizza", exact: true }).click();
   await expect(page.getByRole("tab", { name: "Mosse" })).toBeVisible();
-  await page.getByRole("tab", { name: "Grafico" }).click();
   await page.getByRole("tab", { name: "Riepilogo" }).click();
   const overflow = await page.evaluate(() =>
     document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
   expect(overflow).toBe(true);
-  for (const name of ["Prima posizione", "Precedente", "Successiva", "Ultima posizione"]) {
+  for (const name of ["Prima posizione", "Precedente", "Mossa successiva", "Ultima posizione", "Ruota"]) {
     const box = await page.getByRole("button", { name, exact: true }).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(44);
   }

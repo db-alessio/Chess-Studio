@@ -26,6 +26,14 @@ import { SummaryPanel } from "./summary-panel";
 import { PromotionDialog } from "@/features/game/components/promotion-dialog";
 import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
 import { bestMoveArrow } from "../best-move-arrow";
+import { PlayerStrip } from "@/features/game/components/player-strip";
+import { BotAvatar } from "@/features/game/components/bot-avatar";
+import { EvilAvatar } from "@/features/game/components/evil-avatar";
+import { GrandmasterAvatar } from "@/features/game/components/grandmaster-avatar";
+import { InstructorAvatar } from "@/features/instructor";
+import { CHESS_BOTS } from "@/features/game/bots";
+import { GRANDMASTER_BOTS } from "@/features/game/grandmasters";
+import { PERSONAS } from "@/features/instructor/personas";
 
 type LoadedGame = {
   moves: Move[];
@@ -58,7 +66,7 @@ export function AnalysisScreen() {
   const [error, setError] = useState<string | null>(null);
   const [selectedRaw, setSelectedRaw] = useState(-1);
   const [advanced, setAdvanced] = useState(false);
-  const [tab, setTab] = useState<"moves" | "chart" | "summary">("moves");
+  const [tab, setTab] = useState<"moves" | "summary">("moves");
   const [trialIndex, setTrialIndex] = useState<number | null>(null);
   const [trialGame, setTrialGame] = useState<Chess | null>(null);
   const [trialSelected, setTrialSelected] = useState<Square | null>(null);
@@ -348,6 +356,27 @@ export function AnalysisScreen() {
         : analysis.status === "error"
           ? analysis.error ?? "Errore del motore"
           : `Analizzo la mossa ${analysis.progress.done + 1} di ${analysis.progress.total}`;
+  const topColor: Color = isFlipped ? "w" : "b";
+  const bottomColor: Color = topColor === "w" ? "b" : "w";
+  const profileFor = (name: string) => {
+    const standard = CHESS_BOTS.find((bot) => bot.name === name || name.includes(bot.name));
+    if (standard) return <BotAvatar bot={standard} />;
+    const grandmaster = GRANDMASTER_BOTS.find((bot) => name.includes(bot.name));
+    if (grandmaster) return <GrandmasterAvatar bot={grandmaster} />;
+    const instructor = PERSONAS.find((persona) => name.includes(persona.name));
+    if (instructor) return <InstructorAvatar persona={instructor} />;
+    if (/^Evil/i.test(name)) return <EvilAvatar photo={null} name={name.replace(/^Evil\s*/, "")} />;
+    return undefined;
+  };
+  const eloFor = (name: string): number | undefined => {
+    const standard = CHESS_BOTS.find((bot) => bot.name === name || name.includes(bot.name));
+    if (standard) return standard.elo;
+    const grandmaster = GRANDMASTER_BOTS.find((bot) => name.includes(bot.name));
+    if (grandmaster) return grandmaster.elo;
+    const instructor = PERSONAS.find((persona) => name.includes(persona.name));
+    if (instructor) return instructor.elo;
+    return undefined;
+  };
 
   return (
     <main className="analysis-page">
@@ -371,10 +400,21 @@ export function AnalysisScreen() {
 
       <div className="analysis-layout">
         <section className="analysis-board-column" aria-label="Scacchiera di analisi">
-          {trialIndex === null && (
-            <EvalBar score={currentSeriesScore} bottomColor={isFlipped ? "b" : "w"} />
-          )}
-          <GameBoard
+          <PlayerStrip
+            color={topColor}
+            isActive={false}
+            isWinner={false}
+            isGameOver={false}
+            name={topColor === "w" ? whiteName : blackName}
+            elo={eloFor(topColor === "w" ? whiteName : blackName)}
+            countryCode={(topColor === "w" ? whiteName : blackName).toLowerCase().includes("tu") ? "ITA" : undefined}
+            avatar={profileFor(topColor === "w" ? whiteName : blackName)}
+          />
+          <div className="analysis-board-and-eval">
+            {trialIndex === null && (
+              <EvalBar score={currentSeriesScore} bottomColor={isFlipped ? "b" : "w"} />
+            )}
+            <GameBoard
             fen={trialGame?.fen() ?? currentFen}
             flipped={isFlipped}
             isGameOver={trialIndex === null}
@@ -405,17 +445,28 @@ export function AnalysisScreen() {
             selectedSquare={trialIndex !== null ? trialSelected : null}
             turn={trialGame?.turn() ?? (selectedMove?.color === "b" ? "w" : "b")}
             automaticArrows={trialIndex !== null ? [] : arrows}
+            />
+          </div>
+          <PlayerStrip
+            color={bottomColor}
+            isActive={false}
+            isWinner={false}
+            isGameOver={false}
+            name={bottomColor === "w" ? whiteName : blackName}
+            elo={eloFor(bottomColor === "w" ? whiteName : blackName)}
+            countryCode={(bottomColor === "w" ? whiteName : blackName).toLowerCase().includes("tu") ? "ITA" : undefined}
+            avatar={profileFor(bottomColor === "w" ? whiteName : blackName)}
           />
           <div className="analysis-navigation">
-            <Button type="button" onClick={() => setIsFlipped((value) => !value)}>Ruota</Button>
             {trialIndex !== null ? (
               <Button onClick={returnToGame}>Torna alla partita</Button>
             ) : (
               <>
-                <Button onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione">Prima</Button>
-                <Button onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))}>Precedente</Button>
-                <Button onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}>Successiva</Button>
-                <Button onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione">Ultima</Button>
+                <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione"><span aria-hidden="true">⇤</span></Button>
+                <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))} aria-label="Precedente"><span aria-hidden="true">←</span></Button>
+                <Button className="analysis-nav-next" onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}>Mossa successiva</Button>
+                <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione"><span aria-hidden="true">⇥</span></Button>
+                <Button variant="outline" className="analysis-nav-icon" onClick={() => setIsFlipped((value) => !value)} aria-label="Ruota"><span aria-hidden="true">↻</span></Button>
               </>
             )}
           </div>
@@ -447,42 +498,57 @@ export function AnalysisScreen() {
           ) : (
           <>
           <div className="analysis-tabs" role="tablist">
-            {(["moves", "chart", "summary"] as const).map((name) => (
+            {(["moves", "summary"] as const).map((name) => (
               <Button
                 key={name}
                 role="tab"
                 aria-selected={tab === name}
                 onClick={() => setTab(name)}
               >
-                {name === "moves" ? "Mosse" : name === "chart" ? "Grafico" : "Riepilogo"}
+                {name === "moves" ? "Mosse" : "Riepilogo"}
               </Button>
             ))}
           </div>
           {tab === "moves" && (
-            <AnalysisMoveList
-              moves={moves ?? []}
+            <div className="analysis-moves-tab">
+              <MoveDetail
+                review={currentReview}
+                selected={selected}
+                advanced={advanced}
+                isFinished={isFinished}
+                onRetry={() => selected >= 0 && startTrial(selected)}
+                move={selectedMove}
+                previousMove={selected >= 0 ? moves?.[selected - 1] : undefined}
+                analysis={selectedMove ? analysis.analyses[plyKey(selected, selectedMove)] : undefined}
+                elo={ANALYSIS_ELO}
+                isUser={selectedMove?.color === "w" ? whiteName === "Tu" : blackName === "Tu"}
+              />
+              <AnalysisMoveList
+                moves={moves ?? []}
+                reviews={analysis.reviews}
+                selected={selected}
+                onSelect={setSelectedRaw}
+              />
+              <EvalChart
+                data={series}
+                selected={selected}
+                onSelect={setSelectedRaw}
+                whiteAccuracy={summary.w.accuracy}
+                blackAccuracy={summary.b.accuracy}
+              />
+            </div>
+          )}
+          {tab === "summary" && (
+            <SummaryPanel
               reviews={analysis.reviews}
-              selected={selected}
-              onSelect={setSelectedRaw}
+              status={analysis.status}
+              moves={moves ?? []}
+              analyses={analysis.analyses}
+              elo={ANALYSIS_ELO}
+              whiteName={whiteName}
+              blackName={blackName}
             />
           )}
-          {tab === "chart" && (
-            <EvalChart
-              data={series}
-              selected={selected}
-              onSelect={setSelectedRaw}
-              whiteAccuracy={summary.w.accuracy}
-              blackAccuracy={summary.b.accuracy}
-            />
-          )}
-          {tab === "summary" && <SummaryPanel reviews={analysis.reviews} status={analysis.status} />}
-          <MoveDetail
-            review={currentReview}
-            selected={selected}
-            advanced={advanced}
-            isFinished={isFinished}
-            onRetry={() => selected >= 0 && startTrial(selected)}
-          />
           </>
           )}
         </aside>

@@ -1,5 +1,6 @@
 import { Chess, type Move } from "chess.js";
-import { parsePgn, type Color } from "@/lib/chess";
+import { classifyErrorPhase, parsePgn, type Color } from "@/lib/chess";
+export { classifyErrorPhase } from "@/lib/chess";
 import { buildReviews, plyKey, type PlyAnalysis, type MoveReview } from "@/lib/review";
 
 export type ErrorPhase = "apertura" | "mediogioco" | "finale";
@@ -26,19 +27,6 @@ export interface GameWithAnalysis {
   analyses: Record<string, PlyAnalysis>;
 }
 
-export function classifyErrorPhase(chess: Chess, ply: number): ErrorPhase {
-  if (ply < 20) return "apertura";
-  const queens = chess
-    .board()
-    .flat()
-    .filter((piece) => piece?.type === "q").length;
-  const pieces = chess
-    .board()
-    .flat()
-    .filter((piece) => piece !== null).length;
-  if (queens === 0 || pieces <= 12) return "finale";
-  return "mediogioco";
-}
 
 export function extractErrorExercises(
   games: readonly GameWithAnalysis[],
