@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gameAccuracy, moveAccuracy } from "./accuracy";
+import { gameAccuracy, isAccuracyMoveEligible, moveAccuracy } from "./accuracy";
 
 describe("accuracy", () => {
   it("is monotonic and bounded", () => {
@@ -19,5 +19,19 @@ describe("accuracy", () => {
 
   it("returns null for an empty game", () => {
     expect(gameAccuracy([])).toBeNull();
+  });
+
+  it("averages move accuracies instead of averaging losses first", () => {
+    const losses = [0, 0.5];
+    const moveAverage = (moveAccuracy(0) + moveAccuracy(0.5)) / 2;
+    expect(gameAccuracy(losses)).toBeCloseTo(moveAverage, 5);
+  });
+
+  it("excludes book moves and positions outside the 0.05–0.95 window", () => {
+    expect(isAccuracyMoveEligible("book", 0.5)).toBe(false);
+    expect(isAccuracyMoveEligible("best", 0.96)).toBe(false);
+    expect(isAccuracyMoveEligible("mistake", 0.04)).toBe(false);
+    expect(isAccuracyMoveEligible("mistake", 0.95)).toBe(true);
+    expect(isAccuracyMoveEligible("mistake", 0.05)).toBe(true);
   });
 });

@@ -12,8 +12,18 @@ export function moveAccuracy(lossEp: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
+export function isAccuracyMoveEligible(
+  rank: string,
+  expectedPointsBefore: number | null | undefined,
+): boolean {
+  if (rank === "book") return false;
+  if (expectedPointsBefore === null || expectedPointsBefore === undefined) return true;
+  if (!Number.isFinite(expectedPointsBefore)) return false;
+  return expectedPointsBefore <= 0.95 && expectedPointsBefore >= 0.05;
+}
+
 export function gameAccuracy(losses: readonly number[]): number | null {
   if (losses.length === 0) return null;
-  const average = losses.reduce((sum, loss) => sum + loss, 0) / losses.length;
-  return moveAccuracy(average);
+  const accuracies = losses.map(moveAccuracy);
+  return accuracies.reduce((sum, accuracy) => sum + accuracy, 0) / accuracies.length;
 }

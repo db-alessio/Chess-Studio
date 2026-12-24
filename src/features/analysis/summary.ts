@@ -1,10 +1,10 @@
 import type { MoveRank } from "@/lib/chess";
-import { classifyErrorPhase, getTacticKind, uciToMove } from "@/lib/chess";
+import { classifyErrorPhase, getTacticKind, scoreToExpectedPoints, uciToMove } from "@/lib/chess";
 import type { Move } from "chess.js";
 import { Chess } from "chess.js";
 import type { MoveReview, PlyAnalysis } from "@/lib/review";
 import { plyKey } from "@/lib/review";
-import { gameAccuracy } from "./accuracy";
+import { gameAccuracy, isAccuracyMoveEligible } from "./accuracy";
 
 export interface GameSummary {
   accuracy: number | null;
@@ -81,6 +81,7 @@ export function buildDetailedSummary({
     const tacticLosses: number[] = [];
     const strategyLosses: number[] = [];
     const nonBookLosses: number[] = [];
+    let nonBookMoves = 0;
     const replay = new Chess();
 
     for (let index = 0; index < moves.length; index += 1) {
@@ -90,15 +91,23 @@ export function buildDetailedSummary({
       if (move.color === color) {
         if (review) {
           counts[review.rank] += 1;
-          if (review.rank !== "book") {
-            nonBookLosses.push(review.loss);
-            phaseLosses[classifyErrorPhase(replay, index)].push(review.loss);
+          const nonBook = review.rank !== "book";
+          if (nonBook) {
+            nonBookMoves += 1;
             const analysis = analyses[plyKey(index, move)];
+            const expectedPointsBefore = analysis?.before[0]
+              ? scoreToExpectedPoints(analysis.before[0], elo)
+              : null;
+            const eligible = isAccuracyMoveEligible(review.rank, expectedPointsBefore);
+            if (eligible) nonBookLosses.push(review.loss);
+            if (eligible) phaseLosses[classifyErrorPhase(replay, index)].push(review.loss);
             const best = analysis?.before[0]
               ? uciToMove(move.before, analysis.before[0].move)
               : null;
-            if (best && getTacticKind(best, elo)) tacticLosses.push(review.loss);
-            else strategyLosses.push(review.loss);
+            if (eligible) {
+              if (best && getTacticKind(best, elo)) tacticLosses.push(review.loss);
+              else strategyLosses.push(review.loss);
+            }
           }
         }
       }
@@ -108,7 +117,7 @@ export function buildDetailedSummary({
     return {
       accuracy: gameAccuracy(nonBookLosses),
       estimatedElo: null,
-      nonBookMoves: nonBookLosses.length,
+      nonBookMoves,
       counts,
       phases: {
         apertura: phaseLosses.apertura.length > 0 ? gameAccuracy(phaseLosses.apertura) : null,

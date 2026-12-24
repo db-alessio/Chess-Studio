@@ -70,6 +70,7 @@ export function AnalysisScreen() {
   const [selectedRaw, setSelectedRaw] = useState(-1);
   const [advanced, setAdvanced] = useState(false);
   const [tab, setTab] = useState<"moves" | "summary">("moves");
+  const [isPlaying, setIsPlaying] = useState(false);
   const [trialIndex, setTrialIndex] = useState<number | null>(null);
   const [trialGame, setTrialGame] = useState<Chess | null>(null);
   const [trialSelected, setTrialSelected] = useState<Square | null>(null);
@@ -203,6 +204,20 @@ export function AnalysisScreen() {
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
   }, [moves, trialIndex]);
+
+  useEffect(() => {
+    if (!isPlaying || !moves) return;
+    const timer = window.setInterval(() => {
+      setSelectedRaw((value) => {
+        if (value >= moves.length - 1) {
+          setIsPlaying(false);
+          return moves.length - 1;
+        }
+        return value + 1;
+      });
+    }, 900);
+    return () => window.clearInterval(timer);
+  }, [isPlaying, moves]);
 
   function loadText(value: string) {
     const schemaResult = pgnInputSchema.safeParse(value);
@@ -415,24 +430,6 @@ export function AnalysisScreen() {
 
   return (
     <main className="analysis-page">
-      <header className="analysis-heading">
-        <p className="eyebrow">ANALISI POST PARTITA</p>
-        <h1>{whiteName} — {blackName}</h1>
-        <p>Risultato: {loaded.result === "*" ? "Risultato non indicato" : loaded.result}</p>
-      </header>
-
-      <label className="analysis-details-toggle">
-        <input type="checkbox" checked={advanced} onChange={(event) => setAdvanced(event.target.checked)} />
-        Dettagli avanzati
-      </label>
-
-      <div className="analysis-progress" aria-live="polite">
-        <span>{statusLabel}</span>
-        {analysis.status === "analysing" && <Button onClick={analysis.cancel}>Annulla</Button>}
-        {analysis.status === "cancelled" && <Button onClick={analysis.retry}>Riprendi</Button>}
-        {analysis.status === "error" && <Button onClick={analysis.retry}>Riprova</Button>}
-      </div>
-
       <div className="analysis-layout">
         <section className="analysis-board-column" aria-label="Scacchiera di analisi">
           <PlayerStrip
@@ -492,22 +489,33 @@ export function AnalysisScreen() {
             countryCode={(bottomColor === "w" ? whiteName : blackName).toLowerCase().includes("tu") ? "ITA" : undefined}
             avatar={profileFor(bottomColor === "w" ? whiteName : blackName)}
           />
-          <div className="analysis-navigation">
-            {trialIndex !== null ? (
-              <Button onClick={returnToGame}>Torna alla partita</Button>
-            ) : (
-              <>
-                <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione"><span aria-hidden="true">⇤</span></Button>
-                <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))} aria-label="Precedente"><span aria-hidden="true">←</span></Button>
-                <Button className="analysis-nav-next" onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}>Mossa successiva</Button>
-                <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione"><span aria-hidden="true">⇥</span></Button>
-                <Button variant="outline" className="analysis-nav-icon" onClick={() => setIsFlipped((value) => !value)} aria-label="Ruota"><span aria-hidden="true">↻</span></Button>
-              </>
-            )}
-          </div>
         </section>
 
         <aside className="analysis-side-panel">
+          <header className="analysis-panel-header">
+            <div className="analysis-panel-title">
+              <h1>{whiteName} — {blackName}</h1>
+              <p>Risultato: {loaded.result === "*" ? "Non indicato" : loaded.result}</p>
+              {analysis.status !== "done" && (
+                <p className="analysis-status" aria-live="polite">{statusLabel}</p>
+              )}
+            </div>
+            <div className="analysis-panel-tools">
+              <Button
+                variant="outline"
+                className="analysis-icon-button"
+                onClick={() => setIsFlipped((value) => !value)}
+                aria-label="Ruota scacchiera"
+              >↻</Button>
+              <Button
+                variant="outline"
+                className="analysis-icon-button"
+                onClick={() => setAdvanced((value) => !value)}
+                aria-label="Dettagli avanzati"
+                aria-pressed={advanced}
+              >⚙</Button>
+            </div>
+          </header>
           {trialIndex !== null ? (
             <section className="analysis-trial-panel" aria-live="polite">
               <h2>Riprova la mossa</h2>
@@ -556,7 +564,10 @@ export function AnalysisScreen() {
                 previousMove={selected >= 0 ? moves?.[selected - 1] : undefined}
                 analysis={selectedMove ? analysis.analyses[plyKey(selected, selectedMove)] : undefined}
                 elo={ANALYSIS_ELO}
-                isUser={selectedMove?.color === "w" ? whiteName === "Tu" : blackName === "Tu"}
+                isUser={selectedMove?.color === "w"
+                  ? whiteName.toLocaleLowerCase("it").includes("tu")
+                  : blackName.toLocaleLowerCase("it").includes("tu")}
+                onNext={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}
               />
               <AnalysisMoveList
                 moves={moves ?? []}
@@ -570,13 +581,13 @@ export function AnalysisScreen() {
                 onSelect={setSelectedRaw}
                 whiteAccuracy={summary.w.accuracy}
                 blackAccuracy={summary.b.accuracy}
+                reviews={analysis.reviews}
               />
             </div>
           )}
           {tab === "summary" && (
             <SummaryPanel
               reviews={analysis.reviews}
-              status={analysis.status}
               moves={moves ?? []}
               analyses={analysis.analyses}
               elo={ANALYSIS_ELO}
@@ -584,7 +595,27 @@ export function AnalysisScreen() {
               blackName={blackName}
               whiteKnownElo={whiteName === "Tu" ? userKnownElo : eloFor(whiteName) ?? null}
               blackKnownElo={blackName === "Tu" ? userKnownElo : eloFor(blackName) ?? null}
+              whiteAvatar={profileFor(whiteName)}
+              blackAvatar={profileFor(blackName)}
+              onStartReview={() => {
+                setTab("moves");
+                setSelectedRaw(0);
+              }}
             />
+          )}
+          {trialIndex === null && (
+            <nav className="analysis-navigation" aria-label="Navigazione della partita">
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione">⇤</Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))} aria-label="Precedente">←</Button>
+              <Button
+                variant="outline"
+                className="analysis-nav-icon"
+                onClick={() => setIsPlaying((value) => !value)}
+                aria-label={isPlaying ? "Pausa" : "Play"}
+              >{isPlaying ? "Ⅱ" : "▶"}</Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))} aria-label="Successiva">→</Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione">⇥</Button>
+            </nav>
           )}
           </>
           )}

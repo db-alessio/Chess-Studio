@@ -3,6 +3,15 @@ import { RANK_INFO, type MoveRank } from "@/lib/chess";
 import type { MoveReview } from "@/lib/review";
 import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 
+const PIECE_SYMBOLS: Record<Move["piece"], string> = {
+  p: "♟",
+  n: "♞",
+  b: "♝",
+  r: "♜",
+  q: "♛",
+  k: "♚",
+};
+
 export function AnalysisMoveList({
   reviews,
   moves,
@@ -49,7 +58,11 @@ export function AnalysisMoveList({
                 aria-label={`${review.ply + 1}. ${review.san}, ${info.label}`}
                 onClick={() => onSelect(review.ply)}
               >
-                <MoveRankIcon rank={review.rank} size={18} /> {review.san}
+                <span aria-hidden="true" className={`analysis-piece analysis-piece--${move.color}`}>{PIECE_SYMBOLS[move.piece]}</span>
+                {["inaccuracy", "mistake", "miss", "blunder", "tricky"].includes(review.rank) && (
+                  <MoveRankIcon rank={review.rank} size={16} />
+                )}
+                <span>{review.san}</span>
               </button>
             );
           })}
