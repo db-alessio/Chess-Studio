@@ -609,6 +609,45 @@ html[data-board="blue"] {
   padding: 0 2px;
 }
 
+.player-details {
+  min-width: 0;
+}
+
+.player-name-line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.player-elo,
+.player-country {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.player-country {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.player-avatar--custom > .bot-avatar,
+.player-avatar--custom > .evil-avatar,
+.player-avatar--custom > .grandmaster-avatar,
+.player-avatar--custom > .instructor-avatar {
+  width: 40px;
+  height: 40px;
+}
+
+.player-avatar--custom > .bot-avatar svg,
+.player-avatar--custom > .evil-avatar svg,
+.player-avatar--custom > .evil-avatar img {
+  width: 36px;
+  height: 36px;
+}
+
 .player-avatar--custom,
 .player-avatar--custom .instructor-avatar {
   width: 40px;
@@ -1019,6 +1058,7 @@ html[data-board="blue"] {
 .side-panel-footer {
   min-height: 44px;
   padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 
 .side-panel-guard {
@@ -1059,6 +1099,12 @@ html[data-board="blue"] {
 
 .setup-panel .panel-heading {
   margin-bottom: 2px;
+}
+
+.setup-panel > .side-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .setup-group {
@@ -1104,6 +1150,19 @@ html[data-board="blue"] {
   min-height: 44px;
   padding: 0 8px;
   font-size: 12px;
+}
+
+.compact-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.compact-option img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
 }
 
 .compact-option:hover {

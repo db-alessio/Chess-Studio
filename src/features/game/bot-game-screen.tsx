@@ -6,8 +6,10 @@ import {
   Play,
   Plus,
   ArrowUUpLeft,
+  ArrowsLeftRight,
 } from "@/components/ui/phosphor-icons";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
 import type { Arrow } from "react-chessboard";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -59,6 +61,7 @@ import {
   GRANDMASTER_BOTS,
   type PlayerMoveBook,
 } from "./grandmasters";
+import { countryFor, opponentNameAndElo } from "./opponent-info";
 import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -142,6 +145,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [evilPhoto, setEvilPhoto] = useState<string | null>(null);
   const [evilEstimate, setEvilEstimate] = useState({ elo: 1200, validCount: 0, provisional: true });
   const [evilPersonalBook, setEvilPersonalBook] = useState<PersonalMoveBook | null>(null);
+  const evilLoadStartedFor = useRef<string | null>(null);
   const [evilFixedElo, setEvilFixedElo] = useState(1200);
   const [evilUsedBookMove, setEvilUsedBookMove] = useState(false);
   const [premove, setPremove] = useState<Premove | null>(null);
@@ -183,6 +187,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const loadEvilData = useCallback(async () => {
     if (!evilUserId) return evilEstimate.elo;
     if (evilPersonalBook !== null) return evilEstimate.elo;
+    if (evilLoadStartedFor.current === evilUserId) return evilEstimate.elo;
+    evilLoadStartedFor.current = evilUserId;
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
       return evilEstimate.elo;
@@ -226,6 +232,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setEvilPersonalBook(buildPersonalMoveBook(personalGames));
     return elo;
   }, [evilEstimate.elo, evilPersonalBook, evilUserId]);
+  useEffect(() => {
+    if (opponentKind === "bot" && selectedBotId === "evil") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Evil data is loaded only by external selection
+      void loadEvilData();
+    }
+  }, [loadEvilData, opponentKind, selectedBotId]);
   const [isStarted, setIsStarted] = useState(false);
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
@@ -283,7 +295,13 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const lastMove = history.at(-1);
   const selectedBot = getBotById(selectedBotId);
   const material = useMemo(() => calculateMaterial(history), [history]);
-  const botColor = isStarted ? oppositeColor(playerColor) : undefined;
+  const previewPlayerColor: Color = isStarted
+    ? playerColor
+    : botColorChoice === "random"
+      ? playerColor
+      : botColorChoice;
+  const previewIsFlipped = isStarted ? isFlipped : previewPlayerColor === "b";
+  const botColor = oppositeColor(previewPlayerColor);
   const evilSelected = opponentKind === "bot" && selectedBotId === "evil";
   const grandmasterId = selectedBotId.startsWith("grandmaster:")
     ? selectedBotId.slice("grandmaster:".length)
@@ -587,8 +605,22 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   });
   const interactionLocked =
     !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
+  const previewOpponent = opponentNameAndElo({
+    opponentKind,
+    selectedBotId,
+    evilName,
+    evilElo: evilFixedElo,
+    grandmasterId: grandmaster?.id ?? null,
+    engineElo,
+    instructorName: persona.name,
+    instructorElo,
+    mode,
+  });
+  const opponentCountry = mode === "instructor"
+    ? undefined
+    : countryFor(opponentKind === "bot" ? selectedBotId : "engine");
   const playerName = (color: Color) =>
-    color === playerColor
+    color === previewPlayerColor
       ? "Tu"
       : mode === "instructor"
         ? persona.name
@@ -890,7 +922,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setHasActiveGame(history.length > 0 && !isGameOver);
   }, [history.length, isGameOver, setHasActiveGame]);
 
-  const topColor: Color = isFlipped ? "w" : "b";
+  const topColor: Color = previewIsFlipped ? "w" : "b";
   const bottomColor: Color = oppositeColor(topColor);
   const opponentColor = botColor;
   let instructorSpeech = persona.greeting;
@@ -920,10 +952,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
             )}
             <PlayerStrip
               color={topColor}
-              isActive={outcome.type === "active" && outcome.turn === topColor}
+              isActive={isStarted && outcome.type === "active" && outcome.turn === topColor}
               isWinner={outcome.type === "checkmate" && outcome.winner === topColor}
               isGameOver={isGameOver}
               name={playerName(topColor)}
+              elo={topColor === previewPlayerColor ? undefined : previewOpponent.elo}
+              countryCode={topColor === previewPlayerColor ? "ITA" : opponentCountry}
               material={material}
               avatar={
                 mode === "instructor" && botColor === topColor
@@ -949,11 +983,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
             {mode === "instructor" && showEvaluation && isStarted ? (
               <div className="instructor-board-with-eval">
-                <EvalBar score={evaluation} bottomColor={isFlipped ? "b" : "w"} />
+                <EvalBar score={evaluation} bottomColor={previewIsFlipped ? "b" : "w"} />
                 <div className="board-frame" role="group" aria-label="Scacchiera">
                   <GameBoard
                     checkedKing={checkedKing}
-                    flipped={isFlipped}
+                    flipped={previewIsFlipped}
                     fen={game.fen()}
                     isGameOver={isGameOver}
                     interactionLocked={interactionLocked}
@@ -985,7 +1019,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               <div className="board-frame" role="group" aria-label="Scacchiera">
                 <GameBoard
                   checkedKing={checkedKing}
-                  flipped={isFlipped}
+                  flipped={previewIsFlipped}
                   fen={game.fen()}
                   isGameOver={isGameOver}
                   interactionLocked={interactionLocked}
@@ -1016,10 +1050,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
             <PlayerStrip
               color={bottomColor}
-              isActive={outcome.type === "active" && outcome.turn === bottomColor}
+              isActive={isStarted && outcome.type === "active" && outcome.turn === bottomColor}
               isWinner={outcome.type === "checkmate" && outcome.winner === bottomColor}
               isGameOver={isGameOver}
               name={playerName(bottomColor)}
+              elo={bottomColor === previewPlayerColor ? undefined : previewOpponent.elo}
+              countryCode={bottomColor === previewPlayerColor ? "ITA" : opponentCountry}
               material={material}
               avatar={
                 mode === "instructor" && botColor === bottomColor
@@ -1052,37 +1088,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 </div>
 
                 <div className="side-panel-body">
-                <fieldset className="setup-group">
-                  <legend>Il tuo colore</legend>
-                  <div className="compact-picker">
-                    {([
-                      ["w", "Bianco"],
-                      ["b", "Nero"],
-                      ["random", "Casuale"],
-                    ] as const).map(([value, label]) => (
-                      <button
-                        type="button"
-                        key={value}
-                        className={
-                          botColorChoice === value
-                            ? "compact-option compact-option--active"
-                            : "compact-option"
-                        }
-                        aria-pressed={botColorChoice === value}
-                        onClick={() => setBotColorChoice(value)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </fieldset>
-                {mode === "bot" && (
-                  <TimeControlPicker
-                    value={timeControlId}
-                    onChange={(control) => setTimeControlId(control.id)}
-                  />
-                )}
                 {mode === "bot" ? (
+                  <>
                   <div className="setup-group bot-opponent-choice">
                     <fieldset>
                       <legend>Avversario</legend>
@@ -1182,19 +1189,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                             })}
                           </div>
                         </fieldset>
-                        <label className="bot-comments-toggle">
-                          <span>Commenti del bot</span>
-                          <input
-                            type="checkbox"
-                            checked={botComments}
-                            onChange={(event) => {
-                              setBotComments(event.target.checked);
-                              try {
-                                localStorage.setItem("chess-studio-bot-comments", String(event.target.checked));
-                              } catch {}
-                            }}
-                          />
-                        </label>
                       </>
                     ) : (
                       <div className="engine-choice">
@@ -1234,7 +1228,60 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       </div>
                     )}
                   </div>
+                  <fieldset className="setup-group">
+                    <legend>Il tuo colore</legend>
+                    <div className="compact-picker" role="radiogroup" aria-label="Colore del giocatore">
+                      {([
+                        ["w", "Bianco"],
+                        ["random", "Casuale"],
+                        ["b", "Nero"],
+                      ] as const).map(([value, label]) => (
+                        <button
+                          type="button"
+                          role="radio"
+                          key={value}
+                          className={
+                            botColorChoice === value
+                              ? "compact-option compact-option--active"
+                              : "compact-option"
+                          }
+                          aria-checked={botColorChoice === value}
+                          onClick={() => setBotColorChoice(value)}
+                        >
+                          {value === "w" ? (
+                            <Image src="/pieces/cburnett/wK.svg" alt="" width={22} height={22} aria-hidden="true" />
+                          ) : value === "b" ? (
+                            <Image src="/pieces/cburnett/bK.svg" alt="" width={22} height={22} aria-hidden="true" />
+                          ) : (
+                            <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
+                          )}
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <TimeControlPicker
+                    value={timeControlId}
+                    onChange={(control) => setTimeControlId(control.id)}
+                  />
+                  {opponentKind === "bot" && (
+                    <label className="bot-comments-toggle">
+                      <span>Commenti del bot</span>
+                      <input
+                        type="checkbox"
+                        checked={botComments}
+                        onChange={(event) => {
+                          setBotComments(event.target.checked);
+                          try {
+                            localStorage.setItem("chess-studio-bot-comments", String(event.target.checked));
+                          } catch {}
+                        }}
+                      />
+                    </label>
+                  )}
+                  </>
                 ) : (
+                  <>
                   <InstructorPanel
                     elo={instructorElo}
                     onEloChange={setInstructorElo}
@@ -1257,6 +1304,39 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     gameOutcome={instructorGameOutcome}
                     compact
                   />
+                  <fieldset className="setup-group">
+                    <legend>Il tuo colore</legend>
+                    <div className="compact-picker" role="radiogroup" aria-label="Colore del giocatore">
+                      {([
+                        ["w", "Bianco"],
+                        ["random", "Casuale"],
+                        ["b", "Nero"],
+                      ] as const).map(([value, label]) => (
+                        <button
+                          type="button"
+                          role="radio"
+                          key={value}
+                          className={
+                            botColorChoice === value
+                              ? "compact-option compact-option--active"
+                              : "compact-option"
+                          }
+                          aria-checked={botColorChoice === value}
+                          onClick={() => setBotColorChoice(value)}
+                        >
+                          {value === "w" ? (
+                            <Image src="/pieces/cburnett/wK.svg" alt="" width={22} height={22} aria-hidden="true" />
+                          ) : value === "b" ? (
+                            <Image src="/pieces/cburnett/bK.svg" alt="" width={22} height={22} aria-hidden="true" />
+                          ) : (
+                            <ArrowsLeftRight size={20} weight="duotone" aria-hidden="true" />
+                          )}
+                          <span>{label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </fieldset>
+                  </>
                 )}
                 </div>
 

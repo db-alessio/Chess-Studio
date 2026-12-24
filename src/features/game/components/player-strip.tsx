@@ -113,6 +113,8 @@ export function PlayerStrip({
   isWinner,
   isGameOver,
   name,
+  elo,
+  countryCode,
   avatar,
   material,
   isThinking = false,
@@ -125,6 +127,8 @@ export function PlayerStrip({
   isWinner: boolean;
   isGameOver: boolean;
   name: string;
+  elo?: number;
+  countryCode?: string;
   avatar?: ReactNode;
   material?: MaterialSummary;
   isThinking?: boolean;
@@ -140,7 +144,10 @@ export function PlayerStrip({
       : Math.max(0, -material.advantage)
     : 0;
   return (
-    <div className={cn("player-strip", isActive && "player-strip--active")}>
+    <div
+      className={cn("player-strip", isActive && "player-strip--active")}
+      aria-label={`${name}, giocatore ${color === "w" ? "bianco" : "nero"}${elo ? `, Elo ${elo}` : ""}${countryCode ? `, ${countryCode}` : ""}`}
+    >
       <div className={cn(
         "player-avatar",
         avatar ? "player-avatar--custom" : color === "w" ? "player-avatar--white" : "player-avatar--black",
@@ -148,8 +155,12 @@ export function PlayerStrip({
         {avatar ?? <Crown size={24} weight="duotone" aria-hidden="true" />}
       </div>
       <div className="player-details">
-        <span className="player-name">{name}</span>
-        <span className="player-color">{color === "w" ? "BIANCO" : "NERO"}</span>
+        <div className="player-name-line">
+          <span className="player-name">{name}</span>
+          {elo !== undefined && <span className="player-elo">({elo})</span>}
+          {countryCode && <span className="player-country">{countryCode}</span>}
+        </div>
+        <span className="player-color visually-hidden">{color === "w" ? "BIANCO" : "NERO"}</span>
       </div>
       <div className="player-turn">
         {Object.keys(capturedByPlayer).length > 0 && (
