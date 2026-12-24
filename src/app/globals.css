@@ -616,7 +616,7 @@ html[data-board="blue"] {
 .player-name-line {
   display: flex;
   min-width: 0;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
 }
 
@@ -634,15 +634,18 @@ html[data-board="blue"] {
 }
 
 .country-flag {
-  display: inline-grid;
+  display: block;
   width: 18px;
   height: 12px;
   flex: 0 0 18px;
-  place-items: center;
   overflow: hidden;
   border-radius: 2px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--border) 70%, transparent);
   line-height: 0;
+}
+
+.player-elo + .country-flag {
+  margin-left: 3px;
 }
 
 .country-flag img {
