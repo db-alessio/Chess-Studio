@@ -129,6 +129,7 @@ interface InstructorPanelProps {
   showEvaluation: boolean;
   onShowEvaluationChange: (show: boolean) => void;
   gameOutcome: "win" | "loss" | "draw" | null;
+  compact?: boolean;
 }
 
 export function InstructorPanel({
@@ -151,6 +152,7 @@ export function InstructorPanel({
   showEvaluation,
   onShowEvaluationChange,
   gameOutcome,
+  compact = false,
 }: InstructorPanelProps) {
   let speech: ReactNode;
   if (gameOutcome) {
@@ -208,19 +210,21 @@ export function InstructorPanel({
 
   return (
     <Card className="game-card instructor-card">
-      <CardHeader className="game-card-header">
-        <div>
-          <p className="eyebrow">ISTRUTTORE</p>
-          <CardTitle className="game-card-title">{persona.name}</CardTitle>
-          <p className="instructor-subtitle">{persona.title}</p>
-          <p className="instructor-repertoire-list">
-            Mi piace giocare: {[
-              ...persona.repertoire.w,
-              ...persona.repertoire.b,
-            ].map((id) => getOpening(id)?.name).filter(Boolean).join(", ")}
-          </p>
-        </div>
-      </CardHeader>
+      {!compact && (
+        <CardHeader className="game-card-header">
+          <div>
+            <p className="eyebrow">ISTRUTTORE</p>
+            <CardTitle className="game-card-title">{persona.name}</CardTitle>
+            <p className="instructor-subtitle">{persona.title}</p>
+            <p className="instructor-repertoire-list">
+              Mi piace giocare: {[
+                ...persona.repertoire.w,
+                ...persona.repertoire.b,
+              ].map((id) => getOpening(id)?.name).filter(Boolean).join(", ")}
+            </p>
+          </div>
+        </CardHeader>
+      )}
 
       <CardContent className="game-card-content">
           <label className="instructor-evaluation-toggle">
@@ -232,12 +236,12 @@ export function InstructorPanel({
             <span>Mostra valutazione</span>
           </label>
 
-          <div className="instructor-speech">
+          {!compact && <div className="instructor-speech">
             <InstructorAvatar persona={persona} reactionRank={humanReview?.rank} />
             <div className="instructor-bubble" aria-live="polite">
               {speech}
             </div>
-          </div>
+          </div>}
 
           <div className="instructor-level">
             <label htmlFor="instructor-elo" className="instructor-level-label">
@@ -336,7 +340,7 @@ export function InstructorPanel({
             </p>
           </div>
 
-          {moveCount > 0 && (
+          {!compact && moveCount > 0 && (
             <details className="instructor-comments">
               <summary>Tutti i commenti</summary>
               <div className="instructor-comments-list">

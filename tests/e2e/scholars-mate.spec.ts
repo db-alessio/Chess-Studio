@@ -12,8 +12,6 @@ test("plays Scholar's Mate to checkmate", async ({ page }, testInfo) => {
   const isMobile = testInfo.project.name === "Mobile Chrome";
   await page.goto("/gioca/locale");
 
-  await expect(page.locator(".brand-name")).toBeVisible();
-
   for (const [from, to] of [
     ["e2", "e4"],
     ["e7", "e5"],
@@ -27,7 +25,6 @@ test("plays Scholar's Mate to checkmate", async ({ page }, testInfo) => {
     await activate(page, page.locator(`[data-square="${to}"]`), isMobile);
   }
 
-  await expect(page.getByRole("status").filter({ hasText: "Scacco matto" })).toBeVisible();
   await expect(page.getByText("Qxf7#", { exact: true })).toBeVisible();
   await expect(page.getByText("Vincitore")).toBeVisible();
 });

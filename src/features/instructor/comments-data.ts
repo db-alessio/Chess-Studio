@@ -14,7 +14,7 @@ export const PERSONA_COMMENTS: Record<string, CommentVariants> = {
     inaccuracy: ["Piano piano: c'era di meglio.", "Quasi bene, ma rallentiamo un attimo.", "Non perfetta: controlla cosa concede."],
     mistake: ["Attenzione, qui lasci qualcosa.", "Piano piano: questa costa tempo.", "Errore piccolo, ma correggiamolo."],
     miss: ["Hai lasciato passare un'occasione.", "C'era una chance: guardala meglio.", "Fermati un momento e cerca l'idea."],
-    blunder: ["Ohi! Guarda bene prima di lasciare la presa.", "Qui la posizione si complica. Riproviamo.", "Errore grosso: fermati e ricalcola."],
+    blunder: ["Errore grave: fermati e ricalcola.", "La posizione si complica. Riproviamo.", "Questa mossa va ricalcolata."],
   },
   marta: {
     brilliant: ["Che bella soluzione hai trovato!", "Esatto, hai visto un'idea molto forte.", "Brillante: spiega a te stessa cosa rende efficace questa mossa."],

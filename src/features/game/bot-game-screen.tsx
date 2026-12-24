@@ -2,9 +2,6 @@
 
 import {
   ArrowCounterClockwise,
-  ArrowsLeftRight,
-  Check,
-  Crown,
   Flag,
   Play,
   Plus,
@@ -23,7 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { calculateMaterial, getGameOutcome } from "@/lib/chess";
+import { calculateMaterial, getGameOutcome, OPENINGS } from "@/lib/chess";
 import { getOpening, isChessSquare, type ChessMoveRecord, type Color, type Square } from "@/lib/chess";
 import {
   GuardBanner,
@@ -32,6 +29,7 @@ import {
   getGuardState,
   getPersonaForElo,
   chooseRepertoireOpening,
+  GUARD_LEVELS,
   plyKey,
   useInstructor,
   type GuardLevel,
@@ -65,11 +63,11 @@ import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
-import { SoundMuteButton } from "@/lib/sound/mute-button";
 import { applyMove, startClock, pause, resume, hasMatingMaterial, createClockSnapshot, restoreClockSnapshot, remainingFor, type ClockState, type ClockSnapshot, type TimeControl, TIME_CONTROLS } from "@/lib/clock";
 import { TimeControlPicker } from "./components/time-control-picker";
 import { useSettings } from "@/features/settings";
 import { EvalBar, getWhitePerspectiveScore, type EvalScore } from "@/components/ui/eval-bar";
+import { buildComment, buildRepertoireNote } from "@/features/instructor/comments";
 
 type GameMode = "bot" | "instructor";
 type BotColorChoice = "w" | "b" | "random";
@@ -231,6 +229,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [isStarted, setIsStarted] = useState(false);
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
+  const [isInstructorOptionsOpen, setIsInstructorOptionsOpen] = useState(false);
   const [instructorElo, setInstructorElo] = useState(settings.instructorElo);
   const [showEvaluation, setShowEvaluation] = useState(() => {
     if (typeof window === "undefined") return true;
@@ -444,7 +443,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const instructor = useInstructor({
     moves: history,
     enabled: mode === "instructor",
-    paused: mode === "instructor" && isStarted && game.turn() === botColor,
+    paused: false,
     elo: instructorElo,
     repertoire: opening,
   });
@@ -563,7 +562,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       ? guard.status === "idle" ? resume(state, now) : pause(state, now)
       : state);
   }, [guard.status, clock]);
-  const { engineStatus, isThinking } = useBotEngine({
+  const { isThinking } = useBotEngine({
     enabled: isStarted,
     paused: guard.status !== "idle",
     botColor: botColor ?? "b",
@@ -821,17 +820,6 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     dragPiece(square);
   }
 
-  const statusLabel = !isStarted
-    ? "Pronto per giocare"
-    : hasResigned
-    ? "Partita abbandonata"
-    : isThinking
-      ? "Il bot sta pensando"
-      : engineStatus === "error"
-        ? "Motore non disponibile"
-        : isGameOver
-          ? "Partita terminata"
-          : "Partita in corso";
   const outcomeTone = hasResigned
     ? "loss"
     : timeFlagged
@@ -902,35 +890,45 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setHasActiveGame(history.length > 0 && !isGameOver);
   }, [history.length, isGameOver, setHasActiveGame]);
 
+  const topColor: Color = isFlipped ? "w" : "b";
+  const bottomColor: Color = oppositeColor(topColor);
+  const opponentColor = botColor;
+  let instructorSpeech = persona.greeting;
+  if (lastHumanReview) {
+    const repertoireNote = buildRepertoireNote(persona, lastHumanReview.repertoire, opening);
+    instructorSpeech = repertoireNote || buildComment(persona, lastHumanReview);
+  }
+
   return (
     <main className="game-workspace">
-        <header className="app-header">
-          <div className="brand-lockup">
-            <p className="brand-name">Chess Studio</p>
-            <span className="brand-mode">
-              {mode === "instructor" ? "Istruttore" : "Contro Stockfish"}
-            </span>
-          </div>
-          <div className="header-status" aria-live="polite">
-            <span />
-            {isThinking ? "Il bot sta pensando" : statusLabel}
-            <SoundMuteButton />
-          </div>
-        </header>
+        <p className="visually-hidden" role="status" aria-live="polite">
+          {timeFlagged
+            ? `Il ${colorName(timeFlagged)} ha esaurito il tempo`
+            : hasResigned
+              ? "Hai abbandonato la partita"
+              : outcomeLabel(outcome)}
+        </p>
 
         <div className="game-layout">
           <section className="board-column" aria-label="Partita">
+            {mode === "instructor" && isStarted && (
+              <div className={`instructor-speech-slot${opponentColor === topColor ? " instructor-speech-slot--tailed" : ""}`}>
+                <div className="instructor-speech-bubble" aria-live="polite">
+                  {instructorSpeech}
+                </div>
+              </div>
+            )}
             <PlayerStrip
-              color="b"
-              isActive={outcome.type === "active" && outcome.turn === "b"}
-              isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
+              color={topColor}
+              isActive={outcome.type === "active" && outcome.turn === topColor}
+              isWinner={outcome.type === "checkmate" && outcome.winner === topColor}
               isGameOver={isGameOver}
-              name={playerName("b")}
+              name={playerName(topColor)}
               material={material}
               avatar={
-                mode === "instructor" && playerColor === "w"
+                mode === "instructor" && botColor === topColor
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
-                  : mode === "bot" && opponentKind === "bot" && botColor === "b"
+                  : mode === "bot" && opponentKind === "bot" && botColor === topColor
                     ? evilSelected
                       ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
                       : grandmaster
@@ -938,9 +936,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       : <BotAvatar bot={selectedBot} />
                     : undefined
               }
-              isThinking={isThinking && botColor === "b"}
+              isThinking={isThinking && botColor === topColor}
               clock={clock ?? undefined}
-              clockRunning={clock?.running === true && clock.moving === "b" && isStarted && !isGameOver}
+              clockRunning={clock?.running === true && clock.moving === topColor && isStarted && !isGameOver}
               onClockTimeout={setTimedOutColor}
             />
             {mode === "bot" && isStarted && botComments && opponentKind === "bot" && botSpeech && (
@@ -1016,28 +1014,17 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               </div>
             )}
 
-            {mode === "instructor" && isStarted && (
-              <GuardBanner
-                persona={persona}
-                state={guard}
-                onRetry={undoCurrentMove}
-                onContinue={acknowledgeLastHumanMove}
-                onSkip={acknowledgeLastHumanMove}
-                onShowBest={() => setThreatVisible(true)}
-              />
-            )}
-
             <PlayerStrip
-              color="w"
-              isActive={outcome.type === "active" && outcome.turn === "w"}
-              isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
+              color={bottomColor}
+              isActive={outcome.type === "active" && outcome.turn === bottomColor}
+              isWinner={outcome.type === "checkmate" && outcome.winner === bottomColor}
               isGameOver={isGameOver}
-              name={playerName("w")}
+              name={playerName(bottomColor)}
               material={material}
               avatar={
-                mode === "instructor" && playerColor === "b"
+                mode === "instructor" && botColor === bottomColor
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
-                  : mode === "bot" && opponentKind === "bot" && botColor === "w"
+                  : mode === "bot" && opponentKind === "bot" && botColor === bottomColor
                     ? evilSelected
                       ? <EvilAvatar photo={evilPhoto} name={evilName.replace(/^Evil\s*/, "")} />
                       : grandmaster
@@ -1045,9 +1032,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       : <BotAvatar bot={selectedBot} />
                     : undefined
               }
-              isThinking={isThinking && botColor === "w"}
+              isThinking={isThinking && botColor === bottomColor}
               clock={clock ?? undefined}
-              clockRunning={clock?.running === true && clock.moving === "w" && isStarted && !isGameOver}
+              clockRunning={clock?.running === true && clock.moving === bottomColor && isStarted && !isGameOver}
               onClockTimeout={setTimedOutColor}
             />
           </section>
@@ -1061,11 +1048,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 aria-label="Nuova partita"
               >
                 <div className="panel-heading">
-                  <p className="eyebrow">IMPOSTAZIONI</p>
                   <h2>Nuova partita</h2>
-                  <p>Imposta la partita contro il bot.</p>
                 </div>
 
+                <div className="side-panel-body">
                 <fieldset className="setup-group">
                   <legend>Il tuo colore</legend>
                   <div className="compact-picker">
@@ -1269,13 +1255,17 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     showEvaluation={showEvaluation}
                     onShowEvaluationChange={changeShowEvaluation}
                     gameOutcome={instructorGameOutcome}
+                    compact
                   />
                 )}
+                </div>
 
-                <Button className="play-button" onClick={() => void startBotGame()}>
-                  <Play weight="duotone" aria-hidden="true" />
-                  Gioca
-                </Button>
+                <div className="side-panel-footer">
+                  <Button className="play-button" onClick={() => void startBotGame()}>
+                    <Play weight="duotone" aria-hidden="true" />
+                    Gioca
+                  </Button>
+                </div>
               </section>
             ) : (
               <section
@@ -1284,63 +1274,41 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 className="side-panel game-panel"
                 aria-label="Partita"
               >
-                {mode === "instructor" && (
-                  <InstructorPanel
-                    elo={instructorElo}
-                    onEloChange={setInstructorElo}
-                    eloLocked={true}
-                    persona={persona}
-                    guardLevel={guardLevel}
-                    onGuardLevelChange={setGuardLevel}
-                    opening={opening}
-                    onOpeningChange={setOpeningId}
-                    moveCount={lastHumanMoveIndex >= 0 ? lastHumanMoveIndex + 1 : 0}
-                    humanReview={lastHumanReview}
-                    botReview={lastBotReview}
-                    reviews={instructor.reviews}
-                    hideBestMove={guard.status === "flagged"}
-                    busy={instructor.busy}
-                    error={instructor.error}
-                    onRetry={instructor.retry}
-                    showEvaluation={showEvaluation}
-                    onShowEvaluationChange={changeShowEvaluation}
-                    gameOutcome={instructorGameOutcome}
-                  />
-                )}
                 <div className="panel-heading">
-                  <p className="eyebrow">STATO DELLA PARTITA</p>
-                  <h2>{statusLabel}</h2>
+                  <h2>Mosse</h2>
                 </div>
-
-                <div
-                  className={`outcome-banner${outcomeTone ? ` outcome-banner--${outcomeTone}` : ""}`}
-                  role="status"
-                  aria-live="polite"
-                >
-                  <span className={`outcome-icon${isGameOver ? " outcome-icon--finished" : ""}`}>
-                    {outcome.type === "checkmate" ? (
-                      <Crown weight="duotone" aria-hidden="true" />
-                    ) : outcome.type === "active" && outcome.inCheck ? (
-                      <Check weight="duotone" aria-hidden="true" />
-                    ) : (
-                      <ArrowsLeftRight weight="duotone" aria-hidden="true" />
-                    )}
-                  </span>
-                  <span>
-                    {timeFlagged
-                      ? timeDraw
-                        ? "Patta per materiale insufficiente dell'avversario"
-                        : `Il ${colorName(timeFlagged)} ha esaurito il tempo`
-                      : hasResigned
-                        ? "Hai abbandonato la partita"
-                        : outcomeLabel(outcome)}
-                  </span>
+                <div className="side-panel-middle">
+                  {mode === "instructor" && (
+                    <div className="side-panel-guard">
+                      {instructor.error ? (
+                        <div className="guard-banner guard-banner--checking" role="alert">
+                          <span>{instructor.error}</span>
+                          <Button variant="outline" className="action-button guard-button" onClick={instructor.retry}>
+                            Riprova
+                          </Button>
+                        </div>
+                      ) : isStarted && (
+                        <GuardBanner
+                          persona={persona}
+                          state={guard}
+                          onRetry={undoCurrentMove}
+                          onContinue={acknowledgeLastHumanMove}
+                          onSkip={acknowledgeLastHumanMove}
+                          onShowBest={() => setThreatVisible(true)}
+                        />
+                      )}
+                    </div>
+                  )}
+                  <div className="side-panel-body">
+                    <MoveList
+                      history={history}
+                      reviews={mode === "instructor" ? instructor.reviews : undefined}
+                      showHeading={false}
+                    />
+                  </div>
                 </div>
-
-                <MoveList history={history} reviews={mode === "instructor" ? instructor.reviews : undefined} />
-
                 {isGameOver ? (
-                  <div className={`result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>
+                  <div className={`side-panel-footer result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>
                     <p>Esito</p>
                     <strong>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</strong>
                     {isSupabaseConfigured() && (
@@ -1364,38 +1332,49 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     )}
                   </div>
                 ) : (
-                  <div className="game-actions">
-                    <Button className="new-game-button" onClick={startNewGame}>
-                      <Plus weight="duotone" aria-hidden="true" />
-                      Nuova partita
-                    </Button>
-                    <div className="secondary-actions">
-                      <Button
-                        variant="outline"
-                        className="action-button"
-                        onClick={undoCurrentMove}
-                        disabled={history.length === 0}
-                      >
-                        <ArrowUUpLeft weight="duotone" aria-hidden="true" />
-                        Annulla
+                  <div className="side-panel-footer">
+                    <div className="game-actions">
+                      <Button className="new-game-button" onClick={startNewGame}>
+                        <Plus weight="duotone" aria-hidden="true" />
+                        Nuova partita
                       </Button>
-                      <Button
-                        variant="outline"
-                        className="action-button"
-                        onClick={() => setIsFlipped((flipped) => !flipped)}
-                        aria-pressed={isFlipped}
-                      >
-                        <ArrowCounterClockwise weight="duotone" aria-hidden="true" />
-                        Ruota
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="action-button resign-button"
-                        onClick={() => setIsResignDialogOpen(true)}
-                      >
-                        <Flag weight="duotone" aria-hidden="true" />
-                        Abbandona
-                      </Button>
+                      <div className="secondary-actions">
+                        {mode === "instructor" && (
+                          <Button
+                            variant="outline"
+                            className="action-button"
+                            onClick={() => setIsInstructorOptionsOpen(true)}
+                          >
+                            Opzioni
+                          </Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          className="action-button"
+                          onClick={undoCurrentMove}
+                          disabled={history.length === 0}
+                        >
+                          <ArrowUUpLeft weight="duotone" aria-hidden="true" />
+                          Annulla
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="action-button"
+                          onClick={() => setIsFlipped((flipped) => !flipped)}
+                          aria-pressed={isFlipped}
+                        >
+                          <ArrowCounterClockwise weight="duotone" aria-hidden="true" />
+                          Ruota
+                        </Button>
+                        <Button
+                          variant="outline"
+                          className="action-button resign-button"
+                          onClick={() => setIsResignDialogOpen(true)}
+                        >
+                          <Flag weight="duotone" aria-hidden="true" />
+                          Abbandona
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1408,6 +1387,57 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         onChoose={choosePromotion}
         onClose={cancelPromotion}
       />
+
+      {mode === "instructor" && (
+        <Dialog open={isInstructorOptionsOpen} onOpenChange={setIsInstructorOptionsOpen}>
+          <DialogContent className="instructor-options-dialog">
+            <DialogHeader>
+              <DialogTitle>Opzioni</DialogTitle>
+              <DialogDescription>Regola l&apos;istruttore durante la partita.</DialogDescription>
+            </DialogHeader>
+            <div className="instructor-options-body">
+              <label className="instructor-evaluation-toggle">
+                <input
+                  type="checkbox"
+                  checked={showEvaluation}
+                  onChange={(event) => changeShowEvaluation(event.target.checked)}
+                />
+                <span>Mostra valutazione</span>
+              </label>
+              <label className="instructor-opening-option" htmlFor="instructor-live-opening">
+                Apertura
+              </label>
+              <select
+                id="instructor-live-opening"
+                className="instructor-select"
+                value={openingId}
+                onChange={(event) => setOpeningId(event.target.value)}
+              >
+                <option value="">Nessuna (partita libera)</option>
+                {OPENINGS.map((option) => (
+                  <option key={option.id} value={option.id}>{option.name}</option>
+                ))}
+              </select>
+              <div className="instructor-level" role="group" aria-label="Fermami se sbaglio">
+                <span className="instructor-level-label">Fermami se sbaglio</span>
+                <div className="instructor-segments">
+                  {GUARD_LEVELS.map((level) => (
+                    <Button
+                      key={level.id}
+                      variant="outline"
+                      className="action-button instructor-segment"
+                      aria-pressed={guardLevel === level.id}
+                      onClick={() => setGuardLevel(level.id)}
+                    >
+                      {level.label}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
 
       <Dialog open={isResignDialogOpen} onOpenChange={setIsResignDialogOpen}>
         <DialogContent className="resign-dialog">

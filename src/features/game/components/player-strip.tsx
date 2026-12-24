@@ -141,7 +141,10 @@ export function PlayerStrip({
     : 0;
   return (
     <div className={cn("player-strip", isActive && "player-strip--active")}>
-      <div className={cn("player-avatar", color === "w" ? "player-avatar--white" : "player-avatar--black")}>
+      <div className={cn(
+        "player-avatar",
+        avatar ? "player-avatar--custom" : color === "w" ? "player-avatar--white" : "player-avatar--black",
+      )}>
         {avatar ?? <Crown size={24} weight="duotone" aria-hidden="true" />}
       </div>
       <div className="player-details">

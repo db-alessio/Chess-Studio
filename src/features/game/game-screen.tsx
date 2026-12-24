@@ -3,9 +3,6 @@
 import { Chess, type Move } from "chess.js";
 import Image from "next/image";
 import {
-  ArrowsLeftRight as ArrowLeftRight,
-  Check,
-  Crown,
   Plus,
   ClockCounterClockwise as RotateCcw,
   ArrowUUpLeft as Undo2,
@@ -17,14 +14,11 @@ import { buildPgn, saveGameForAnalysis } from "@/features/analysis";
 import { useSaveFinishedGame } from "@/features/history";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { chooseChessSound, playChessSound, readSoundMuted } from "@/lib/sound";
-import { SoundMuteButton } from "@/lib/sound/mute-button";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import {
   Dialog,
@@ -256,31 +250,22 @@ export function GameScreen() {
       moveRows.push({ number: Math.floor(index / 2) + 1, white, black: history[index + 1] });
     }
   }
+  const topColor: Color = isFlipped ? "w" : "b";
+  const bottomColor: Color = topColor === "w" ? "b" : "w";
 
-  const statusLabel = outcome.type === "active"
-    ? "Partita in corso"
-    : "Partita terminata";
 
   return (
     <main className="game-workspace">
-      <header className="app-header">
-        <div className="brand-lockup">
-          <p className="brand-name">Chess Studio</p>
-          <span className="brand-mode">Partita locale</span>
-        </div>
-        <div className="header-status" aria-live="polite">
-          <span />
-          {statusLabel}
-          <SoundMuteButton />
-        </div>
-      </header>
+      <p className="visually-hidden" role="status" aria-live="polite">
+        {outcomeLabel(outcome)}
+      </p>
 
       <div className="game-layout">
         <section className="board-column" aria-label="Partita">
           <PlayerStrip
-            color="b"
-            isActive={outcome.type === "active" && outcome.turn === "b"}
-            isWinner={outcome.type === "checkmate" && outcome.winner === "b"}
+            color={topColor}
+            isActive={outcome.type === "active" && outcome.turn === topColor}
+            isWinner={outcome.type === "checkmate" && outcome.winner === topColor}
             outcome={outcome}
             material={material}
           />
@@ -312,73 +297,49 @@ export function GameScreen() {
           </div>
 
           <PlayerStrip
-            color="w"
-            isActive={outcome.type === "active" && outcome.turn === "w"}
-            isWinner={outcome.type === "checkmate" && outcome.winner === "w"}
+            color={bottomColor}
+            isActive={outcome.type === "active" && outcome.turn === bottomColor}
+            isWinner={outcome.type === "checkmate" && outcome.winner === bottomColor}
             outcome={outcome}
             material={material}
           />
-          <p className="board-hint">
-            <span className="hint-dot" />
-            Seleziona un pezzo, poi una casa evidenziata
-          </p>
         </section>
 
         <aside className="game-sidebar">
           <Card className="game-card">
-            <CardHeader className="game-card-header">
-              <div>
-                <p className="eyebrow">STATO DELLA PARTITA</p>
-                <CardTitle className="game-card-title">
-                  {outcome.type === "active" ? "Partita in corso" : "Partita terminata"}
-                </CardTitle>
-              </div>
-              <span className={cn("turn-indicator", outcome.type !== "active" && "turn-indicator--finished")} />
-            </CardHeader>
+            <div className="panel-heading">
+              <h2>Mosse</h2>
+            </div>
             <CardContent className="game-card-content">
-              <div className="outcome-banner" role="status" aria-live="polite">
-                <span className={cn("outcome-icon", outcome.type !== "active" && "outcome-icon--finished")}>
-                  {outcome.type === "checkmate" ? <Crown size={17} /> : outcome.type === "active" && outcome.inCheck ? <Check size={17} /> : <ArrowLeftRight size={17} />}
-                </span>
-                <span>{outcomeLabel(outcome)}</span>
-              </div>
-
-              <div className="move-list-heading">
-                <div>
-                  <p className="eyebrow">NOTAZIONE</p>
-                  <h2>Mosse</h2>
+              <div className="side-panel-body">
+                <div className="move-list" aria-label="Lista mosse">
+                  {moveRows.length === 0 ? (
+                    <div className="move-list-empty">
+                      <div className="empty-board-mark" aria-hidden="true">♞</div>
+                      <p>La prima mossa è tutta vostra.</p>
+                    </div>
+                  ) : (
+                    <div className="move-list-table">
+                      {moveRows.map(({ number, white, black }) => {
+                        return (
+                          <div className="move-row" key={number}>
+                            <span className="move-number">{number}.</span>
+                            <span className={cn("move-san", history.at(-1) === white && "move-san--latest")}>
+                              {white.san}
+                            </span>
+                            <span className={cn("move-san", history.at(-1) === black && "move-san--latest")}>
+                              {black?.san ?? "…"}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
-                <Badge variant="secondary" className="move-count">
-                  {moveRows.length} {moveRows.length === 1 ? "mossa" : "mosse"}
-                </Badge>
               </div>
 
-              <div className="move-list" aria-label="Lista mosse">
-                {moveRows.length === 0 ? (
-                  <div className="move-list-empty">
-                    <div className="empty-board-mark" aria-hidden="true">♞</div>
-                    <p>La prima mossa è tutta vostra.</p>
-                  </div>
-                ) : (
-                  <div className="move-list-table">
-                    {moveRows.map(({ number, white, black }) => {
-                      return (
-                        <div className="move-row" key={number}>
-                          <span className="move-number">{number}.</span>
-                          <span className={cn("move-san", history.at(-1) === white && "move-san--latest")}>
-                            {white.san}
-                          </span>
-                          <span className={cn("move-san", history.at(-1) === black && "move-san--latest")}>
-                            {black?.san ?? "…"}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="game-actions">
+              <div className="side-panel-footer">
+                <div className="game-actions">
                 {outcome.type !== "active" && history.length > 0 && isSupabaseConfigured() && (
                   <div className="history-save-status" role="status">
                     {saveStatus.status === "saving" && "Salvataggio nello storico…"}
@@ -417,6 +378,7 @@ export function GameScreen() {
                     <RotateCcw aria-hidden="true" />
                     Ruota
                   </Button>
+                </div>
                 </div>
               </div>
             </CardContent>

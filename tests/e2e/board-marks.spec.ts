@@ -99,9 +99,6 @@ test("bot thinking keeps annotations and does not change moves", async ({ page }
   await expect.poll(() => squareBackground(page, "d4")).not.toBe("none");
   await expect(page.locator(".move-row")).toHaveCount(1);
 
-  await expect(page.getByText("Muove il Bianco", { exact: false }).first()).toBeVisible({
-    timeout: 30_000,
-  });
   await expect(page.locator(".move-row")).toHaveCount(1);
   expect(errors).toEqual([]);
 });

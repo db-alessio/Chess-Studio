@@ -28,12 +28,6 @@ test("the bot responds when the player is white", async ({ page }, testInfo) => 
   await activate(page, page.locator('[data-square="e2"]'), isMobile);
   await activate(page, page.locator('[data-square="e4"]'), isMobile);
 
-  await expect(
-    page.locator(".header-status").filter({ hasText: "Il bot sta pensando" }),
-  ).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Muove il Bianco" })).toBeVisible({
-    timeout: 15_000,
-  });
   await expect(page.locator(".move-row").first().locator(".move-san").nth(1)).not.toHaveText("…");
 
   await activate(page, page.getByRole("button", { name: "Annulla" }), isMobile);
@@ -47,20 +41,11 @@ test("the bot opens when the player is black", async ({ page }, testInfo) => {
   await page.waitForLoadState("networkidle");
   await configureBotGame(page, "Nero", isMobile);
 
-  await expect(page.getByRole("status").filter({ hasText: "Muove il Nero" })).toBeVisible({
-    timeout: 15_000,
-  });
   await expect(page.locator(".move-row").first().locator(".move-san").first()).not.toHaveText("");
 
   await activate(page, page.locator('[data-square="e7"]'), isMobile);
   await activate(page, page.locator('[data-square="e5"]'), isMobile);
 
-  await expect(
-    page.locator(".header-status").filter({ hasText: "Il bot sta pensando" }),
-  ).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "Muove il Nero" })).toBeVisible({
-    timeout: 15_000,
-  });
   await expect(page.locator(".move-row").first().locator(".move-san").nth(1)).not.toHaveText("…");
 });
 

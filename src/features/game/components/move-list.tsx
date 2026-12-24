@@ -6,7 +6,15 @@ import type { MoveReview } from "@/features/instructor";
 import { RANK_INFO } from "@/lib/chess";
 import { MoveRankIcon } from "@/components/ui/move-rank-icon";
 
-export function MoveList({ history, reviews }: { history: Move[]; reviews?: (MoveReview | null)[] }) {
+export function MoveList({
+  history,
+  reviews,
+  showHeading = true,
+}: {
+  history: Move[];
+  reviews?: (MoveReview | null)[];
+  showHeading?: boolean;
+}) {
   const rows: { number: number; white: Move; whiteIndex: number; black?: Move; blackIndex?: number }[] = [];
   for (let index = 0; index < history.length; index += 2) {
     const white = history[index];
@@ -25,7 +33,7 @@ export function MoveList({ history, reviews }: { history: Move[]; reviews?: (Mov
 
   return (
     <>
-      <div className="move-list-heading">
+      {showHeading && <div className="move-list-heading">
         <div>
           <p className="eyebrow">NOTAZIONE</p>
           <h2>Mosse</h2>
@@ -33,7 +41,7 @@ export function MoveList({ history, reviews }: { history: Move[]; reviews?: (Mov
         <Badge variant="secondary" className="move-count">
           {rows.length} {rows.length === 1 ? "mossa" : "mosse"}
         </Badge>
-      </div>
+      </div>}
 
       <div className="move-list" aria-label="Lista mosse">
         {rows.length === 0 ? (

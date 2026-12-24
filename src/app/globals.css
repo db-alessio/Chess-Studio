@@ -488,12 +488,21 @@ html[data-board="blue"] {
 
 .game-workspace {
   display: grid;
-  height: calc(100dvh - 40px);
+  height: 100dvh;
   min-width: 0;
   min-height: 0;
-  grid-template-rows: 44px minmax(0, 1fr);
-  gap: 10px;
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip: rect(0 0 0 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
 }
 
 .app-header,
@@ -598,6 +607,53 @@ html[data-board="blue"] {
   height: 48px;
   gap: 10px;
   padding: 0 2px;
+}
+
+.player-avatar--custom,
+.player-avatar--custom .instructor-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  box-shadow: none;
+}
+
+.player-avatar--custom {
+  border: 0;
+  background: transparent;
+}
+
+.player-avatar--custom .instructor-avatar-svg {
+  width: 36px;
+  height: 36px;
+}
+
+.instructor-speech-slot {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.instructor-speech-bubble {
+  width: calc(100% - 48px);
+  min-height: 44px;
+  max-height: 56px;
+  margin-left: 48px;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  border: 1px solid var(--border);
+  border-radius: 12px 12px 12px 4px;
+  background: var(--surface-raised);
+  padding: 8px 12px;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.instructor-speech-slot:not(.instructor-speech-slot--tailed) .instructor-speech-bubble {
+  border-radius: 12px;
 }
 
 .player-avatar {
@@ -918,6 +974,57 @@ html[data-board="blue"] {
   scrollbar-width: thin;
 }
 
+.setup-panel,
+.game-panel,
+.game-card {
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.game-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-sidebar);
+  padding: 18px;
+  box-shadow: var(--shadow-card);
+}
+
+.game-card-content,
+.side-panel-body {
+  min-height: 0;
+}
+
+.side-panel-middle {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.side-panel-middle .side-panel-body {
+  flex: 1 1 auto;
+}
+
+.game-card-content {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.side-panel-body {
+  overflow-y: auto;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-width: thin;
+}
+
+.side-panel-footer {
+  min-height: 44px;
+  padding-top: 12px;
+}
+
+.side-panel-guard {
+  padding: 0 0 12px;
+}
+
 .panel-heading {
   margin-bottom: 16px;
 }
@@ -1192,8 +1299,8 @@ html[data-board="blue"] {
 }
 
 .game-panel {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
 .outcome-banner {
@@ -1313,8 +1420,8 @@ html[data-board="blue"] {
 }
 
 .move-list-table {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   padding: 5px;
 }
 
@@ -1635,6 +1742,7 @@ html[data-board="blue"] {
   .game-workspace {
     display: block;
     height: auto;
+    overflow: visible;
   }
 
   .app-header {
@@ -1659,8 +1767,19 @@ html[data-board="blue"] {
     margin-top: 18px;
   }
 
+  .setup-panel,
+  .game-panel,
+  .game-card {
+    height: auto;
+  }
+
   .side-panel {
     max-height: none;
+    overflow: visible;
+  }
+
+  .side-panel-body,
+  .side-panel-middle {
     overflow: visible;
   }
 
@@ -2778,8 +2897,8 @@ html[data-board="blue"] {
   display: grid;
   place-items: center;
   pointer-events: none;
-  width: clamp(18px, 42%, 34px);
-  height: clamp(18px, 42%, 34px);
+  width: clamp(22px, 55%, 40px);
+  height: clamp(22px, 55%, 40px);
 }
 
 .board-move-badge .move-rank-icon {
