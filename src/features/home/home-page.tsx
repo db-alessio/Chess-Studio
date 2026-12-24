@@ -1,21 +1,92 @@
 "use client";
 
+import { Chess } from "chess.js";
+import { useRouter } from "next/navigation";
 import {
   ArrowRight,
-  ChartBar,
-  ClockCounterClockwise,
-  GraduationCap,
   Robot,
   UsersThree,
 } from "@/components/ui/phosphor-icons";
 import { GuardedLink } from "@/components/app-shell";
 import { saveGameForAnalysis } from "@/features/analysis";
 import { userOutcome, type GameRow } from "@/features/history/outcome";
-import { useRouter } from "next/navigation";
+import { getPersonaForElo } from "@/features/instructor/personas";
+import { calculateEloTimeline } from "@/features/progress";
+import { useSettings } from "@/features/settings/storage";
 import { Button } from "@/components/ui/button";
 
-export function HomePage({ lastGame }: { lastGame: GameRow | null }) {
+type HomePageProps = {
+  lastGame: GameRow | null;
+  games: GameRow[];
+  isAuthenticated: boolean;
+  displayName: string | null;
+};
+
+function StaticBoard({ pgn }: { pgn: string }) {
+  let board: ReturnType<Chess["board"]>;
+  try {
+    const chess = new Chess();
+    chess.loadPgn(pgn);
+    board = chess.board();
+  } catch {
+    board = new Chess().board();
+  }
+
+  return (
+    <div className="home-board" aria-hidden="true">
+      {board.flat().map((piece, index) => (
+        <span className="home-board-square" key={index}>
+          {piece && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/pieces/cburnett/${piece.color}${piece.type.toUpperCase()}.svg`}
+              alt=""
+              draggable={false}
+            />
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function EloSparkline({ games }: { games: GameRow[] }) {
+  const points = calculateEloTimeline(
+    games.flatMap((game) => {
+      if (game.opponent_elo === null || game.user_color === null) return [];
+      return [{
+        opponentElo: game.opponent_elo,
+        playedAt: game.played_at,
+        result: game.result,
+        userColor: game.user_color,
+      }];
+    }),
+  );
+  if (points.length === 0) return null;
+
+  const width = 200;
+  const height = 48;
+  const elos = points.map((point) => point.elo);
+  const min = Math.min(...elos);
+  const max = Math.max(...elos);
+  const range = max - min || 1;
+  const polyline = points.map((point, index) => {
+    const x = points.length === 1 ? width / 2 : (index / (points.length - 1)) * width;
+    const y = height - 4 - ((point.elo - min) / range) * (height - 8);
+    return `${x},${y}`;
+  }).join(" ");
+
+  return (
+    <svg className="home-progress-sparkline" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Andamento Elo">
+      <polyline points={polyline} fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function HomePage({ lastGame, games, isAuthenticated, displayName }: HomePageProps) {
   const router = useRouter();
+  const settings = useSettings();
+  const instructor = getPersonaForElo(settings.instructorElo);
 
   function analyzeLastGame() {
     if (!lastGame) return;
@@ -28,113 +99,183 @@ export function HomePage({ lastGame }: { lastGame: GameRow | null }) {
     router.push("/analisi");
   }
 
+  const title = displayName
+    ? `Ciao ${displayName}, pronto per una partita?`
+    : "Pronto per una partita?";
+
+  const counts = games.reduce(
+    (total, game) => {
+      if (game.result === "1/2-1/2") total.draws += 1;
+      else if (game.result === (game.user_color === "w" ? "1-0" : "0-1")) total.wins += 1;
+      else total.losses += 1;
+      return total;
+    },
+    { wins: 0, draws: 0, losses: 0 },
+  );
+
+  const eloPoints = calculateEloTimeline(
+    games.flatMap((game) => {
+      if (game.opponent_elo === null || game.user_color === null) return [];
+      return [{
+        opponentElo: game.opponent_elo,
+        playedAt: game.played_at,
+        result: game.result,
+        userColor: game.user_color,
+      }];
+    }),
+  );
+  const latestElo = eloPoints.length > 0 ? eloPoints[eloPoints.length - 1].elo : null;
+
   const playedDate = lastGame
     ? new Intl.DateTimeFormat("it-IT", {
-          day: "numeric",
-          month: "short",
-          year: "numeric",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
       }).format(new Date(lastGame.played_at))
     : null;
 
+  const outcome = lastGame ? userOutcome(lastGame) : null;
+  const outcomeTone = lastGame
+    ? lastGame.result === "1/2-1/2"
+      ? "draw"
+      : lastGame.result === (lastGame.user_color === "w" ? "1-0" : "0-1")
+        ? "win"
+        : "loss"
+    : "draw";
+
   return (
     <main className="home-page">
-      <header className="home-intro">
-        <div className="home-intro-copy">
-            <p className="eyebrow">CHESS STUDIO</p>
-            <h1>Pronto per una partita?</h1>
-        </div>
-          <GuardedLink href="/gioca/istruttore" className="home-primary-action">
-            <GraduationCap size={22} weight="fill" aria-hidden="true" />
-            Gioca con l&apos;istruttore
-          </GuardedLink>
-      </header>
+      <h1 className="home-title">{title}</h1>
 
-      {lastGame && (
-          <section className="home-section home-last-game" aria-labelledby="last-game-heading">
-            <h2 className="home-section-title" id="last-game-heading">Ultima partita</h2>
-            <article className="home-last-game-row">
-              <div className="home-last-game-main">
-                <strong>{lastGame.white_name} — {lastGame.black_name}</strong>
-                <span>{userOutcome(lastGame)}</span>
+      <section className="home-section home-play-section" aria-labelledby="home-play-heading">
+        <h2 className="home-section-title" id="home-play-heading">Gioca</h2>
+        <div className="home-play-grid">
+          <article className="home-instructor-card">
+            <div className="home-instructor-top">
+              <div className="home-instructor-avatar" aria-hidden="true">
+                {instructor.name.slice(0, 1)}
               </div>
-              <time dateTime={lastGame.played_at}>{playedDate}</time>
-              <Button type="button" onClick={analyzeLastGame}>
-                Analizza
-                <ArrowRight size={18} weight="regular" aria-hidden="true" />
-              </Button>
-            </article>
-          </section>
-      )}
+              <div>
+                <strong>{instructor.name}</strong>
+                <span>{instructor.elo} Elo</span>
+              </div>
+            </div>
+            <div className="home-instructor-copy">
+              <h3>Gioca con l&apos;istruttore</h3>
+              <p>Commenta ogni mossa e ti ferma prima di un errore grave.</p>
+              <GuardedLink href="/gioca/istruttore" className="home-primary-action">
+                Inizia la partita
+              </GuardedLink>
+            </div>
+            <div className="home-decorative-board" aria-hidden="true">
+              <StaticBoard pgn="" />
+            </div>
+          </article>
 
-      <section className="home-section" aria-labelledby="shortcuts-heading">
-          <h2 className="home-section-title" id="shortcuts-heading">Scorciatoie</h2>
-          <div className="home-shortcuts">
-            <GuardedLink href="/gioca/bot" className="home-shortcut">
-              <Robot size={22} weight="regular" aria-hidden="true" />
+          <div className="home-play-modes">
+            <GuardedLink href="/gioca/bot" className="home-mode-card home-mode-card--bot">
+              <span className="home-mode-icon" aria-hidden="true">
+                <Robot size={32} weight="fill" />
+              </span>
               <span>
                 <strong>Contro il bot</strong>
-                <small>Gioca contro Stockfish</small>
               </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
+              <ArrowRight size={18} aria-hidden="true" />
             </GuardedLink>
-            <GuardedLink href="/gioca/locale" className="home-shortcut">
-              <UsersThree size={22} weight="regular" aria-hidden="true" />
+            <GuardedLink href="/gioca/locale" className="home-mode-card home-mode-card--local">
+              <span className="home-mode-icon" aria-hidden="true">
+                <UsersThree size={32} weight="fill" />
+              </span>
               <span>
                 <strong>2 giocatori</strong>
-                <small>Partita sullo stesso dispositivo</small>
               </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
-            </GuardedLink>
-            <GuardedLink href="/gioca" className="home-shortcut">
-              <GraduationCap size={22} weight="regular" aria-hidden="true" />
-              <span>
-                <strong>Tutte le modalità</strong>
-                <small>Vedi tutte le opzioni</small>
-              </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
+              <ArrowRight size={18} aria-hidden="true" />
             </GuardedLink>
           </div>
-      </section>
-
-      <section className="home-section" aria-labelledby="improve-heading">
-        <h2 className="home-section-title" id="improve-heading">Migliora</h2>
-          <div className="home-improvements">
-            <GuardedLink href="/analisi" className="home-improvement">
-              <ChartBar size={22} weight="regular" aria-hidden="true" />
-              <span>
-                <strong>Analisi</strong>
-                <small>Rivedi mosse e valutazioni</small>
-              </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
-            </GuardedLink>
-            <GuardedLink href="/progressi" className="home-improvement">
-              <ChartBar size={22} weight="regular" aria-hidden="true" />
-              <span>
-                <strong>Progressi</strong>
-                <small>Elo, precisione e aperture</small>
-              </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
-            </GuardedLink>
-            <GuardedLink href="/studia" className="home-improvement">
-              <GraduationCap size={22} weight="regular" aria-hidden="true" />
-              <span>
-                <strong>Studia</strong>
-                <small>Impara aperture e linee</small>
-              </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
-            </GuardedLink>
-            <GuardedLink href="/storico" className="home-improvement">
-              <ClockCounterClockwise size={22} weight="regular" aria-hidden="true" />
-              <span>
-                <strong>Storico</strong>
-                <small>Ritrova le tue partite</small>
-              </span>
-              <ArrowRight size={18} weight="regular" aria-hidden="true" />
-            </GuardedLink>
         </div>
       </section>
 
-      <p className="home-coming-soon">In arrivo: Amico, Online</p>
+      <section className="home-section home-resume-section" aria-labelledby="home-resume-heading">
+        <h2 className="home-section-title" id="home-resume-heading">Riprendi</h2>
+        {games.length > 0 && lastGame ? (
+          <div className="home-resume-grid">
+            <article className="home-last-game-card">
+              <h3>Ultima partita</h3>
+              <div className="home-last-game-content">
+                <StaticBoard pgn={lastGame.pgn} />
+                <div className="home-last-game-info">
+                  <strong className={`home-outcome home-outcome--${outcomeTone}`}>{outcome}</strong>
+                  <span>{lastGame.white_name} — {lastGame.black_name}</span>
+                  <time dateTime={lastGame.played_at}>{playedDate}</time>
+                  <div className="home-last-game-actions">
+                    <Button type="button" variant="outline" onClick={analyzeLastGame}>
+                      Analizza
+                    </Button>
+                    <GuardedLink href="/studia/errori" className="home-text-link">
+                      Allena i tuoi errori
+                    </GuardedLink>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article className="home-progress-card">
+              <h3>Progressi</h3>
+              <div className="home-progress-summary">
+                <strong>{latestElo ?? "—"}<small> Elo</small></strong>
+                <EloSparkline games={games} />
+              </div>
+              <div className="home-result-bar" aria-label={`${counts.wins} vinte, ${counts.draws} patte, ${counts.losses} perse`}>
+                <span className="home-result-bar--win" style={{ flexGrow: counts.wins || 0 }} />
+                <span className="home-result-bar--draw" style={{ flexGrow: counts.draws || 0 }} />
+                <span className="home-result-bar--loss" style={{ flexGrow: counts.losses || 0 }} />
+              </div>
+              <div className="home-result-counts">
+                <span><strong>{counts.wins}</strong> vinte</span>
+                <span><strong>{counts.draws}</strong> patte</span>
+                <span><strong>{counts.losses}</strong> perse</span>
+              </div>
+              <GuardedLink href="/progressi" className="home-details-link">
+                Dettagli
+                <ArrowRight size={16} aria-hidden="true" />
+              </GuardedLink>
+            </article>
+          </div>
+        ) : (
+          <article className="home-empty-card">
+            <div>
+              <h3>Qui vedrai le tue partite e i tuoi progressi</h3>
+              {!isAuthenticated && (
+                <GuardedLink href="/accedi" className="home-primary-action">
+                  Accedi
+                </GuardedLink>
+              )}
+            </div>
+          </article>
+        )}
+      </section>
+
+      <section className="home-section home-study-section" aria-labelledby="home-study-heading">
+        <h2 className="home-section-title" id="home-study-heading">Studia</h2>
+        <div className="home-study-grid">
+          <GuardedLink href="/studia/aperture" className="home-study-card home-study-card--opening">
+            <strong>Aperture</strong>
+            <small>Impara i primi mosse</small>
+          </GuardedLink>
+          <GuardedLink href="/studia" className="home-study-card home-study-card--middlegame">
+            <strong>Mediogioco</strong>
+            <small>Trova il piano migliore</small>
+          </GuardedLink>
+          <GuardedLink href="/studia/finali" className="home-study-card home-study-card--endgame">
+            <strong>Finali</strong>
+            <small>Trasforma il vantaggio</small>
+          </GuardedLink>
+          <GuardedLink href="/studia/errori" className="home-study-card home-study-card--tactics">
+            <strong>Tattiche</strong>
+            <small>Allenati sugli errori</small>
+          </GuardedLink>
+        </div>
+      </section>
     </main>
   );
 }

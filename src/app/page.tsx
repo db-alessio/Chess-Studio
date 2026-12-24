@@ -12,22 +12,40 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   let lastGame: GameRow | null = null;
+  let games: GameRow[] = [];
+  let isAuthenticated = false;
+  let displayName: string | null = null;
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
-      const { data: claims } = await supabase.auth.getClaims();
-      if (claims) {
+      const { data: userResult } = await supabase.auth.getUser();
+      if (userResult.user) {
+        isAuthenticated = true;
+        const metadata = userResult.user.user_metadata as Record<string, unknown>;
+        const possibleName = [metadata.display_name, metadata.full_name, metadata.name]
+          .find((value): value is string => typeof value === "string" && value.trim().length > 0);
+        displayName = possibleName?.trim() || userResult.user.email?.split("@")[0] || null;
+
         const { data } = await supabase
           .from("games")
-          .select("*")
+          .select("id,pgn,result,user_color,opponent_elo,played_at,white_name,black_name,client_game_id")
           .order("played_at", { ascending: false })
           .order("id", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        const parsed = gameRowSchema.safeParse(data);
-        if (parsed.success) lastGame = parsed.data;
+          .limit(1000);
+        games = (data ?? [])
+          .map((row) => gameRowSchema.safeParse(row))
+          .filter((parsed) => parsed.success)
+          .map((parsed) => parsed.data);
+        lastGame = games[0] ?? null;
       }
     }
   }
-  return <HomePage lastGame={lastGame} />;
+  return (
+    <HomePage
+      lastGame={lastGame}
+      games={games}
+      isAuthenticated={isAuthenticated}
+      displayName={displayName}
+    />
+  );
 }
