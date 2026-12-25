@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Chess, type Move } from "chess.js";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { GameBoard } from "@/features/game/components/game-board";
 import { PromotionDialog } from "@/features/game/components/promotion-dialog";
@@ -18,11 +17,12 @@ import {
   type PromotionPiece,
   type Square,
 } from "@/lib/chess";
-import { ENDGAME_POSITIONS, judgeEndgameStatus, type EndgamePosition } from "./endgames";
-
-const progressSchema = z.object({
-  completedIds: z.array(z.string()),
-});
+import {
+  ENDGAME_POSITIONS,
+  endgameProgressSchema,
+  judgeEndgameStatus,
+  type EndgamePosition,
+} from "./endgames";
 
 const PROGRESS_KEY = "chess-studio:endgame-progress";
 
@@ -30,7 +30,7 @@ function loadCompleted(): string[] {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (!raw) return [];
-    const parsed = progressSchema.safeParse(JSON.parse(raw));
+    const parsed = endgameProgressSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data.completedIds : [];
   } catch {
     return [];

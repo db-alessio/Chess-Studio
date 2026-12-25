@@ -11,6 +11,10 @@ export interface EndgamePosition {
   explanation: string;
 }
 
+export const endgameProgressSchema = z.object({
+  completedIds: z.array(z.string()),
+});
+
 export const ENDGAME_POSITIONS: EndgamePosition[] = [
   {
     id: "queen-mate-1",

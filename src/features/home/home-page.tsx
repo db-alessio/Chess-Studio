@@ -1,6 +1,5 @@
 "use client";
 
-import { Chess } from "chess.js";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -14,6 +13,7 @@ import { getPersonaForElo } from "@/features/instructor/personas";
 import { calculateEloTimeline } from "@/features/progress";
 import { useSettings } from "@/features/settings/storage";
 import { Button } from "@/components/ui/button";
+import { StaticBoard } from "@/components/static-board";
 
 type HomePageProps = {
   lastGame: GameRow | null;
@@ -21,34 +21,6 @@ type HomePageProps = {
   isAuthenticated: boolean;
   displayName: string | null;
 };
-
-function StaticBoard({ pgn }: { pgn: string }) {
-  let board: ReturnType<Chess["board"]>;
-  try {
-    const chess = new Chess();
-    chess.loadPgn(pgn);
-    board = chess.board();
-  } catch {
-    board = new Chess().board();
-  }
-
-  return (
-    <div className="home-board" aria-hidden="true">
-      {board.flat().map((piece, index) => (
-        <span className="home-board-square" key={index}>
-          {piece && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={`/pieces/cburnett/${piece.color}${piece.type.toUpperCase()}.svg`}
-              alt=""
-              draggable={false}
-            />
-          )}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 function EloSparkline({ games }: { games: GameRow[] }) {
   const points = calculateEloTimeline(
@@ -260,9 +232,9 @@ export function HomePage({ lastGame, games, isAuthenticated, displayName }: Home
         <div className="home-study-grid">
           <GuardedLink href="/studia/aperture" className="home-study-card home-study-card--opening">
             <strong>Aperture</strong>
-            <small>Impara i primi mosse</small>
+            <small>Impara le prime mosse</small>
           </GuardedLink>
-          <GuardedLink href="/studia" className="home-study-card home-study-card--middlegame">
+          <GuardedLink href="/studia/mediogioco" className="home-study-card home-study-card--middlegame">
             <strong>Mediogioco</strong>
             <small>Trova il piano migliore</small>
           </GuardedLink>
@@ -270,9 +242,9 @@ export function HomePage({ lastGame, games, isAuthenticated, displayName }: Home
             <strong>Finali</strong>
             <small>Trasforma il vantaggio</small>
           </GuardedLink>
-          <GuardedLink href="/studia/errori" className="home-study-card home-study-card--tactics">
+          <GuardedLink href="/studia/tattiche" className="home-study-card home-study-card--tactics">
             <strong>Tattiche</strong>
-            <small>Allenati sugli errori</small>
+            <small>Allenati sui temi tattici</small>
           </GuardedLink>
         </div>
       </section>

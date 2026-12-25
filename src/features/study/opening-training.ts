@@ -1,4 +1,13 @@
 import type { Opening } from "@/lib/chess";
+import { z } from "zod";
+
+export const openingProgressSchema = z.record(z.string(), z.object({
+  completed: z.boolean(),
+  attempts: z.number().int().nonnegative(),
+  lastAttemptAt: z.string(),
+}));
+
+export type OpeningProgress = z.infer<typeof openingProgressSchema>;
 
 export type TrainingJudgement =
   | { kind: "wrong" }

@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { Chess, type Move } from "chess.js";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { GameBoard } from "@/features/game/components/game-board";
 import { PromotionDialog } from "@/features/game/components/promotion-dialog";
@@ -16,15 +15,12 @@ import {
 } from "@/lib/chess";
 import type { Opening } from "@/lib/chess";
 import { getMoveExplanation, getOpeningIntroduction } from "./opening-explanations";
-import { getOpeningAppMove, judgeTrainingMove } from "./opening-training";
-
-const progressSchema = z.record(z.string(), z.object({
-  completed: z.boolean(),
-  attempts: z.number().int().nonnegative(),
-  lastAttemptAt: z.string(),
-}));
-
-type OpeningProgress = z.infer<typeof progressSchema>;
+import {
+  getOpeningAppMove,
+  judgeTrainingMove,
+  openingProgressSchema,
+  type OpeningProgress,
+} from "./opening-training";
 
 const PROGRESS_KEY = "chess-studio:opening-progress";
 
@@ -32,7 +28,7 @@ function loadProgress(): OpeningProgress {
   try {
     const raw = localStorage.getItem(PROGRESS_KEY);
     if (!raw) return {};
-    const parsed = progressSchema.safeParse(JSON.parse(raw));
+    const parsed = openingProgressSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : {};
   } catch {
     return {};

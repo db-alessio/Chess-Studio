@@ -2,7 +2,9 @@ export { OpeningsPage } from "./openings-page";
 export {
   getOpeningAppMove,
   judgeTrainingMove,
+  openingProgressSchema,
   type TrainingJudgement,
+  type OpeningProgress,
 } from "./opening-training";
 export {
   judgePuzzleMove,
@@ -17,6 +19,7 @@ export {
 export {
   ENDGAME_POSITIONS,
   endgamePositionSchema,
+  endgameProgressSchema,
   judgeEndgameStatus,
   type EndgamePosition,
   type EndgameStatus,
