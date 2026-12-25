@@ -5,6 +5,8 @@ describe("opponent country flags", () => {
   it("maps bot ids to existing alpha-3 country codes", () => {
     expect(countryFor("pino")).toBe("ITA");
     expect(countryFor("sara")).toBe("NLD");
+    expect(countryFor("amara")).toBe("NGA");
+    expect(countryFor("temur")).toBe("UZB");
     expect(countryFor("grandmaster:carlsen")).toBe("NOR");
   });
 

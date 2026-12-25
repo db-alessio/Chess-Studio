@@ -1,8 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { ELO_MAX, ELO_MIN } from "@/lib/chess";
-import { ENGINE_ELO_MAX, strengthForElo, strengthForLevel, strengthForMaximum, UCI_ELO_MIN } from "./bot-strength";
+import { ELO_MAX } from "@/lib/chess";
+import { BOT_ELO_MIN, ENGINE_ELO_MAX, strengthForElo, strengthForLevel, strengthForMaximum, UCI_ELO_MIN } from "./bot-strength";
 
 describe("bot strength", () => {
+  it("uses the beginner profile from Elo 100 through Elo 599", () => {
+    expect(BOT_ELO_MIN).toBe(100);
+    expect(strengthForElo(100)).toEqual({
+      uciOptions: { "UCI_LimitStrength": false, "Skill Level": 0 },
+      limits: { depth: 1, movetime: 200 },
+      randomChance: 0.85,
+      thinkDelayMs: 650,
+    });
+    expect(strengthForElo(600).randomChance).toBe(0.35);
+    expect(strengthForElo(599).randomChance).toBeCloseTo(0.351);
+  });
   it("is monotonic across the Elo range", () => {
     let previousSkill = -1;
     let previousDepth = 0;
@@ -10,7 +21,7 @@ describe("bot strength", () => {
     let previousRandom = 1;
     let previousDelay = -1;
 
-    for (let elo = ELO_MIN; elo <= ELO_MAX; elo += 25) {
+    for (let elo = BOT_ELO_MIN; elo <= ELO_MAX; elo += 25) {
       const strength = strengthForElo(elo);
       const skill = Number(strength.uciOptions["Skill Level"] ?? 20);
       const depth = strength.limits.depth ?? 0;
@@ -37,7 +48,7 @@ describe("bot strength", () => {
   });
 
   it("always produces positive integer search values", () => {
-    for (let elo = ELO_MIN; elo <= ELO_MAX; elo += 50) {
+    for (let elo = BOT_ELO_MIN; elo <= ELO_MAX; elo += 50) {
       const strength = strengthForElo(elo);
       if (strength.limits.depth !== undefined) {
         expect(Number.isInteger(strength.limits.depth)).toBe(true);

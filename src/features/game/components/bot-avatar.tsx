@@ -36,6 +36,50 @@ export function BotAvatar({ bot, className = "" }: { bot: ChessBot; className?: 
           </>
         ) : bot.id === "teo" ? (
           <path d="M13 18c2-7 7-10 11-10 6 0 10 3 11 10-7-3-15-3-22 0Z" fill="oklch(0.30 0.06 230)" />
+        ) : bot.avatar ? (
+          <>
+            {bot.avatar.hairStyle === "bald" ? null : bot.avatar.hairStyle === "bun" ? (
+              <>
+                <circle cx="24" cy="8" r="5" fill={bot.avatar.hairColor} />
+                <path d="M12 22c0-10 5-14 12-14 8 0 12 6 12 15Z" fill={bot.avatar.hairColor} />
+              </>
+            ) : bot.avatar.hairStyle === "long" ? (
+              <path d="M11 24c0-11 5-16 13-16 9 0 13 7 13 17v13H11Z" fill={bot.avatar.hairColor} />
+            ) : bot.avatar.hairStyle === "braids" ? (
+              <>
+                <path d="M12 22c0-10 5-14 12-14 8 0 12 6 12 15Z" fill={bot.avatar.hairColor} />
+                <path d="M13 20c-3 7-3 14-1 18M35 20c3 7 3 14 1 18" fill="none" stroke={bot.avatar.hairColor} strokeWidth="3" />
+              </>
+            ) : bot.avatar.hairStyle === "curly" ? (
+              <path d="M12 20c0-8 5-12 12-12 8 0 12 5 12 13-3-4-6-5-9-6-5 4-10 5-15 5Z" fill={bot.avatar.hairColor} />
+            ) : (
+              <path d="M12 18c3-8 8-10 12-10 6 0 10 3 12 10-7-3-17-3-24 0Z" fill={bot.avatar.hairColor} />
+            )}
+            <circle cx="24" cy="25" r="15" fill={bot.avatar.skinTone} />
+            {bot.avatar.hairStyle === "bald" ? null : bot.avatar.hairStyle === "bun" ? (
+              <circle cx="24" cy="8" r="5" fill={bot.avatar.hairColor} />
+            ) : bot.avatar.hairStyle === "long" ? (
+              <path d="M11 24c0-11 5-16 13-16 9 0 13 7 13 17-7-4-19-4-26-1Z" fill={bot.avatar.hairColor} />
+            ) : bot.avatar.hairStyle === "curly" ? (
+              <path d="M12 20c0-8 5-12 12-12 8 0 12 5 12 13-3-4-6-5-9-6-5 4-10 5-15 5Z" fill={bot.avatar.hairColor} />
+            ) : (
+              <path d="M12 18c3-8 8-10 12-10 6 0 10 3 12 10-7-3-17-3-24 0Z" fill={bot.avatar.hairColor} />
+            )}
+            {bot.avatar.accessory === "glasses" ? (
+              <g fill="none" stroke="#332821" strokeWidth="1.2"><rect x="13.5" y="21" width="8" height="6" rx="2" /><rect x="26.5" y="21" width="8" height="6" rx="2" /><path d="M21.5 24h5" /></g>
+            ) : bot.avatar.accessory === "headband" ? (
+              <path d="M12 18c8-4 16-4 24 0" fill="none" stroke={bot.avatar.hairColor} strokeWidth="3" />
+            ) : bot.avatar.accessory === "earring" ? (
+              <circle cx="36" cy="27" r="2" fill="#d9a441" />
+            ) : bot.avatar.accessory === "beanie" ? (
+              <path d="M12 17c2-8 7-11 12-11 6 0 11 3 12 11Z" fill="#65758a" />
+            ) : bot.avatar.accessory === "hat" ? (
+              <>
+                <path d="M10 18c3-10 22-10 28 0Z" fill="#b5a27d" />
+                <path d="M7 19h34" fill="none" stroke="#b5a27d" strokeWidth="4" strokeLinecap="round" />
+              </>
+            ) : null}
+          </>
         ) : (
           <path d="M12 22c0-9 5-14 12-14 8 0 12 6 12 15v12H12Z" fill="oklch(0.76 0.025 345)" />
         )}

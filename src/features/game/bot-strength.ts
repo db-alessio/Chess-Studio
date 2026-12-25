@@ -11,6 +11,7 @@ export interface BotStrength {
 // "option name UCI_Elo type spin default 1320 min 1320 max 3190".
 export const UCI_ELO_MIN = 1320;
 export const UCI_ELO_MAX = 3190;
+export const BOT_ELO_MIN = 100;
 export const ENGINE_ELO_MIN = 600;
 export const ENGINE_ELO_MAX = 3150;
 
@@ -46,7 +47,17 @@ export function strengthForElo(elo: number | "max"): BotStrength {
     };
   }
 
-  const clamped = clamp(Math.round(elo), ENGINE_ELO_MIN, ENGINE_ELO_MAX);
+  const clamped = clamp(Math.round(elo), BOT_ELO_MIN, ENGINE_ELO_MAX);
+
+  if (clamped < ENGINE_ELO_MIN) {
+    const ratio = (clamped - BOT_ELO_MIN) / (ENGINE_ELO_MIN - BOT_ELO_MIN);
+    return {
+      uciOptions: { "UCI_LimitStrength": false, "Skill Level": 0 },
+      limits: { depth: 1, movetime: 200 },
+      randomChance: 0.85 - ratio * 0.50,
+      thinkDelayMs: 650,
+    };
+  }
 
   if (clamped >= UCI_ELO_MIN) {
     const ratio = (clamped - UCI_ELO_MIN) / (UCI_ELO_MAX - UCI_ELO_MIN);
