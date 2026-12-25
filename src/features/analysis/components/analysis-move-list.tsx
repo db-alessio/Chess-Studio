@@ -2,15 +2,7 @@ import type { Move } from "chess.js";
 import { RANK_INFO, type MoveRank } from "@/lib/chess";
 import type { MoveReview } from "@/lib/review";
 import { MoveRankIcon } from "@/components/ui/move-rank-icon";
-
-const PIECE_SYMBOLS: Record<Move["piece"], string> = {
-  p: "♟",
-  n: "♞",
-  b: "♝",
-  r: "♜",
-  q: "♛",
-  k: "♚",
-};
+import { useEffect, useRef } from "react";
 
 export function AnalysisMoveList({
   reviews,
@@ -23,6 +15,18 @@ export function AnalysisMoveList({
   selected: number;
   onSelect: (index: number) => void;
 }) {
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (selected < 0) return;
+    const selectedRow = listRef.current?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!selectedRow) return;
+    const pageX = window.scrollX;
+    const pageY = window.scrollY;
+    selectedRow.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (window.scrollX !== pageX || window.scrollY !== pageY) {
+      window.scrollTo(pageX, pageY);
+    }
+  }, [selected]);
   const rows: { number: number; whiteIndex?: number; blackIndex?: number }[] = [];
   moves.forEach((_move, index) => {
     const rowIndex = Math.floor(index / 2);
@@ -32,7 +36,7 @@ export function AnalysisMoveList({
     rows[rowIndex] = row;
   });
   return (
-    <div className="analysis-move-list" aria-label="Lista mosse analizzate">
+    <div ref={listRef} className="analysis-move-list" aria-label="Lista mosse analizzate">
       {rows.map((row) => (
         <div className="analysis-move-row" key={row.number}>
           <span>{row.number}.</span>
@@ -58,10 +62,7 @@ export function AnalysisMoveList({
                 aria-label={`${review.ply + 1}. ${review.san}, ${info.label}`}
                 onClick={() => onSelect(review.ply)}
               >
-                <span aria-hidden="true" className={`analysis-piece analysis-piece--${move.color}`}>{PIECE_SYMBOLS[move.piece]}</span>
-                {["inaccuracy", "mistake", "miss", "blunder", "tricky"].includes(review.rank) && (
-                  <MoveRankIcon rank={review.rank} size={16} />
-                )}
+                <MoveRankIcon rank={review.rank} size={16} />
                 <span>{review.san}</span>
               </button>
             );

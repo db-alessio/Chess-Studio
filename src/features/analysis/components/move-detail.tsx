@@ -59,8 +59,10 @@ export function MoveDetail({
       <div className="analysis-move-comment">
         <InstructorAvatar persona={coach} />
         <div className="analysis-move-bubble">
-          <strong>{move ? `${move.san} ${rankTitle[review.rank]}` : rankTitle[review.rank]}</strong>
-          {evaluation && <span className="analysis-move-evaluation">{evaluation}</span>}
+          <div className="analysis-move-heading">
+            <strong>{move ? `${move.san} ${rankTitle[review.rank]}` : rankTitle[review.rank]}</strong>
+            {evaluation && <span className="analysis-move-evaluation">{evaluation}</span>}
+          </div>
           {move && <p>{buildMoveComment({ move, previousMove, analysis, rank: review.rank, elo, perspective })}</p>}
         </div>
       </div>
@@ -70,7 +72,7 @@ export function MoveDetail({
         </p>
       )}
       <div className="analysis-move-actions">
-        {review.bestSan && <Button variant="outline" onClick={() => undefined}>Migliore: {review.bestSan}</Button>}
+        {review.bestSan && <span className="analysis-move-best">Migliore: {review.bestSan}</span>}
         {isFinished && ["inaccuracy", "mistake", "miss", "blunder"].includes(review.rank) && (
           <Button variant="outline" onClick={onRetry}>Riprova</Button>
         )}

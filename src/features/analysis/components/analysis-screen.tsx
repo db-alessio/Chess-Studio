@@ -44,6 +44,16 @@ import { GRANDMASTER_BOTS } from "@/features/game/grandmasters";
 import { PERSONAS } from "@/features/instructor/personas";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { estimateChessStudioElo, type EloGame } from "@/features/game/evil";
+import {
+  ArrowsClockwise,
+  CaretLeft,
+  CaretRight,
+  GearSix,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+} from "@/components/ui/phosphor-icons";
 
 type LoadedGame = {
   moves: Move[];
@@ -521,14 +531,14 @@ export function AnalysisScreen() {
                 className="analysis-icon-button"
                 onClick={() => setIsFlipped((value) => !value)}
                 aria-label="Ruota scacchiera"
-              >↻</Button>
+              ><ArrowsClockwise size={22} weight="fill" /></Button>
               <Button
                 variant="outline"
                 className="analysis-icon-button"
                 onClick={() => setSettingsOpen(true)}
                 aria-label="Impostazioni analisi"
                 aria-haspopup="dialog"
-              >⚙</Button>
+              ><GearSix size={22} weight="fill" /></Button>
             </div>
           </header>
           {trialIndex !== null ? (
@@ -618,20 +628,22 @@ export function AnalysisScreen() {
                 setTab("moves");
                 setSelectedRaw(0);
               }}
+              onReturnToMoves={() => setTab("moves")}
+              selected={selected}
             />
           )}
           {trialIndex === null && (
             <nav className="analysis-navigation" aria-label="Navigazione della partita">
-              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione">⇤</Button>
-              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))} aria-label="Precedente">←</Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw(-1)} aria-label="Prima posizione"><SkipBack size={22} weight="fill" /></Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.max(-1, value - 1))} aria-label="Precedente"><CaretLeft size={22} weight="fill" /></Button>
               <Button
                 variant="outline"
                 className="analysis-nav-icon"
                 onClick={() => setIsPlaying((value) => !value)}
                 aria-label={isPlaying ? "Pausa" : "Play"}
-              >{isPlaying ? "Ⅱ" : "▶"}</Button>
-              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))} aria-label="Successiva">→</Button>
-              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione">⇥</Button>
+              >{isPlaying ? <Pause size={22} weight="fill" /> : <Play size={22} weight="fill" />}</Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))} aria-label="Successiva"><CaretRight size={22} weight="fill" /></Button>
+              <Button variant="outline" className="analysis-nav-icon" onClick={() => setSelectedRaw((moves?.length ?? 1) - 1)} aria-label="Ultima posizione"><SkipForward size={22} weight="fill" /></Button>
             </nav>
           )}
           </>

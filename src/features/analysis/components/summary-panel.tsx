@@ -24,6 +24,8 @@ export function SummaryPanel({
   whiteAvatar,
   blackAvatar,
   onStartReview,
+  onReturnToMoves,
+  selected,
 }: {
   reviews: readonly (MoveReview | null)[];
   moves: readonly Move[];
@@ -36,44 +38,66 @@ export function SummaryPanel({
   whiteAvatar?: ReactNode;
   blackAvatar?: ReactNode;
   onStartReview: () => void;
+  onReturnToMoves: () => void;
+  selected: number;
 }) {
   const summary = buildDetailedSummary({ moves, reviews, analyses, elo });
+  const accuracy = (value: number | null) => value === null ? "—" : `${value.toFixed(1)}%`;
+  const phaseRows = [
+    ["Apertura", summary.w.phases.apertura, summary.b.phases.apertura],
+    ["Mediogioco", summary.w.phases.mediogioco, summary.b.phases.mediogioco],
+    ["Finale", summary.w.phases.finale, summary.b.phases.finale],
+    ["Tattica", summary.w.tacticAccuracy, summary.b.tacticAccuracy],
+    ["Strategia", summary.w.strategyAccuracy, summary.b.strategyAccuracy],
+  ] as const;
   return (
     <div className="analysis-summary">
-      <table className="analysis-summary-table">
-        <thead>
-          <tr>
-            <th>Categoria</th>
-            <th><span className="analysis-summary-player-name">{whiteAvatar}<span>{whiteName}</span></span></th>
-            <th><span className="analysis-summary-player-name">{blackAvatar}<span>{blackName}</span></span></th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr className="analysis-summary-stats-row">
-            <th>Precisione</th>
-            <td>{summary.w.accuracy === null ? "—" : `${summary.w.accuracy.toFixed(1)}%`}</td>
-            <td>{summary.b.accuracy === null ? "—" : `${summary.b.accuracy.toFixed(1)}%`}</td>
-          </tr>
-          <tr className="analysis-summary-stats-row">
-            <th>Prestazione stimata</th>
-            <td>{estimatePerformanceElo(whiteKnownElo, summary.w.accuracy, summary.w.nonBookMoves) ?? "—"}</td>
-            <td>{estimatePerformanceElo(blackKnownElo, summary.b.accuracy, summary.b.nonBookMoves) ?? "—"}</td>
-          </tr>
-          {RANKS.map((rank) => (
-            <tr key={rank}>
-              <th><MoveRankIcon rank={rank} size={18} /> {RANK_INFO[rank].label}</th>
-              <td>{summary.w.counts[rank]}</td>
-              <td>{summary.b.counts[rank]}</td>
-            </tr>
+      <div className="analysis-summary-scroll">
+        <div className="analysis-summary-players">
+          {[
+            { name: whiteName, avatar: whiteAvatar, data: summary.w, knownElo: whiteKnownElo },
+            { name: blackName, avatar: blackAvatar, data: summary.b, knownElo: blackKnownElo },
+          ].map((player) => (
+            <section className="analysis-summary-player-card" key={player.name} aria-label={player.name}>
+              <div className="analysis-summary-avatar">{player.avatar}</div>
+              <div className="analysis-summary-player-main">
+                <h2>{player.name}</h2>
+                <strong className="analysis-summary-accuracy">{accuracy(player.data.accuracy)}</strong>
+              </div>
+              <p>Elo stimato: {estimatePerformanceElo(player.knownElo, player.data.accuracy, player.data.nonBookMoves) ?? "—"}</p>
+            </section>
           ))}
-          <tr><th><span aria-hidden="true">♙</span> Apertura</th><td>{summary.w.phases.apertura === null ? "—" : `${summary.w.phases.apertura.toFixed(1)}%`}</td><td>{summary.b.phases.apertura === null ? "—" : `${summary.b.phases.apertura.toFixed(1)}%`}</td></tr>
-          <tr><th><span aria-hidden="true">♞</span> Mediogioco</th><td>{summary.w.phases.mediogioco === null ? "—" : `${summary.w.phases.mediogioco.toFixed(1)}%`}</td><td>{summary.b.phases.mediogioco === null ? "—" : `${summary.b.phases.mediogioco.toFixed(1)}%`}</td></tr>
-          <tr><th><span aria-hidden="true">♔</span> Finale</th><td>{summary.w.phases.finale === null ? "—" : `${summary.w.phases.finale.toFixed(1)}%`}</td><td>{summary.b.phases.finale === null ? "—" : `${summary.b.phases.finale.toFixed(1)}%`}</td></tr>
-          <tr><th><span aria-hidden="true">♞</span> Tattica</th><td>{summary.w.tacticAccuracy === null ? "—" : `${summary.w.tacticAccuracy.toFixed(1)}%`}</td><td>{summary.b.tacticAccuracy === null ? "—" : `${summary.b.tacticAccuracy.toFixed(1)}%`}</td></tr>
-          <tr><th><span aria-hidden="true">♜</span> Strategia</th><td>{summary.w.strategyAccuracy === null ? "—" : `${summary.w.strategyAccuracy.toFixed(1)}%`}</td><td>{summary.b.strategyAccuracy === null ? "—" : `${summary.b.strategyAccuracy.toFixed(1)}%`}</td></tr>
-        </tbody>
-      </table>
-      <Button className="analysis-start-review" onClick={onStartReview}>Inizia revisione</Button>
+        </div>
+
+        <section className="analysis-summary-group" aria-labelledby="analysis-categories-heading">
+          <h2 id="analysis-categories-heading" className="sr-only">Categorie delle mosse</h2>
+          {RANKS.map((rank) => {
+            const whiteCount = summary.w.counts[rank];
+            const blackCount = summary.b.counts[rank];
+            return (
+              <div className="analysis-summary-row" key={rank}>
+                <span className={`analysis-summary-count analysis-summary-count--rank-${rank}${whiteCount === 0 ? " is-zero" : ""}`}>{whiteCount}</span>
+                <span className="analysis-summary-category"><MoveRankIcon rank={rank} size={18} /> {RANK_INFO[rank].label}</span>
+                <span className={`analysis-summary-count analysis-summary-count--rank-${rank}${blackCount === 0 ? " is-zero" : ""}`}>{blackCount}</span>
+              </div>
+            );
+          })}
+        </section>
+
+        <section className="analysis-summary-group" aria-labelledby="analysis-phases-heading">
+          <h2 id="analysis-phases-heading" className="sr-only">Fasi, tattica e strategia</h2>
+          {phaseRows.map(([label, whiteValue, blackValue]) => (
+            <div className="analysis-summary-row" key={label}>
+              <span className="analysis-summary-phase-count">{whiteValue === null ? "—" : `${whiteValue.toFixed(1)}%`}</span>
+              <span className="analysis-summary-category">{label}</span>
+              <span className="analysis-summary-phase-count">{blackValue === null ? "—" : `${blackValue.toFixed(1)}%`}</span>
+            </div>
+          ))}
+        </section>
+      </div>
+      <Button className="analysis-start-review" onClick={selected < 0 ? onStartReview : onReturnToMoves}>
+        {selected < 0 ? "Inizia revisione" : "Torna alla mossa"}
+      </Button>
     </div>
   );
 }

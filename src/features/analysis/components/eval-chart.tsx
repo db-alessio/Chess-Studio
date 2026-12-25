@@ -29,7 +29,7 @@ export function EvalChart({
         Precisione stimata — Bianco: {whiteAccuracy === null ? "non disponibile" : `${whiteAccuracy.toFixed(1)}%`};
         {" "}Nero: {blackAccuracy === null ? "non disponibile" : `${blackAccuracy.toFixed(1)}%`}.
       </p>
-      <ResponsiveContainer width="100%" height={96}>
+      <ResponsiveContainer width="100%" height={72}>
         <AreaChart
           data={chartData}
           onClick={(event) => {
@@ -39,8 +39,8 @@ export function EvalChart({
             if (payload) onSelect(payload.index);
           }}
         >
-          <XAxis dataKey="index" />
-          <YAxis domain={[0, 100]} />
+          <XAxis dataKey="index" hide />
+          <YAxis domain={[0, 100]} hide />
           <ReferenceLine y={50} stroke="var(--chart-neutral)" />
           <ReferenceLine x={selected} stroke="var(--chart-marker)" />
           <Area type="monotone" dataKey="value" connectNulls stroke="var(--chart-series)" fill="var(--chart-fill)" />
