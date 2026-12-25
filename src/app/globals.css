@@ -3094,16 +3094,52 @@ html[data-board="blue"] {
   gap: 8px;
 }
 
-.analysis-board-and-eval .board-frame {
-  width: min(100%, 100%);
-  max-height: 100%;
+.analysis-board-frame {
+  grid-column: 2;
+  width: 100%;
+  aspect-ratio: 1;
+  align-self: start;
   min-width: 0;
-  aspect-ratio: 1 / 1;
 }
 
 .analysis-board-and-eval .eval-bar {
   height: 100%;
   min-height: 0;
+}
+
+@media (min-width: 1024px) {
+  .analysis-board-column {
+    width: min(100%, calc(100dvh - 116px), 756px);
+    height: auto;
+    align-self: center;
+    grid-template-rows: 48px auto 48px;
+  }
+
+  .analysis-board-frame {
+    grid-column: 2;
+    width: 100%;
+    aspect-ratio: 1;
+    align-self: start;
+    min-width: 0;
+  }
+
+  .analysis-board-and-eval .eval-bar {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+.analysis-settings-options {
+  display: grid;
+  gap: 4px;
+}
+
+.analysis-settings-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .analysis-navigation {

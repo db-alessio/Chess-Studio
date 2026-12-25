@@ -1,5 +1,5 @@
 import type { MoveReview } from "@/lib/review";
-import { RANK_INFO } from "@/lib/chess";
+import type { MoveRank } from "@/lib/chess";
 import { Button } from "@/components/ui/button";
 import type { Move } from "chess.js";
 import type { PlyAnalysis } from "@/lib/review";
@@ -17,7 +17,7 @@ export function MoveDetail({
   previousMove,
   analysis,
   elo,
-  isUser,
+  perspective,
   onNext,
 }: {
   review: MoveReview | null;
@@ -29,7 +29,7 @@ export function MoveDetail({
   previousMove?: Move;
   analysis?: PlyAnalysis;
   elo: number;
-  isUser: boolean;
+  perspective: "user" | "opponent" | "neutral";
   onNext: () => void;
 }) {
   if (selected < 0) return <p>Posizione iniziale.</p>;
@@ -41,14 +41,27 @@ export function MoveDetail({
       ? `${bestLine.cp >= 0 ? "+" : ""}${(bestLine.cp / 100).toFixed(2)} pedoni`
       : null;
   const coach = PERSONAS.find((persona) => persona.id === "marta")!;
+  const rankTitle: Record<MoveRank, string> = {
+    brilliant: "è geniale",
+    great: "è ottima",
+    best: "è la migliore",
+    excellent: "è eccellente",
+    good: "è buona",
+    book: "è teorica",
+    tricky: "è insidiosa",
+    inaccuracy: "è un'imprecisione",
+    mistake: "è un errore",
+    miss: "è un'occasione persa",
+    blunder: "è un errore grave",
+  };
   return (
     <div className="analysis-move-detail">
       <div className="analysis-move-comment">
         <InstructorAvatar persona={coach} />
         <div className="analysis-move-bubble">
-          <strong>{move ? `${move.san} è ${RANK_INFO[review.rank].label.toLocaleLowerCase("it")}` : RANK_INFO[review.rank].label}</strong>
+          <strong>{move ? `${move.san} ${rankTitle[review.rank]}` : rankTitle[review.rank]}</strong>
           {evaluation && <span className="analysis-move-evaluation">{evaluation}</span>}
-          {move && <p>{buildMoveComment({ move, previousMove, analysis, rank: review.rank, elo, isUser })}</p>}
+          {move && <p>{buildMoveComment({ move, previousMove, analysis, rank: review.rank, elo, perspective })}</p>}
         </div>
       </div>
       {advanced && (

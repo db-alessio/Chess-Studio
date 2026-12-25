@@ -3,7 +3,15 @@
 import { Chess, type Move } from "chess.js";
 import type { Arrow } from "react-chessboard";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { GameBoard } from "@/features/game/components/game-board";
 import { parsePgn, type ParsePgnResult } from "@/lib/chess";
 import { getLegalMoves, isChessSquare, moveToUci, uciToMove } from "@/lib/chess";
@@ -69,6 +77,9 @@ export function AnalysisScreen() {
   const [userKnownElo, setUserKnownElo] = useState<number | null>(null);
   const [selectedRaw, setSelectedRaw] = useState(-1);
   const [advanced, setAdvanced] = useState(false);
+  const [arrows, setArrows] = useState(true);
+  const [moveBadge, setMoveBadge] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [tab, setTab] = useState<"moves" | "summary">("moves");
   const [isPlaying, setIsPlaying] = useState(false);
   const [trialIndex, setTrialIndex] = useState<number | null>(null);
@@ -178,7 +189,7 @@ export function AnalysisScreen() {
     ?? "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   const currentSeriesScore = series.find((point) => point.index === selected)?.score ?? null;
 
-  const arrows = useMemo(() => {
+  const bestArrows = useMemo(() => {
     if (selected < 0 || !selectedMove) return [] as Arrow[];
     const selectedAnalysis = analysis.analyses[plyKey(selected, selectedMove)];
     return bestMoveArrow({
@@ -397,6 +408,8 @@ export function AnalysisScreen() {
 
   const whiteName = loaded.headers.White ?? "Bianco";
   const blackName = loaded.headers.Black ?? "Nero";
+  const userColor: "w" | "b" | null =
+    whiteName === "Tu" ? "w" : blackName === "Tu" ? "b" : null;
   const isFinished = loaded.result !== "*";
   const statusLabel =
     analysis.status === "done"
@@ -439,14 +452,15 @@ export function AnalysisScreen() {
             isGameOver={false}
             name={topColor === "w" ? whiteName : blackName}
             elo={eloFor(topColor === "w" ? whiteName : blackName)}
-            countryCode={(topColor === "w" ? whiteName : blackName).toLowerCase().includes("tu") ? "ITA" : undefined}
+            countryCode={(topColor === "w" ? whiteName : blackName) === "Tu" ? "ITA" : undefined}
             avatar={profileFor(topColor === "w" ? whiteName : blackName)}
           />
           <div className="analysis-board-and-eval">
             {trialIndex === null && (
               <EvalBar score={currentSeriesScore} bottomColor={isFlipped ? "b" : "w"} />
             )}
-            <GameBoard
+            <div className="analysis-board-frame">
+              <GameBoard
             fen={trialGame?.fen() ?? currentFen}
             flipped={isFlipped}
             isGameOver={trialIndex === null}
@@ -458,7 +472,7 @@ export function AnalysisScreen() {
             }
             lastMove={trialIndex !== null ? trialLastMove ?? undefined : selectedMove}
             moveBadge={
-              trialIndex === null && selectedMove && currentReview
+              trialIndex === null && moveBadge && selectedMove && currentReview
                 ? { square: selectedMove.to, rank: currentReview.rank }
                 : null
             }
@@ -476,8 +490,9 @@ export function AnalysisScreen() {
             }}
             selectedSquare={trialIndex !== null ? trialSelected : null}
             turn={trialGame?.turn() ?? (selectedMove?.color === "b" ? "w" : "b")}
-            automaticArrows={trialIndex !== null ? [] : arrows}
+            automaticArrows={trialIndex !== null || !arrows ? [] : bestArrows}
             />
+            </div>
           </div>
           <PlayerStrip
             color={bottomColor}
@@ -486,7 +501,7 @@ export function AnalysisScreen() {
             isGameOver={false}
             name={bottomColor === "w" ? whiteName : blackName}
             elo={eloFor(bottomColor === "w" ? whiteName : blackName)}
-            countryCode={(bottomColor === "w" ? whiteName : blackName).toLowerCase().includes("tu") ? "ITA" : undefined}
+            countryCode={(bottomColor === "w" ? whiteName : blackName) === "Tu" ? "ITA" : undefined}
             avatar={profileFor(bottomColor === "w" ? whiteName : blackName)}
           />
         </section>
@@ -510,9 +525,9 @@ export function AnalysisScreen() {
               <Button
                 variant="outline"
                 className="analysis-icon-button"
-                onClick={() => setAdvanced((value) => !value)}
-                aria-label="Dettagli avanzati"
-                aria-pressed={advanced}
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Impostazioni analisi"
+                aria-haspopup="dialog"
               >⚙</Button>
             </div>
           </header>
@@ -564,9 +579,11 @@ export function AnalysisScreen() {
                 previousMove={selected >= 0 ? moves?.[selected - 1] : undefined}
                 analysis={selectedMove ? analysis.analyses[plyKey(selected, selectedMove)] : undefined}
                 elo={ANALYSIS_ELO}
-                isUser={selectedMove?.color === "w"
-                  ? whiteName.toLocaleLowerCase("it").includes("tu")
-                  : blackName.toLocaleLowerCase("it").includes("tu")}
+                perspective={userColor === null
+                  ? "neutral"
+                  : selectedMove?.color === userColor
+                    ? "user"
+                    : "opponent"}
                 onNext={() => setSelectedRaw((value) => Math.min((moves?.length ?? 1) - 1, value + 1))}
               />
               <AnalysisMoveList
@@ -621,6 +638,41 @@ export function AnalysisScreen() {
           )}
         </aside>
       </div>
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="analysis-settings-dialog">
+          <DialogHeader>
+            <DialogTitle>Impostazioni analisi</DialogTitle>
+            <DialogDescription>Personalizza come leggere la partita analizzata.</DialogDescription>
+          </DialogHeader>
+          <div className="analysis-settings-options">
+            <label className="settings-toggle">
+              <span>Dettagli avanzati</span>
+              <input
+                type="checkbox"
+                checked={advanced}
+                onChange={(event) => setAdvanced(event.target.checked)}
+              />
+            </label>
+            <label className="settings-toggle">
+              <span>Freccia mossa migliore</span>
+              <input
+                type="checkbox"
+                checked={arrows}
+                onChange={(event) => setArrows(event.target.checked)}
+              />
+            </label>
+            <label className="settings-toggle">
+              <span>Icone sulla scacchiera</span>
+              <input
+                type="checkbox"
+                checked={moveBadge}
+                onChange={(event) => setMoveBadge(event.target.checked)}
+              />
+            </label>
+          </div>
+          <Link className="analysis-settings-link" href="/impostazioni">Apri tutte le impostazioni</Link>
+        </DialogContent>
+      </Dialog>
       <PromotionDialog
         request={trialPromotion}
         onChoose={(piece) => {

@@ -16,7 +16,7 @@ export interface MoveCommentInput {
   analysis: PlyAnalysis | undefined;
   rank: MoveRank;
   elo: number;
-  isUser: boolean;
+  perspective: "user" | "opponent" | "neutral";
 }
 
 const PIECE_NAMES: Record<Move["piece"], string> = {
@@ -34,18 +34,24 @@ export function buildMoveComment({
   analysis,
   rank,
   elo,
-  isUser,
+  perspective,
 }: MoveCommentInput): string {
   const before = new Chess(move.before);
   const after = new Chess(move.after);
   const pieceName = PIECE_NAMES[move.piece];
   const from = move.from;
   const to = move.to;
+  const neutralName = move.color === "w" ? "Il Bianco" : "Il Nero";
+  const neutralPossessive = move.color === "w" ? "del Bianco" : "del Nero";
+  const phrase = (user: string, opponent: string, neutral: string) =>
+    perspective === "user" ? user : perspective === "opponent" ? opponent : neutral;
 
   if (after.isCheckmate()) {
-    return isUser
-      ? "Hai dato matto: la posizione è chiusa."
-      : "L'avversario ha dato matto.";
+    return phrase(
+      "Hai dato matto: la posizione è chiusa.",
+      "L'avversario ha dato matto.",
+      `${neutralName} ha dato matto: la posizione è chiusa.`,
+    );
   }
 
   const first = analysis?.before[0];
@@ -55,43 +61,69 @@ export function buildMoveComment({
     if (gap >= GREAT_MIN_GAP) {
       const best = uciToMove(move.before, first.move);
       if (best) {
-        return isUser
-          ? `Questa era praticamente l'unica mossa buona: ${best.san} era decisiva.`
-          : `L'avversario ha scelto l'unica continuazione realmente buona: ${best.san}.`;
+        return phrase(
+          `Questa era praticamente l'unica mossa buona: ${best.san} era decisiva.`,
+          `L'avversario ha scelto l'unica continuazione realmente buona: ${best.san}.`,
+          `${neutralName} ha scelto l'unica continuazione realmente buona: ${best.san}.`,
+        );
       }
     }
   }
 
   if (before.isCheck()) {
     if (move.captured) {
-      return isUser
-        ? "Hai parato lo scacco catturando il pezzo attaccante."
-        : "L'avversario ha parato lo scacco catturando il pezzo attaccante.";
+      return phrase(
+        "Hai parato lo scacco catturando il pezzo attaccante.",
+        "L'avversario ha parato lo scacco catturando il pezzo attaccante.",
+        `${neutralName} ha parato lo scacco catturando il pezzo attaccante.`,
+      );
     }
     const toSquare = to as Square;
     if (isChessSquare(toSquare) && after.isAttacked(toSquare, move.color === "w" ? "b" : "w")) {
-      return isUser
-        ? `Hai parato lo scacco muovendo il re in ${to}, ma la casa resta sotto pressione.`
-        : `L'avversario ha parato lo scacco muovendo il re in ${to}.`;
+      return phrase(
+        `Hai parato lo scacco muovendo il re in ${to}, ma la casa resta sotto pressione.`,
+        `L'avversario ha parato lo scacco muovendo il re in ${to}.`,
+        `${neutralName} ha parato lo scacco muovendo il re in ${to}.`,
+      );
     }
-    return isUser
-      ? "Hai trovato una difesa dello scacco."
-      : "L'avversario ha trovato una difesa dello scacco.";
+    return phrase(
+      "Hai trovato una difesa dello scacco.",
+      "L'avversario ha trovato una difesa dello scacco.",
+      `${neutralName} ha trovato una difesa dello scacco.`,
+    );
   }
 
   if (move.piece !== "p" && move.from !== move.to) {
     const opposite = move.color === "w" ? "b" : "w";
     if (before.isAttacked(from as Square, opposite) && !after.isAttacked(to as Square, opposite)) {
-      return isUser
-        ? `Il ${pieceName} in ${from} era attaccato. In ${to} è al sicuro.`
-        : `Il ${pieceName} dell'avversario in ${from} era attaccato. In ${to} è al sicuro.`;
+      return phrase(
+        `Il ${pieceName} in ${from} era attaccato. In ${to} è al sicuro.`,
+        `Il ${pieceName} dell'avversario in ${from} era attaccato. In ${to} è al sicuro.`,
+        `Il ${pieceName} ${neutralPossessive} in ${from} era attaccato. In ${to} è al sicuro.`,
+      );
     }
   }
 
   if (move.piece !== "p" && after.isAttacked(to as Square, move.color === "w" ? "b" : "w")) {
-    return isUser
-      ? `Il ${pieceName} in ${to} è rimasto in presa.`
-      : `Il ${pieceName} dell'avversario in ${to} è rimasto in presa.`;
+    if (rank === "brilliant") {
+      return phrase(
+        `Hai sacrificato il ${pieceName} in ${to}; il compenso vale il sacrificio.`,
+        `L'avversario ha sacrificato il ${pieceName} in ${to}; il compenso vale il sacrificio.`,
+        `${neutralName} ha sacrificato il ${pieceName} in ${to}; il compenso vale il sacrificio.`,
+      );
+    }
+    if (rank === "best" || rank === "great" || rank === "excellent") {
+      return phrase(
+        `Il ${pieceName} in ${to} è attivo e mantiene una buona continuazione.`,
+        `Il ${pieceName} dell'avversario in ${to} resta attivo e mantiene una buona continuazione.`,
+        `Il ${pieceName} del ${move.color === "w" ? "Bianco" : "Nero"} in ${to} resta attivo e mantiene una buona continuazione.`,
+      );
+    }
+    return phrase(
+      `Il ${pieceName} in ${to} è rimasto in presa.`,
+      `Il ${pieceName} dell'avversario in ${to} è rimasto in presa.`,
+      `Il ${pieceName} ${neutralPossessive} in ${to} è rimasto in presa.`,
+    );
   }
 
   if (first) {
@@ -99,53 +131,62 @@ export function buildMoveComment({
     if (best) {
       const tacticKind = getTacticKind(best, elo);
       if (tacticKind === "fork") {
-        return isUser
-          ? `La posizione concede una forchetta. Occhi su ${best.to}.`
-          : `L'avversario poteva creare una forchetta su ${best.to}.`;
+        return phrase(
+          `La posizione concede una forchetta. Occhi su ${best.to}.`,
+          `L'avversario poteva creare una forchetta su ${best.to}.`,
+          `${neutralName} poteva creare una forchetta su ${best.to}.`,
+        );
       }
       if (tacticKind === "mate-threat") {
-        return isUser
-          ? `C'era una minaccia di matto: la migliore era ${best.san}.`
-          : `L'avversario minacciava matto con ${best.san}.`;
+        return phrase(
+          `C'era una minaccia di matto: la migliore era ${best.san}.`,
+          `L'avversario minacciava matto con ${best.san}.`,
+          `${neutralName} minacciava matto con ${best.san}.`,
+        );
       }
     }
   }
 
   if (move.captured) {
     if (previousMove?.captured && previousMove.to === move.to) {
-      return isUser
-        ? `Hai ripreso il pezzo in ${to}.`
-        : `L'avversario ha ripreso il pezzo in ${to}.`;
+      return phrase(
+        `Hai ripreso il pezzo in ${to}.`,
+        `L'avversario ha ripreso il pezzo in ${to}.`,
+        `${neutralName} ha ripreso il pezzo in ${to}.`,
+      );
     }
-    return isUser
-      ? `Hai catturato un ${PIECE_NAMES[move.captured === "p" ? "p" : move.captured]} in ${to}.`
-      : `L'avversario ha catturato un pezzo in ${to}.`;
+    return phrase(
+      `Hai catturato un ${PIECE_NAMES[move.captured === "p" ? "p" : move.captured]} in ${to}.`,
+      `L'avversario ha catturato un pezzo in ${to}.`,
+      `${neutralName} ha catturato un pezzo in ${to}.`,
+    );
   }
 
   if (move.isKingsideCastle() || move.isQueensideCastle()) {
-    return isUser ? "Hai arroccato e messo al sicuro il re." : "L'avversario ha arroccato.";
+    return phrase("Hai arroccato e messo al sicuro il re.", "L'avversario ha arroccato.", `${neutralName} ha arroccato.`);
   }
 
   if (["n", "b"].includes(move.piece) && Number(from[1]) <= 2) {
-    return isUser ? "Hai sviluppato un pezzo leggero." : "L'avversario ha sviluppato un pezzo leggero.";
+    return phrase("Hai sviluppato un pezzo leggero.", "L'avversario ha sviluppato un pezzo leggero.", `${neutralName} ha sviluppato un pezzo leggero.`);
   }
 
   if (["d4", "d5", "e4", "e5", "c4"].includes(to)) {
-    return isUser ? "Hai preso controllo del centro." : "L'avversario ha preso controllo del centro.";
+    return phrase("Hai preso controllo del centro.", "L'avversario ha preso controllo del centro.", `${neutralName} ha preso controllo del centro.`);
   }
 
-  const generic: Record<MoveRank, [string, string]> = {
-    brilliant: ["Questa mossa è stata eccezionale.", "Questa mossa dell'avversario è stata eccezionale."],
-    great: ["Questa era una continuazione molto forte.", "L'avversario ha trovato una continuazione molto forte."],
-    best: ["Hai giocato la continuazione migliore.", "L'avversario ha giocato la continuazione migliore."],
-    excellent: ["Hai mantenuto bene il vantaggio.", "L'avversario ha mantenuto bene il vantaggio."],
-    good: ["Hai scelto una continuazione solida.", "L'avversario ha scelto una continuazione solida."],
-    book: ["La mossa segue la teoria.", "L'avversario ha seguito la teoria."],
-    tricky: ["La posizione era insidiosa.", "L'avversario ha giocato in una posizione insidiosa."],
-    inaccuracy: ["Puoi cercare una continuazione più precisa.", "L'avversario ha lasciato margine a una continuazione migliore."],
-    mistake: ["Questa mossa ha indebolito la tua posizione.", "Questa mossa ha indebolito la posizione dell'avversario."],
-    miss: ["Hai lasciato passare un'occasione.", "L'avversario ha lasciato passare un'occasione."],
-    blunder: ["Questa mossa ha aperto una grave perdita.", "Questa mossa ha aperto una grave perdita."],
+  const generic: Record<MoveRank, [string, string, string]> = {
+    brilliant: ["Questa mossa è stata eccezionale.", "Questa mossa dell'avversario è stata eccezionale.", `${neutralName} ha giocato una mossa eccezionale.`],
+    great: ["Questa era una continuazione molto forte.", "L'avversario ha trovato una continuazione molto forte.", `${neutralName} ha trovato una continuazione molto forte.`],
+    best: ["Hai giocato la continuazione migliore.", "L'avversario ha giocato la continuazione migliore.", `${neutralName} ha giocato la continuazione migliore.`],
+    excellent: ["Hai mantenuto bene il vantaggio.", "L'avversario ha mantenuto bene il vantaggio.", `${neutralName} ha mantenuto bene il vantaggio.`],
+    good: ["Hai scelto una continuazione solida.", "L'avversario ha scelto una continuazione solida.", `${neutralName} ha scelto una continuazione solida.`],
+    book: ["La mossa segue la teoria.", "L'avversario ha seguito la teoria.", `${neutralName} ha seguito la teoria.`],
+    tricky: ["La posizione era insidiosa.", "L'avversario ha giocato in una posizione insidiosa.", `${neutralName} ha giocato in una posizione insidiosa.`],
+    inaccuracy: ["Puoi cercare una continuazione più precisa.", "L'avversario ha lasciato margine a una continuazione migliore.", `${neutralName} ha lasciato margine a una continuazione migliore.`],
+    mistake: ["Questa mossa ha indebolito la tua posizione.", "Questa mossa ha indebolito la posizione dell'avversario.", `${neutralName} ha indebolito la propria posizione.`],
+    miss: ["Hai lasciato passare un'occasione.", "L'avversario ha lasciato passare un'occasione.", `${neutralName} ha lasciato passare un'occasione.`],
+    blunder: ["Questa mossa ha aperto una grave perdita.", "Questa mossa ha aperto una grave perdita.", `${neutralName} ha subito una grave perdita.`],
   };
-  return generic[rank][isUser ? 0 : 1];
+  const selected = generic[rank];
+  return perspective === "user" ? selected[0] : perspective === "opponent" ? selected[1] : selected[2];
 }
