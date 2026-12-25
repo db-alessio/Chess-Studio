@@ -18,6 +18,7 @@
     "test:e2e": "node scripts/run-playwright.mjs"
   },
   "engines": {
+    "node": ">=22.12",
     "npm": ">=11"
   },
   "packageManager": "npm@11.6.2",

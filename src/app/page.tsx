@@ -28,7 +28,7 @@ export default async function Home() {
 
         const { data } = await supabase
           .from("games")
-          .select("id,pgn,result,user_color,opponent_elo,played_at,white_name,black_name,client_game_id")
+          .select("*")
           .order("played_at", { ascending: false })
           .order("id", { ascending: false })
           .limit(1000);

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, email, encrypted_password)
 values
@@ -52,19 +52,34 @@ select throws_ok(
   'utente B non inserisce analisi per partita di A'
 );
 
-select throws_ok(
-  $$update public.game_analyses
-    set depth = 14
-    where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
-  null,
+update public.game_analyses
+set depth = 14
+where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+delete from public.game_analyses
+where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+
+set local "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';
+
+select is(
+  (select count(*) from public.game_analyses
+   where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  1::bigint,
+  'utente B non cancella analisi di A'
+);
+
+select is(
+  (select depth from public.game_analyses
+   where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  12,
   'utente B non modifica analisi di A'
 );
 
-select throws_ok(
-  $$delete from public.game_analyses
-    where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
-  null,
-  'utente B non cancella analisi di A'
+select is(
+  (select data from public.game_analyses
+   where game_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  '{}'::jsonb,
+  'analisi di A resta invariata dopo tentativi di B'
 );
 
 set local "request.jwt.claim.sub" = '11111111-1111-1111-1111-111111111111';

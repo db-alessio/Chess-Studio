@@ -26,6 +26,13 @@ export function deriveResult(pgn: string, input: SaveGameInput): DerivedResult {
   if (chess.isDraw()) return { result: "1/2-1/2", termination: "draw" };
 
   if (input.mode === "import") return { error: "import-not-finished" };
+  if (input.termination === "timeout") {
+    const result = chess.getHeaders().Result;
+    if (result !== "1-0" && result !== "0-1" && result !== "1/2-1/2") {
+      return { error: "not-finished" };
+    }
+    return { result, termination: "timeout" };
+  }
   if (input.termination === "resignation") {
     const result = input.userColor === "w" ? "0-1" : "1-0";
     return { result, termination: "resignation" };

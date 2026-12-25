@@ -29,6 +29,23 @@ describe("deriveResult", () => {
       termination: "resignation",
     });
   });
+  it("uses the PGN result for a timeout win", () => {
+    expect(deriveResult('[Result "1-0"]\n\n1. e4', { ...base, termination: "timeout", userColor: "w" })).toEqual({
+      result: "1-0",
+      termination: "timeout",
+    });
+  });
+  it("uses the PGN result for a timeout draw", () => {
+    expect(deriveResult('[Result "1/2-1/2"]\n\n1. e4', { ...base, termination: "timeout", userColor: "w" })).toEqual({
+      result: "1/2-1/2",
+      termination: "timeout",
+    });
+  });
+  it("rejects an unfinished timeout PGN result", () => {
+    expect(deriveResult('[Result "*"]\n\n1. e4', { ...base, termination: "timeout", userColor: "w" })).toEqual({
+      error: "not-finished",
+    });
+  });
   it("rejects unfinished import", () => {
     expect(deriveResult("1. e4", { ...base, mode: "import" })).toEqual({ error: "import-not-finished" });
   });

@@ -19,7 +19,7 @@ export default async function StudiaErroriPage() {
 
   const { data: games } = await supabase
     .from("games")
-    .select("id,pgn,user_color,played_at")
+    .select("id,client_game_id,pgn,user_color,played_at")
     .order("played_at", { ascending: false })
     .limit(1000);
   const validGames = games ?? [];
@@ -40,6 +40,7 @@ export default async function StudiaErroriPage() {
     (game.user_color === "w" || game.user_color === "b") && typeof game.pgn === "string"
       ? [{
           id: game.id,
+          clientGameId: game.client_game_id,
           pgn: game.pgn,
           userColor: game.user_color,
           analyses: analysisByGame.get(game.id) ?? {},

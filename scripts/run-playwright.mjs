@@ -11,7 +11,7 @@ if (process.platform === "win32") {
 
 const playwright = spawn(
   process.execPath,
-  [join("node_modules", "playwright", "cli.js"), "test"],
+  [join("node_modules", "playwright", "cli.js"), "test", ...process.argv.slice(2)],
   { stdio: "inherit", env: process.env },
 );
 

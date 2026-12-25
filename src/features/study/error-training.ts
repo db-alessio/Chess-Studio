@@ -8,6 +8,7 @@ export type ErrorPhase = "apertura" | "mediogioco" | "finale";
 export interface ErrorExercise {
   id: string;
   gameId: string;
+  clientGameId: string;
   pgn: string;
   ply: number;
   color: Color;
@@ -22,6 +23,7 @@ export interface ErrorExercise {
 
 export interface GameWithAnalysis {
   id: string;
+  clientGameId: string;
   pgn: string;
   userColor: Color | null;
   analyses: Record<string, PlyAnalysis>;
@@ -56,6 +58,7 @@ export function extractErrorExercises(
           exercises.push({
             id: `${game.id}:${index}`,
             gameId: game.id,
+            clientGameId: game.clientGameId,
             pgn: game.pgn,
             ply: index,
             color: move.color,

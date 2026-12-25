@@ -10,6 +10,37 @@ import {
 } from "./error-training";
 
 describe("error extraction", () => {
+  it("keeps the client game id separate from the exercise id", () => {
+    const chess = new Chess();
+    const verboseMoves = ["a4"].map((san) => chess.move(san));
+    const pgn = buildPgn({
+      moves: verboseMoves.map((move) => ({ from: move.from, to: move.to })),
+      white: "Utente",
+      black: "Avversario",
+      result: "1-0",
+    });
+    const index = 0;
+    const move = verboseMoves[index];
+    const analyses: Record<string, PlyAnalysis> = {
+      [plyKey(index, move)]: {
+        before: [{ move: "e2e4", cp: 30, depth: 12 }],
+        after: [{ move: "d7d5", cp: 900, depth: 12 }],
+        terminal: null,
+      },
+    };
+    const exercise = extractErrorExercises([{
+      id: "exercise-source-id",
+      clientGameId: "11111111-1111-1111-1111-111111111111",
+      pgn,
+      userColor: "w",
+      analyses,
+    }])[0];
+
+    expect(exercise?.id).toBe("exercise-source-id:0");
+    expect(exercise?.gameId).toBe("exercise-source-id");
+    expect(exercise?.clientGameId).toBe("11111111-1111-1111-1111-111111111111");
+  });
+
   it("returns only user mistakes with a best move", () => {
     const chess = new Chess();
     const verboseMoves = ["e4", "e5", "Nf3", "Nc6"].map((san) => chess.move(san));
@@ -39,6 +70,7 @@ describe("error extraction", () => {
     };
     const exercise = extractErrorExercises([{
       id: "game",
+      clientGameId: "11111111-1111-1111-1111-111111111111",
       pgn,
       userColor: "w",
       analyses: analysis,

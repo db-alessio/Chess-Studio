@@ -253,6 +253,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
   const [isInstructorOptionsOpen, setIsInstructorOptionsOpen] = useState(false);
   const [instructorElo, setInstructorElo] = useState(settings.instructorElo);
+  const instructorChoiceMade = useRef(false);
+  const guardChoiceMade = useRef(false);
   const [showEvaluation, setShowEvaluation] = useState(() => {
     if (typeof window === "undefined") return true;
     try {
@@ -262,6 +264,18 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     }
   });
   const [guardLevel, setGuardLevel] = useState<GuardLevel>(settings.guardLevel);
+
+  useEffect(() => {
+    if (!instructorChoiceMade.current) {
+      setInstructorElo(settings.instructorElo);
+    }
+  }, [settings.instructorElo]);
+  useEffect(() => {
+    if (!guardChoiceMade.current) {
+      setGuardLevel(settings.guardLevel);
+    }
+  }, [settings.guardLevel]);
+
   const [openingId, setOpeningId] = useState("");
   const [repertoireOpening, setRepertoireOpening] = useState<ReturnType<typeof getOpening>>(null);
   const [timeControlId, setTimeControlId] = useState(() => {
@@ -763,7 +777,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       timeControl: timeControl?.initialMs && timeControl.initialMs !== null
         ? `${timeControl.initialMs / 1000}+${timeControl.incrementMs / 1000}`
         : undefined,
-      termination: timeFlagged ? "Time forfeit" : undefined,
+      termination: timeFlagged ? "timeout" : hasResigned ? "resignation" : undefined,
     });
     saveGameForAnalysis({
       pgn,
@@ -904,7 +918,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
           timeControl: timeControl?.initialMs
             ? `${timeControl.initialMs / 1000}+${timeControl.incrementMs / 1000}`
             : undefined,
-          termination: timeFlagged ? "Time forfeit" : undefined,
+          termination: timeFlagged ? "timeout" : hasResigned ? "resignation" : undefined,
         }),
         whiteName: playerName("w"),
         blackName: playerName("b"),
@@ -1235,11 +1249,17 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   ) : (
                     <InstructorPanel
                       elo={instructorElo}
-                      onEloChange={setInstructorElo}
+                      onEloChange={(elo) => {
+                        instructorChoiceMade.current = true;
+                        setInstructorElo(elo);
+                      }}
                       eloLocked={false}
                       persona={persona}
                       guardLevel={guardLevel}
-                      onGuardLevelChange={setGuardLevel}
+                      onGuardLevelChange={(level) => {
+                        guardChoiceMade.current = true;
+                        setGuardLevel(level);
+                      }}
                       opening={opening}
                       onOpeningChange={setOpeningId}
                       moveCount={0}
@@ -1453,7 +1473,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       variant="outline"
                       className="action-button instructor-segment"
                       aria-pressed={guardLevel === level.id}
-                      onClick={() => setGuardLevel(level.id)}
+                      onClick={() => {
+                        guardChoiceMade.current = true;
+                        setGuardLevel(level.id);
+                      }}
                     >
                       {level.label}
                     </Button>

@@ -56,6 +56,8 @@ export default async function StoricoPage({
       row.analysed = analysedIds.has(row.id);
     });
   }
-  const nextCursor = (data?.[20] as { played_at?: string } | undefined)?.played_at ?? null;
+  const nextCursor = data && data.length > 20
+    ? (data[19] as { played_at?: string }).played_at ?? null
+    : null;
   return <HistoryScreen rows={validRows} nextCursor={nextCursor} mode={mode} />;
 }

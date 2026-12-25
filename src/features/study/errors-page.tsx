@@ -125,7 +125,7 @@ export function ErrorsPage({
       pgn: exercise.pgn,
       whiteName: "Bianco",
       blackName: "Nero",
-      client_game_id: exercise.gameId,
+      client_game_id: exercise.clientGameId,
     });
     router.push("/analisi");
   }
