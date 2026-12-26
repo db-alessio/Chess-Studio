@@ -663,8 +663,9 @@ html[data-board="blue"] {
   height: 40px;
 }
 
-.player-avatar--custom > .bot-avatar svg,
-.player-avatar--custom > .evil-avatar svg,
+.player-avatar--custom > .bot-avatar img,
+.player-avatar--custom > .grandmaster-avatar img,
+.player-avatar--custom > .instructor-avatar img,
 .player-avatar--custom > .evil-avatar img {
   width: 36px;
   height: 36px;
@@ -683,10 +684,6 @@ html[data-board="blue"] {
   background: transparent;
 }
 
-.player-avatar--custom .instructor-avatar-svg {
-  width: 36px;
-  height: 36px;
-}
 
 .instructor-speech-slot {
   height: 56px;
@@ -2255,39 +2252,37 @@ html[data-board="blue"] {
   gap: 12px;
 }
 
-.instructor-avatar {
-  display: grid;
+.game-avatar {
+  position: relative;
+  display: inline-grid;
   flex: 0 0 auto;
-  width: 48px;
-  height: 48px;
   place-items: center;
-  border: 1px solid oklch(0.48 0.1 var(--avatar-hue) / 65%);
-  border-radius: 50%;
-  background: linear-gradient(145deg, oklch(0.44 0.1 var(--avatar-hue)), oklch(0.28 0.06 var(--avatar-hue)));
-  color: oklch(0.96 0.01 100);
-  transition: border-radius 180ms ease, transform 180ms ease, background 180ms ease;
+  overflow: visible;
+  border-radius: 12px;
 }
 
-.instructor-avatar-svg {
-  width: 42px;
-  height: 42px;
-  transition: transform 180ms ease;
+.game-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
 }
 
-.instructor-avatar-svg--happy {
-  transform: scale(1.04);
+.game-avatar-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  min-width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid var(--surface);
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 11px;
+  font-weight: 800;
 }
-
-.instructor-avatar-svg--worried,
-.instructor-avatar-svg--thoughtful {
-  transform: rotate(-1deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .instructor-avatar,
-  .instructor-avatar-svg {
-    transition: none;
-  }
 }
 
 .instructor-bubble {
@@ -2463,15 +2458,7 @@ html[data-board="blue"] {
   height: 48px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid oklch(0.48 0.1 var(--bot-hue) / 65%);
-  border-radius: 50%;
-  background: linear-gradient(145deg, oklch(0.44 0.1 var(--bot-hue)), oklch(0.28 0.06 var(--bot-hue)));
-  color: oklch(0.96 0.01 100);
-}
-
-.bot-avatar svg {
-  width: 42px;
-  height: 42px;
+  border-radius: 12px;
 }
 
 .evil-avatar {
@@ -2487,15 +2474,19 @@ html[data-board="blue"] {
 }
 
 .evil-avatar img,
-.evil-avatar svg {
+.evil-avatar-fallback {
   width: 44px;
   height: 44px;
   border-radius: 50%;
   object-fit: cover;
 }
 
-.evil-avatar img {
-  filter: invert(1);
+.evil-avatar-fallback {
+  display: grid;
+  place-items: center;
+  background: oklch(0.62 0.22 28);
+  color: white;
+  font-weight: 800;
 }
 
 .evil-card {
@@ -2535,12 +2526,7 @@ html[data-board="blue"] {
   width: 48px;
   height: 48px;
   place-items: center;
-  border: 1px solid oklch(0.55 0.12 var(--grandmaster-hue));
-  border-radius: 50%;
-  background: oklch(0.28 0.06 var(--grandmaster-hue));
-  color: oklch(0.96 0.01 100);
-  font-family: Georgia, serif;
-  font-size: 30px;
+  border-radius: 12px;
 }
 
 .grandmaster-name,
@@ -2679,7 +2665,7 @@ html[data-board="blue"] {
   height: 56px;
 }
 
-.instructor-persona-choice .instructor-avatar-svg {
+.instructor-persona-choice .instructor-avatar img {
   width: 56px;
   height: 56px;
 }
@@ -3367,7 +3353,7 @@ html[data-board="blue"] {
 }
 
 .analysis-move-comment > .instructor-avatar,
-.analysis-move-comment > .instructor-avatar .instructor-avatar-svg {
+.analysis-move-comment > .instructor-avatar img {
   width: 36px;
   height: 36px;
 }
