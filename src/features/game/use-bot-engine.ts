@@ -14,6 +14,7 @@ import {
   chooseBabboGiftMove,
   chooseSpecialStyleMove,
   getAlienGambitMove,
+  shouldUndoBaro,
   type EngineLineForStyle,
 } from "./special-bots";
 
@@ -44,10 +45,12 @@ type UseBotEngineOptions = {
   turn: Color;
   isGameOver: boolean;
   onMove: (move: ChessMoveRecord, source?: "book" | "engine" | "repertoire" | "gift") => void;
+  onRollback?: (count: number) => void;
+  onBaroExcuse?: () => void;
   opening?: Opening | null;
   personalBook?: PersonalMoveBook | null;
   grandmasterId?: string;
-  specialBotId?: "alien" | "wall" | "kamikaze" | "exchanger" | "babbo";
+  specialBotId?: "alien" | "wall" | "kamikaze" | "exchanger" | "fog" | "baro" | "babbo";
 };
 
 export type BotEngineStatus = "idle" | "loading" | "ready" | "error";
@@ -98,13 +101,22 @@ export function useBotEngine({
   personalBook = null,
   grandmasterId,
   specialBotId,
+  onRollback,
+  onBaroExcuse,
 }: UseBotEngineOptions) {
   const engineRef = useRef<UciEngine | null>(null);
   const readyEngineRef = useRef<UciEngine | null>(null);
+  const baroUsedRef = useRef(false);
   const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
   const [isThinking, setIsThinking] = useState(false);
   const uciOptionsKey = JSON.stringify(strength.uciOptions);
   const uciOptions = useMemo(() => strength.uciOptions, [uciOptionsKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (moves.length === 0) {
+      baroUsedRef.current = false;
+    }
+  }, [moves.length]);
 
   useEffect(() => {
     if (!enabled) {
@@ -194,7 +206,26 @@ export function useBotEngine({
           if (!engine) return;
 
           let move: ChessMoveRecord;
-          if (specialBotId === "alien") {
+          if (specialBotId === "baro") {
+            const history = game.history({ verbose: true });
+            if (shouldUndoBaro(history, botColor, baroUsedRef.current)) {
+              baroUsedRef.current = true;
+              const rolledBackMoves = moves.slice(0, Math.max(0, moves.length - 2));
+              onRollback?.(2);
+              onBaroExcuse?.();
+              engine.setPosition(rolledBackMoves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
+              await engine.setOptions({ "MultiPV": 3 });
+              const limits: EngineSearchLimits = strength.limits;
+              const lines = await engine.goLines(limits, 3);
+              const previous = moves.at(-2);
+              const previousUci = previous ? `${previous.from}${previous.to}${previous.promotion ?? ""}` : "";
+              const alternative = lines.find((line) => line.move !== previousUci)?.move ?? lines[0]?.move;
+              move = parseBestMove(alternative ?? await engine.go(limits));
+            } else {
+              engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
+              move = parseBestMove(await engine.go(strength.limits));
+            }
+          } else if (specialBotId === "alien") {
             const alienMove = getAlienGambitMove(moves);
             if (alienMove) {
               move = alienMove;
@@ -277,7 +308,7 @@ export function useBotEngine({
       queueMicrotask(() => setIsThinking(false));
       if (engine) void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, grandmasterId, isGameOver, moves, onMove, opening, paused, personalBook, specialBotId, strength, turn]);
+  }, [botColor, engineStatus, enabled, grandmasterId, isGameOver, moves, onMove, onBaroExcuse, onRollback, opening, paused, personalBook, specialBotId, strength, turn]);
 
   return {
     engineStatus,

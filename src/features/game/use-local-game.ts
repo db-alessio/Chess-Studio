@@ -150,6 +150,12 @@ export function useLocalGame({ interactionLocked = false }: { interactionLocked?
     setPromotionRequest(null);
   }
 
+  const rollbackMoves = useCallback((count: number) => {
+    setMoveSequence((current) => current.slice(0, Math.max(0, current.length - count)));
+    setSelectedSquare(null);
+    setPromotionRequest(null);
+  }, []);
+
   function resetGame() {
     setMoveSequence([]);
     setSelectedSquare(null);
@@ -178,6 +184,7 @@ export function useLocalGame({ interactionLocked = false }: { interactionLocked?
     resetGame,
     undoMove,
     undoBotMove,
+    rollbackMoves,
     appendMove,
   };
 }

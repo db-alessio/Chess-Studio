@@ -55,6 +55,7 @@ import { EVIL_COMMENTS, type EvilCommentEvent } from "./evil-comments";
 import {
   getSpecialBabboBot,
   getSpecialBotById,
+  getFogVisibleSquares,
   isSpecialBabboBotVisible,
   SPECIAL_BOTS,
   type SpecialBot,
@@ -324,6 +325,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     selectSquare,
     selectedSquare,
     resetGame,
+    rollbackMoves,
     undoMove,
     undoBotMove,
     appendMove,
@@ -512,6 +514,15 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       setEvilUsedBookMove(source === "book");
     }
   }, [appendMove, opponentKind, selectedBotId]);
+  const rollbackBaro = useCallback((count: number) => rollbackMoves(count), [rollbackMoves]);
+  const excuseBaro = useCallback(() => {
+    const excuses = [
+      "Il vento ha spostato la pedina.",
+      "Quel pezzo era in vacanza.",
+      "La regola speciale era nascosta sotto l'orologio.",
+    ];
+    setBotSpeech(excuses[Math.floor(Math.random() * excuses.length)]);
+  }, []);
   const persona = getPersonaForElo(instructorElo);
   const opening = mode === "instructor"
     ? repertoireOpening ?? getOpening(openingId)
@@ -661,6 +672,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     turn: game.turn(),
     isGameOver,
     onMove: applyBotMove,
+    onRollback: rollbackBaro,
+    onBaroExcuse: excuseBaro,
     opening: mode === "instructor"
       ? opening
       : opponentKind === "bot" && !evilSelected && !grandmaster && !specialBot
@@ -892,6 +905,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     if (
       mode !== "local"
       &&
+      !fogEnabled
+      &&
       isStarted
       && game.turn() !== playerColor
       && isChessSquare(square)
@@ -919,6 +934,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     if (
       mode !== "local"
       &&
+      !fogEnabled
+      &&
       isStarted
       && game.turn() !== playerColor
       && isChessSquare(from)
@@ -937,6 +954,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   function handleDragPiece(square: string) {
     if (
       mode !== "local"
+      &&
+      !fogEnabled
       &&
       isStarted
       && game.turn() !== playerColor
@@ -1027,6 +1046,24 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   const topColor: Color = previewIsFlipped ? "w" : "b";
   const bottomColor: Color = oppositeColor(topColor);
+  const fogEnabled = specialBot?.id === "fog" && isStarted && !isGameOver;
+  const hiddenFogSquares: readonly Square[] = (() => {
+    if (!fogEnabled) return [];
+    const visible = getFogVisibleSquares(game.fen(), playerColor);
+    const hidden: Square[] = [];
+    for (const file of ["a", "b", "c", "d", "e", "f", "g", "h"]) {
+      for (let rank = 1; rank <= 8; rank += 1) {
+        const square = `${file}${rank}` as Square;
+        if (!visible.has(square)) hidden.push(square);
+      }
+    }
+    return hidden;
+  })();
+  const visibleLastMove = fogEnabled && lastMove
+    ? hiddenFogSquares.includes(lastMove.from) || hiddenFogSquares.includes(lastMove.to)
+      ? undefined
+      : lastMove
+    : lastMove;
 
   return (
     <main className="game-workspace">
@@ -1048,7 +1085,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               name={playerName(topColor)}
               elo={topColor === previewPlayerColor ? undefined : previewOpponent.elo}
               countryCode={topColor === previewPlayerColor ? "ITA" : opponentCountry}
-              material={material}
+              material={fogEnabled ? undefined : material}
               avatar={
                 mode === "instructor" && botColor === topColor
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
@@ -1079,7 +1116,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     isGameOver={isGameOver}
                     interactionLocked={interactionLocked}
                     legalMoves={legalMoves}
-                    lastMove={lastMove}
+                    lastMove={visibleLastMove}
+                    hiddenSquares={hiddenFogSquares}
                     moveBadge={
                       lastHumanMove && lastHumanReview
                         ? { square: lastHumanMove.to, rank: lastHumanReview.rank }
@@ -1089,7 +1127,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                     onDragPiece={handleDragPiece}
                     onDragCancel={clearSelection}
                     onSquareClick={handleSquareClick}
-                    premoveEnabled={isStarted && game.turn() !== playerColor}
+                    premoveEnabled={!fogEnabled && isStarted && game.turn() !== playerColor}
                     premoveColor={playerColor}
                     premoveSquares={premove ? [premove.from, premove.to] : premoveSource ? [premoveSource] : []}
                     onPremoveCancel={() => {
@@ -1111,7 +1149,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   isGameOver={isGameOver}
                   interactionLocked={interactionLocked}
                   legalMoves={legalMoves}
-                  lastMove={lastMove}
+                  lastMove={visibleLastMove}
+                  hiddenSquares={hiddenFogSquares}
                   moveBadge={
                     lastHumanMove && lastHumanReview
                       ? { square: lastHumanMove.to, rank: lastHumanReview.rank }
@@ -1121,7 +1160,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   onDragPiece={handleDragPiece}
                   onDragCancel={clearSelection}
                   onSquareClick={handleSquareClick}
-                  premoveEnabled={mode !== "local" && isStarted && game.turn() !== playerColor}
+                  premoveEnabled={!fogEnabled && mode !== "local" && isStarted && game.turn() !== playerColor}
                   premoveColor={playerColor}
                   premoveSquares={premove ? [premove.from, premove.to] : premoveSource ? [premoveSource] : []}
                   onPremoveCancel={() => {
@@ -1143,7 +1182,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
               name={playerName(bottomColor)}
               elo={bottomColor === previewPlayerColor ? undefined : previewOpponent.elo}
               countryCode={bottomColor === previewPlayerColor ? "ITA" : opponentCountry}
-              material={material}
+              material={fogEnabled ? undefined : material}
               avatar={
                 mode === "instructor" && botColor === bottomColor
                   ? <InstructorAvatar persona={persona} reactionRank={lastBotReview?.rank} />
@@ -1523,11 +1562,13 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   </div>
                   <div className="side-panel-middle game-moves-middle">
                     <div className="side-panel-body">
-                      <MoveList
-                        history={history}
-                        reviews={mode === "instructor" ? instructor.reviews : undefined}
-                        showHeading={false}
-                      />
+                      {!fogEnabled && (
+                        <MoveList
+                          history={history}
+                          reviews={mode === "instructor" ? instructor.reviews : undefined}
+                          showHeading={false}
+                        />
+                      )}
                     </div>
                   </div>
                 {isGameOver ? (

@@ -53,6 +53,7 @@ type GameBoardProps = {
   premoveColor?: Color;
   premoveSquares?: Square[];
   onPremoveCancel?: () => void;
+  hiddenSquares?: readonly Square[];
 };
 
 export function GameBoard({
@@ -77,6 +78,7 @@ export function GameBoard({
   premoveColor,
   premoveSquares = [],
   onPremoveCancel,
+  hiddenSquares = [],
 }: GameBoardProps) {
   const settings = useSettings();
   const [marksState, setMarksState] = useState<{ fen: string; marks: SquareMarks }>({
@@ -88,12 +90,20 @@ export function GameBoard({
   const squareStyles = useMemo(() => {
     const styles: Record<string, CSSProperties> = {};
 
-    if (lastMove) {
+    for (const square of hiddenSquares) {
+      styles[square] = {
+        backgroundColor: "var(--board-fog, #9aa3ad)",
+        backgroundImage: "none",
+      };
+    }
+
+    if (lastMove && !hiddenSquares.includes(lastMove.from) && !hiddenSquares.includes(lastMove.to)) {
       styles[lastMove.from] = { backgroundColor: "var(--board-last-move)" };
       styles[lastMove.to] = { backgroundColor: "var(--board-last-move)" };
     }
 
     for (const move of legalMoves) {
+      if (hiddenSquares.includes(move.to as Square)) continue;
       const previousBackground = styles[move.to]?.backgroundColor;
       styles[move.to] = {
         ...styles[move.to],
@@ -108,7 +118,7 @@ export function GameBoard({
       };
     }
 
-    if (selectedSquare) {
+    if (selectedSquare && !hiddenSquares.includes(selectedSquare)) {
       styles[selectedSquare] = {
         ...styles[selectedSquare],
         backgroundColor: "var(--board-selected)",
@@ -152,7 +162,7 @@ export function GameBoard({
     }
 
     return styles;
-  }, [checkedKing, highlightSquares, lastMove, legalMoves, marks, premoveSquares, selectedSquare]);
+  }, [checkedKing, hiddenSquares, highlightSquares, lastMove, legalMoves, marks, premoveSquares, selectedSquare]);
 
   const options = useMemo<ChessboardOptions>(
     () => ({
@@ -186,11 +196,11 @@ export function GameBoard({
         cursor: isGameOver ? "default" : "pointer",
       },
       squareStyles,
-      squareRenderer: moveBadge
+      squareRenderer: moveBadge || hiddenSquares.length > 0
         ? ({ square, children }) => (
             <div style={{ position: "relative", width: "100%", height: "100%" }}>
-              {children}
-              {square === moveBadge.square && (
+              {!hiddenSquares.includes(square as Square) && children}
+              {moveBadge && !hiddenSquares.includes(square as Square) && square === moveBadge.square && (
                 <span
                   className="board-move-badge"
                   aria-hidden="true"
@@ -254,6 +264,7 @@ export function GameBoard({
       arrows,
       automaticArrows,
       moveBadge,
+      hiddenSquares,
       premoveEnabled,
       premoveColor,
       onPremoveCancel,

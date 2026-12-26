@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
+import { Chess } from "chess.js";
 import {
   chooseSpecialStyleMove,
   getAlienGambitMove,
   isSpecialBabboBotVisible,
+  getFogVisibleSquares,
+  rollbackBaroMoves,
+  shouldUndoBaro,
   SPECIAL_BOTS,
 } from "./special-bots";
 
 describe("special bots", () => {
-  it("defines four regular special bots plus a date-gated Babbo bot", () => {
-    expect(SPECIAL_BOTS.map((bot) => bot.id)).toEqual(["alien", "wall", "kamikaze", "exchanger"]);
+  it("defines six regular special bots plus a date-gated Babbo bot", () => {
+    expect(SPECIAL_BOTS.map((bot) => bot.id)).toEqual(["alien", "wall", "kamikaze", "exchanger", "fog", "baro"]);
     expect(SPECIAL_BOTS.every((bot) => bot.phrases.greeting.length === 3)).toBe(true);
   });
 
@@ -67,5 +71,43 @@ describe("special bots", () => {
       { from: "e2", to: "e4" },
       { from: "e7", to: "e5" },
     ])).toBeNull();
+  });
+
+  it("shows only the user's pieces and enemy squares under attack in the fog", () => {
+    const chess = new Chess();
+    chess.move("e4");
+    const visible = getFogVisibleSquares(chess.fen(), "w");
+    expect(visible.has("e1")).toBe(true);
+    expect(visible.has("e4")).toBe(true);
+    expect(visible.has("d7")).toBe(false);
+  });
+
+  it("undoes Baro's last move once when the user captures material", () => {
+    const chess = new Chess();
+    chess.move("e4");
+    chess.move("e5");
+    chess.move("Bc4");
+    chess.move("Nc6");
+    const history = chess.history({ verbose: true });
+    expect(history.length).toBe(4);
+
+    const moves = [
+      { from: "e2", to: "e4" },
+      { from: "e7", to: "e5" },
+      { from: "f1", to: "c4" },
+      { from: "b8", to: "c6" },
+    ] as const;
+    expect(rollbackBaroMoves(moves)).toHaveLength(2);
+
+    const captureChess = new Chess();
+    captureChess.move("e4");
+    captureChess.move("e5");
+    captureChess.move("Bc4");
+    captureChess.move("Nc6");
+    captureChess.move("Bxf7");
+    captureChess.move("Kxf7");
+    const captureHistory = captureChess.history({ verbose: true });
+    expect(shouldUndoBaro(captureHistory, "w", false)).toBe(true);
+    expect(shouldUndoBaro(captureHistory, "w", true)).toBe(false);
   });
 });

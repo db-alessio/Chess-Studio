@@ -5,7 +5,7 @@ import { isSacrifice } from "@/lib/chess/tactics";
 export type SpecialBotEvent = "greeting" | "captureOrCheck" | "captured" | "win" | "loss";
 
 export interface SpecialBot {
-  id: "alien" | "wall" | "kamikaze" | "exchanger" | "babbo";
+  id: "alien" | "wall" | "kamikaze" | "exchanger" | "fog" | "baro" | "babbo";
   name: string;
   elo: number;
   description: string;
@@ -72,6 +72,34 @@ export const SPECIAL_BOTS: readonly SpecialBot[] = [
       loss: ["Hai evitato gli scambi.", "La semplificazione non è arrivata.", "Hai tenuto i pezzi in gioco."],
     },
   },
+  {
+    id: "fog",
+    name: "Nebbia",
+    elo: 1200,
+    description: "Nasconde i pezzi avversari fuori dalla tua visione.",
+    avatarColor: 190,
+    phrases: {
+      greeting: ["La nebbia copre il campo.", "Vedi solo ciò che controlli.", "Procedi con cautela."],
+      captureOrCheck: ["Hai scorto qualcosa nella nebbia.", "La vista si restringe.", "La nebbia si muove."],
+      captured: ["Hai rivelato una via.", "Una figura emerge dalla nebbia.", "Attento alle ombre."],
+      win: ["La nebbia ha deciso.", "Hai perso la visuale finale.", "La copertura ha funzionato."],
+      loss: ["Hai visto oltre la nebbia.", "La tua vista era migliore.", "La nebbia si è alzata."],
+    },
+  },
+  {
+    id: "baro",
+    name: "Il Baro",
+    elo: 1300,
+    description: "Può annullare una volta la sua ultima mossa.",
+    avatarColor: 300,
+    phrases: {
+      greeting: ["Preparati: oggi ho la memoria corta.", "Nessuno ha visto quell'accordo.", "Una partita, molte versioni."],
+      captureOrCheck: ["Scacco, ovviamente.", "Niente da vedere qui.", "La mossa era autorizzata."],
+      captured: ["Mi hai preso? Ora ricordo una regola diversa.", "Il vento ha spostato la pedina.", "Quel pezzo era in vacanza."],
+      win: ["Ho rettificato il risultato.", "La mia scusa era più forte.", "La partita è finita nella versione buona."],
+      loss: ["Accuso il gatto delle mosse.", "Il protocollo ludico è stato ostile.", "Ho perso per un disguido temporale."],
+    },
+  },
 ];
 
 export function isBabboScaccoVisible(now = new Date(), includeDate = true): boolean {
@@ -122,6 +150,55 @@ function parseMove(move: string): ChessMoveRecord | null {
     to: match[2] as ChessMoveRecord["to"],
     ...(match[3] ? { promotion: match[3] as NonNullable<ChessMoveRecord["promotion"]> } : {}),
   };
+}
+
+export function getFogVisibleSquares(fen: string, userColor: "w" | "b"): Set<string> {
+  const game = new Chess(fen);
+  const visible = new Set<string>();
+
+  for (const row of game.board()) {
+    for (const piece of row) {
+      if (!piece) continue;
+      if (piece.color === userColor) {
+        visible.add(piece.square);
+      }
+    }
+  }
+
+  for (const move of game.moves({ verbose: true })) {
+    if (move.color === userColor) visible.add(move.to);
+  }
+
+  for (let rank = 1; rank <= 8; rank += 1) {
+    for (let file = 0; file < 8; file += 1) {
+      const square = `${String.fromCharCode(97 + file)}${rank}` as Parameters<Chess["isAttacked"]>[0];
+      if (game.isAttacked(square, userColor)) visible.add(square);
+    }
+  }
+
+  return visible;
+}
+
+export function shouldUndoBaro(
+  history: readonly Move[],
+  botColor: "w" | "b",
+  alreadyUsed: boolean,
+): boolean {
+  if (alreadyUsed || history.length < 2) return false;
+  const last = history.at(-1);
+  const previous = history.at(-2);
+  return Boolean(
+    last
+    && previous
+    && previous.color === botColor
+    && last.color !== botColor
+    && last.captured
+    && last.captured !== "k",
+  );
+}
+
+export function rollbackBaroMoves(moves: readonly ChessMoveRecord[]): readonly ChessMoveRecord[] {
+  return moves.slice(0, Math.max(0, moves.length - 2));
 }
 
 export function chooseSpecialStyleMove(
