@@ -74,7 +74,7 @@ import { TimeControlPicker } from "./components/time-control-picker";
 import { useSettings } from "@/features/settings";
 import { EvalBar, getWhitePerspectiveScore, type EvalScore } from "@/components/ui/eval-bar";
 
-type GameMode = "bot" | "instructor";
+type GameMode = "bot" | "instructor" | "local";
 type BotColorChoice = "w" | "b" | "random";
 
 function colorName(color: "w" | "b"): string {
@@ -248,7 +248,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       void loadEvilData();
     }
   }, [loadEvilData, opponentKind, selectedBotId]);
-  const [isStarted, setIsStarted] = useState(false);
+  const [isStarted, setIsStarted] = useState(mode === "local");
   const [hasResigned, setHasResigned] = useState(false);
   const [isResignDialogOpen, setIsResignDialogOpen] = useState(false);
   const [isInstructorOptionsOpen, setIsInstructorOptionsOpen] = useState(false);
@@ -313,6 +313,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     selectSquare,
     selectedSquare,
     resetGame,
+    undoMove,
     undoBotMove,
     appendMove,
   } = useLocalGame();
@@ -605,7 +606,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
       : state);
   }, [guard.status, clock]);
   const { isThinking } = useBotEngine({
-    enabled: isStarted,
+    enabled: isStarted && mode !== "local",
     paused: guard.status !== "idle",
     botColor: botColor ?? "b",
     strength,
@@ -628,7 +629,9 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     grandmasterId: grandmaster?.id,
   });
   const interactionLocked =
-    !isStarted || isThinking || game.turn() === botColor || guard.status !== "idle";
+    !isStarted
+    || (mode !== "local" && (isThinking || game.turn() === botColor))
+    || guard.status !== "idle";
   const previewOpponent = opponentNameAndElo({
     opponentKind,
     selectedBotId,
@@ -644,19 +647,21 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     ? undefined
     : countryFor(opponentKind === "bot" ? selectedBotId : "engine");
   const playerName = (color: Color) =>
-    color === previewPlayerColor
-      ? "Tu"
-      : mode === "instructor"
-        ? persona.name
-        : opponentKind === "bot"
-          ? evilSelected
-            ? evilName
-            : grandmaster
-              ? `Bot ${grandmaster.name}`
-            : selectedBot.name
-          : engineElo === "max"
-            ? "Stockfish (Massima)"
-            : `Stockfish (${engineElo})`;
+    mode === "local"
+      ? `Giocatore ${color === "w" ? "1" : "2"}`
+      : color === previewPlayerColor
+        ? "Tu"
+        : mode === "instructor"
+          ? persona.name
+          : opponentKind === "bot"
+            ? evilSelected
+              ? evilName
+              : grandmaster
+                ? `Bot ${grandmaster.name}`
+              : selectedBot.name
+            : engineElo === "max"
+              ? "Stockfish (Massima)"
+              : `Stockfish (${engineElo})`;
 
   async function startBotGame() {
     const control = mode === "instructor"
@@ -737,7 +742,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     previousHistoryLength.current = 0;
     setHasResigned(false);
     setAcknowledged(new Set());
-    setIsStarted(false);
+    setIsStarted(mode === "local");
     setClientGameId(crypto.randomUUID());
   }
 
@@ -793,6 +798,10 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
     setPremove(null);
     setPremoveSource(null);
     setThreatVisible(false);
+    if (mode === "local") {
+      undoMove();
+      return;
+    }
     const targetLength = lastMove?.color === botColor
       ? Math.max(0, history.length - 2)
       : Math.max(0, history.length - 1);
@@ -823,6 +832,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function handleSquareClick(square: string) {
     if (
+      mode !== "local"
+      &&
       isStarted
       && game.turn() !== playerColor
       && isChessSquare(square)
@@ -848,6 +859,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function handleDropPiece(from: string, to: string): boolean {
     if (
+      mode !== "local"
+      &&
       isStarted
       && game.turn() !== playerColor
       && isChessSquare(from)
@@ -865,6 +878,8 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
 
   function handleDragPiece(square: string) {
     if (
+      mode !== "local"
+      &&
       isStarted
       && game.turn() !== playerColor
       && isChessSquare(square)
@@ -893,7 +908,11 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
   const finishedSaveInput = isSupabaseConfigured() && history.length > 0 && isGameOver
     ? {
         clientGameId,
-        mode: mode === "instructor" ? "instructor" as const : "bot" as const,
+        mode: mode === "instructor"
+          ? "instructor" as const
+          : mode === "local"
+            ? "local" as const
+            : "bot" as const,
         pgn: buildPgn({
           moves: history.map((move) => ({
             from: move.from,
@@ -954,7 +973,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         <p className="visually-hidden" role="status" aria-live="polite">
           {timeFlagged
             ? `Il ${colorName(timeFlagged)} ha esaurito il tempo`
-            : hasResigned
+            : hasResigned && mode !== "local"
               ? "Hai abbandonato la partita"
               : outcomeLabel(outcome)}
         </p>
@@ -1040,7 +1059,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                   onDragPiece={handleDragPiece}
                   onDragCancel={clearSelection}
                   onSquareClick={handleSquareClick}
-                  premoveEnabled={isStarted && game.turn() !== playerColor}
+                  premoveEnabled={mode !== "local" && isStarted && game.turn() !== playerColor}
                   premoveColor={playerColor}
                   premoveSquares={premove ? [premove.from, premove.to] : premoveSource ? [premoveSource] : []}
                   onPremoveCancel={() => {
@@ -1383,7 +1402,7 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                 {isGameOver ? (
                   <div className={`side-panel-footer result-panel${outcomeTone ? ` result-panel--${outcomeTone}` : ""}`}>
                     <p>Esito</p>
-                    <strong>{hasResigned ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</strong>
+                    <strong>{hasResigned && mode !== "local" ? "Hai abbandonato la partita" : outcomeLabel(outcome)}</strong>
                     {isSupabaseConfigured() && (
                       <div className="history-save-status" role="status">
                         {saveStatus.status === "saving" && "Salvataggio nello storico…"}
@@ -1418,10 +1437,12 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
                       <Plus weight="duotone" aria-hidden="true" />
                       Nuova
                     </Button>
-                    <Button variant="outline" className="action-button resign-button" onClick={() => setIsResignDialogOpen(true)}>
-                      <Flag weight="duotone" aria-hidden="true" />
-                      Abbandona
-                    </Button>
+                    {mode !== "local" && (
+                      <Button variant="outline" className="action-button resign-button" onClick={() => setIsResignDialogOpen(true)}>
+                        <Flag weight="duotone" aria-hidden="true" />
+                        Abbandona
+                      </Button>
+                    )}
                   </div>
                 )}
               </section>
@@ -1488,24 +1509,26 @@ export function BotGameScreen({ mode }: { mode: GameMode }) {
         </Dialog>
       )}
 
-      <Dialog open={isResignDialogOpen} onOpenChange={setIsResignDialogOpen}>
-        <DialogContent className="resign-dialog">
-          <DialogHeader>
-            <DialogTitle>Abbandonare la partita?</DialogTitle>
-            <DialogDescription>
-              La partita corrente verrà terminata. Potrai iniziarne subito una nuova.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsResignDialogOpen(false)}>
-              Continua
-            </Button>
-            <Button variant="destructive" onClick={resign}>
-              Abbandona
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {mode !== "local" && (
+        <Dialog open={isResignDialogOpen} onOpenChange={setIsResignDialogOpen}>
+          <DialogContent className="resign-dialog">
+            <DialogHeader>
+              <DialogTitle>Abbandonare la partita?</DialogTitle>
+              <DialogDescription>
+                La partita corrente verrà terminata. Potrai iniziarne subito una nuova.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsResignDialogOpen(false)}>
+                Continua
+              </Button>
+              <Button variant="destructive" onClick={resign}>
+                Abbandona
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
     </main>
   );
 }

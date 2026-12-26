@@ -77,3 +77,27 @@ test("premoves play after the bot reply", async ({ page }, testInfo) => {
     timeout: 20_000,
   });
 });
+
+test("the bot responds after starting a new game", async ({ page }, testInfo) => {
+  const isMobile = testInfo.project.name === "Mobile Chrome";
+  await page.goto("/gioca/bot");
+  await page.waitForLoadState("networkidle");
+  await activate(page, page.getByRole("radio", { name: "Bianco" }), isMobile);
+  await activate(page, page.getByRole("button", { name: /Gioca contro/i }), isMobile);
+
+  await activate(page, page.locator('[data-square="e2"]'), isMobile);
+  await activate(page, page.locator('[data-square="e4"]'), isMobile);
+  await expect(page.locator(".move-row").first().locator(".move-san").nth(1)).not.toHaveText("…", {
+    timeout: 20_000,
+  });
+
+  await activate(page, page.getByRole("button", { name: "Nuova", exact: true }), isMobile);
+  await activate(page, page.getByRole("radio", { name: "Bianco" }), isMobile);
+  await activate(page, page.getByRole("button", { name: /Gioca contro/i }), isMobile);
+
+  await activate(page, page.locator('[data-square="e2"]'), isMobile);
+  await activate(page, page.locator('[data-square="e4"]'), isMobile);
+  await expect(page.locator(".move-row").first().locator(".move-san").nth(1)).not.toHaveText("…", {
+    timeout: 20_000,
+  });
+});

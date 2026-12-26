@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GameScreen } from "@/features/game";
+import { BotGameScreen } from "@/features/game";
 
 export const metadata: Metadata = {
   title: "Partita locale | Chess Studio",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function LocalGamePage() {
-  return <GameScreen />;
+  return <BotGameScreen mode="local" />;
 }

@@ -92,6 +92,7 @@ export function useBotEngine({
   grandmasterId,
 }: UseBotEngineOptions) {
   const engineRef = useRef<UciEngine | null>(null);
+  const readyEngineRef = useRef<UciEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<BotEngineStatus>("idle");
   const [isThinking, setIsThinking] = useState(false);
   const uciOptionsKey = JSON.stringify(strength.uciOptions);
@@ -114,7 +115,8 @@ export function useBotEngine({
         }
         await engine.initialize();
         await engine.setOptions(uciOptions);
-        if (active) {
+        if (active && engineRef.current === engine) {
+          readyEngineRef.current = engine;
           setEngineStatus("ready");
         }
       } catch (error) {
@@ -127,6 +129,9 @@ export function useBotEngine({
 
     return () => {
       active = false;
+      if (engineRef.current === engine) {
+        readyEngineRef.current = null;
+      }
       engineRef.current = null;
       engine.close();
       // Evita che il motore successivo erediti lo stato "ready" della istanza precedente.
@@ -136,13 +141,18 @@ export function useBotEngine({
 
   useEffect(() => {
     const engine = engineRef.current;
+    const initializedEngine = readyEngineRef.current;
     const repertoireMove = getRepertoireMove(opening, moves, botColor);
     if (
       !enabled
       || paused
       || isGameOver
       || turn !== botColor
-      || (!repertoireMove && (engineStatus !== "ready" || !engine))
+      || (!repertoireMove && (
+        engineStatus !== "ready"
+        || !engine
+        || initializedEngine !== engine
+      ))
     ) {
       return;
     }

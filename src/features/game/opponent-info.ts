@@ -91,7 +91,7 @@ export function opponentNameAndElo(params: {
   engineElo: number | "max";
   instructorName?: string;
   instructorElo?: number;
-  mode: "bot" | "instructor";
+  mode: "bot" | "instructor" | "local";
 }): { name: string; elo?: number } {
   if (params.mode === "instructor") {
     return { name: params.instructorName ?? "Istruttore", elo: params.instructorElo };
