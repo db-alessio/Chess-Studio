@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ProfilePage, calculateProfileStatistics } from "@/features/profile";
 import type { StatisticsGame } from "@/features/profile/statistics";
 import { estimateChessStudioElo, type EloGame } from "@/features/game/evil";
+import { calculateStreak } from "@/features/progress";
 
 export const metadata: Metadata = {
   title: "Profilo | Chess Studio",
@@ -73,6 +74,11 @@ export default async function ProfiloPage() {
     }];
   });
   const evilEstimate = estimateChessStudioElo(eloGames);
+  const { data: activityRows } = await supabase
+    .from("activity_days")
+    .select("day")
+    .order("day", { ascending: true });
+  const streak = calculateStreak((activityRows ?? []).map((row) => row.day));
 
   return (
     <ProfilePage
@@ -84,6 +90,7 @@ export default async function ProfiloPage() {
       eloValidCount={evilEstimate.validCount}
       statistics={calculateProfileStatistics(rows)}
       statisticsError={statisticsError}
+      streak={streak}
     />
   );
 }

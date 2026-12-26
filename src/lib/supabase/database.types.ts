@@ -14,7 +14,7 @@ export interface Database {
           id: string;
           user_id: string;
           client_game_id: string;
-          mode: "bot" | "instructor" | "local" | "import";
+          mode: "bot" | "instructor" | "local" | "import" | "online";
           pgn: string;
           result: "1-0" | "0-1" | "1/2-1/2";
           termination: string | null;
@@ -31,7 +31,7 @@ export interface Database {
           id?: string;
           user_id: string;
           client_game_id: string;
-          mode: "bot" | "instructor" | "local" | "import";
+          mode: "bot" | "instructor" | "local" | "import" | "online";
           pgn: string;
           result: "1-0" | "0-1" | "1/2-1/2";
           termination?: string | null;
@@ -43,6 +43,18 @@ export interface Database {
           move_count: number;
           played_at?: string;
           created_at?: string;
+        };
+        Update: never;
+        Relationships: [];
+      };
+      activity_days: {
+        Row: {
+          user_id: string;
+          day: string;
+        };
+        Insert: {
+          user_id: string;
+          day: string;
         };
         Update: never;
         Relationships: [];

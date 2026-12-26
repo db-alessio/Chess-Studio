@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { gameRowSchema } from "@/features/history";
 import type { GameRow } from "@/features/history/outcome";
+import { calculateStreak } from "@/features/progress";
 
 export const metadata: Metadata = {
   title: "Home | Chess Studio",
@@ -15,6 +16,7 @@ export default async function Home() {
   let games: GameRow[] = [];
   let isAuthenticated = false;
   let displayName: string | null = null;
+  let activityDays: string[] = [];
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
@@ -37,6 +39,12 @@ export default async function Home() {
           .filter((parsed) => parsed.success)
           .map((parsed) => parsed.data);
         lastGame = games[0] ?? null;
+
+        const { data: activityRows } = await supabase
+          .from("activity_days")
+          .select("day")
+          .order("day", { ascending: true });
+        activityDays = (activityRows ?? []).map((row) => row.day);
       }
     }
   }
@@ -46,6 +54,7 @@ export default async function Home() {
       games={games}
       isAuthenticated={isAuthenticated}
       displayName={displayName}
+      streak={isAuthenticated ? calculateStreak(activityDays) : null}
     />
   );
 }

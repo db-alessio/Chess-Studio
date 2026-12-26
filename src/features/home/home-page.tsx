@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Fire,
   Robot,
   UsersThree,
 } from "@/components/ui/phosphor-icons";
@@ -11,6 +12,7 @@ import { saveGameForAnalysis } from "@/features/analysis";
 import { userOutcome, type GameRow } from "@/features/history/outcome";
 import { getPersonaForElo } from "@/features/instructor/personas";
 import { calculateEloTimeline } from "@/features/progress";
+import type { StreakResult } from "@/features/progress";
 import { useSettings } from "@/features/settings/storage";
 import { Button } from "@/components/ui/button";
 import { StaticBoard } from "@/components/static-board";
@@ -20,6 +22,7 @@ type HomePageProps = {
   games: GameRow[];
   isAuthenticated: boolean;
   displayName: string | null;
+  streak: StreakResult | null;
 };
 
 function EloSparkline({ games }: { games: GameRow[] }) {
@@ -55,7 +58,7 @@ function EloSparkline({ games }: { games: GameRow[] }) {
   );
 }
 
-export function HomePage({ lastGame, games, isAuthenticated, displayName }: HomePageProps) {
+export function HomePage({ lastGame, games, isAuthenticated, displayName, streak }: HomePageProps) {
   const router = useRouter();
   const settings = useSettings();
   const instructor = getPersonaForElo(settings.instructorElo);
@@ -117,7 +120,30 @@ export function HomePage({ lastGame, games, isAuthenticated, displayName }: Home
 
   return (
     <main className="home-page">
-      <h1 className="home-title">{title}</h1>
+      <div className="home-heading-row">
+        <h1 className="home-title">{title}</h1>
+        {streak && (
+          <section
+            className={`home-streak home-streak--${streak.status}`}
+            aria-label={`${streak.current} giorni di serie`}
+          >
+            <Fire size={24} weight={streak.status === "spenta" ? "regular" : "fill"} aria-hidden="true" />
+            <div>
+              <strong>{streak.current}</strong>
+              <span>
+                {streak.status === "accesa"
+                  ? "Serie al sicuro per oggi"
+                  : streak.status === "da-salvare"
+                    ? "Gioca oggi per non perderla"
+                    : "Gioca una partita per accendere la fiamma"}
+              </span>
+            </div>
+            {streak.status === "da-salvare" && (
+              <GuardedLink href="/gioca" className="home-streak-link">Gioca</GuardedLink>
+            )}
+          </section>
+        )}
+      </div>
 
       <section className="home-section home-play-section" aria-labelledby="home-play-heading">
         <h2 className="home-section-title" id="home-play-heading">Gioca</h2>

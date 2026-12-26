@@ -91,5 +91,7 @@ export async function saveGame(input: unknown): Promise<SaveGameResult> {
     return { ok: false, reason: "database-error" };
   }
   revalidatePath("/storico");
+  revalidatePath("/");
+  revalidatePath("/profilo");
   return { ok: true };
 }

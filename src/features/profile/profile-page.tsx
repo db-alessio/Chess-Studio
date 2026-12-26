@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { changePassword, signOut, updateDisplayName } from "@/features/auth";
 import type { ProfileStatistics } from "./statistics";
+import { Fire } from "@/components/ui/phosphor-icons";
+import type { StreakResult } from "@/features/progress";
 
 export function ProfilePage({
   email,
@@ -15,6 +17,7 @@ export function ProfilePage({
   evilElo,
   eloProvisional,
   eloValidCount,
+  streak,
 }: {
   email: string;
   displayName: string;
@@ -24,6 +27,7 @@ export function ProfilePage({
   evilElo: number;
   eloProvisional: boolean;
   eloValidCount: number;
+  streak: StreakResult;
 }) {
   const [name, setName] = useState(displayName);
   const [password, setPassword] = useState("");
@@ -119,6 +123,29 @@ export function ProfilePage({
         <p className="eyebrow">ACCOUNT</p>
         <h1>Profilo</h1>
       </header>
+
+      <section className="profile-section profile-streak-section" aria-label="Serie giornaliera">
+        <Fire
+          size={28}
+          weight={streak.status === "spenta" ? "regular" : "fill"}
+          aria-hidden="true"
+        />
+        <div>
+          <span>Serie attuale</span>
+          <strong>{streak.current} giorni</strong>
+        </div>
+        <div>
+          <span>Record</span>
+          <strong>{streak.best} giorni</strong>
+        </div>
+        <p>
+          {streak.status === "accesa"
+            ? "Serie al sicuro per oggi"
+            : streak.status === "da-salvare"
+              ? "Gioca oggi per non perderla"
+              : "Serie spenta"}
+        </p>
+      </section>
 
       <section className="profile-section" aria-labelledby="identity-heading">
         <h2 id="identity-heading">Identità</h2>
