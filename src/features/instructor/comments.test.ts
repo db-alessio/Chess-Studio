@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { RANK_INFO, getOpening, type MoveRank } from "@/lib/chess";
 import { buildComment, buildRepertoireNote } from "./comments";
 import type { InstructorTone } from "./personas";
-import { PERSONAS } from "./personas";
+import { getPersonaForElo, PERSONAS } from "./personas";
 import type { MoveReview } from "@/lib/review";
 
 const review = (rank: MoveRank, ply = 0, bestSan: string | null = "Nf3"): MoveReview => ({
@@ -36,12 +36,12 @@ describe("buildComment", () => {
 
   it("sceglie varianti deterministiche", () => {
     expect(buildComment(PERSONAS[0], review("best", 0))).toBe(buildComment(PERSONAS[0], review("best", 0)));
-    expect(buildComment(PERSONAS[2], review("mistake", 4))).not.toBe("");
+    expect(buildComment(getPersonaForElo(2200), review("mistake", 4))).not.toBe("");
   });
 
   it("non rivela mai la mossa migliore nel testo", () => {
-    expect(buildComment(PERSONAS[2], review("blunder"))).not.toMatch(/migliore|serviva|era meglio|Nf3/i);
-    expect(buildComment(PERSONAS[2], review("miss", 0, null))).not.toContain("Nf3");
+    expect(buildComment(getPersonaForElo(2200), review("blunder"))).not.toMatch(/migliore|serviva|era meglio|Nf3/i);
+    expect(buildComment(getPersonaForElo(2200), review("miss", 0, null))).not.toContain("Nf3");
   });
 });
 

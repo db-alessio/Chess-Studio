@@ -6,6 +6,7 @@ export interface EloGame {
   result: "1-0" | "0-1" | "1/2-1/2";
   userColor: Color;
   opponentElo: number;
+  opponentKind?: "regular" | "special";
 }
 
 export interface EloEstimate {
@@ -16,13 +17,15 @@ export interface EloEstimate {
 
 export function estimateChessStudioElo(
   games: readonly EloGame[],
-  startingElo = 1200,
+  startingElo = 1100,
 ): EloEstimate {
-  let elo = Math.max(600, Math.min(3150, Math.round(startingElo)));
+  let elo = Math.max(100, Math.min(3150, Math.round(startingElo)));
   const validGames = games
     .filter((game) =>
+      game.opponentKind !== "special"
+      &&
       Number.isFinite(game.opponentElo)
-      && game.opponentElo >= 600
+      && game.opponentElo >= 100
       && game.opponentElo <= 3150,
     )
     .sort((left, right) => left.playedAt.localeCompare(right.playedAt));
@@ -31,7 +34,7 @@ export function estimateChessStudioElo(
     const expected = 1 / (1 + 10 ** ((game.opponentElo - elo) / 400));
     const userWon = game.result === (game.userColor === "w" ? "1-0" : "0-1");
     const score = game.result === "1/2-1/2" ? 0.5 : userWon ? 1 : 0;
-    elo = Math.max(600, Math.min(3150, Math.round(elo + 32 * (score - expected))));
+    elo = Math.max(100, Math.min(3150, Math.round(elo + 32 * (score - expected))));
   }
 
   return {

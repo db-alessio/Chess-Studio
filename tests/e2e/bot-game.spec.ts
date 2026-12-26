@@ -1,13 +1,5 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { activate, configureAndStartGame } from "./game-setup";
-
-async function activate(page: Page, locator: Locator, isMobile: boolean) {
-  if (isMobile) {
-    await locator.tap();
-  } else {
-    await locator.click();
-  }
-}
 
 async function configureBotGame(page: Page, color: "Bianco" | "Nero", isMobile: boolean) {
   await configureAndStartGame(page, "bot", color, isMobile);

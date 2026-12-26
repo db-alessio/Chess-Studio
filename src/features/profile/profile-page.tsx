@@ -166,7 +166,7 @@ export function ProfilePage({
             <input
               id="profile-evil-elo"
               type="range"
-              min={600}
+              min={100}
               max={3150}
               step={50}
               value={manualElo}

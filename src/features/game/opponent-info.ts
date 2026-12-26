@@ -27,9 +27,9 @@ const COUNTRY_CODES: Record<string, string> = {
   vera: "POL",
   evil: "ITA",
   gino: "ITA",
-  marta: "ITA",
-  luca: "ITA",
-  ilaria: "ITA",
+  marta: "COL",
+  luca: "USA",
+  ilaria: "KAZ",
   viktor: "BGR",
   "grandmaster:carlsen": "NOR",
   "grandmaster:kasparov": "RUS",
@@ -45,6 +45,8 @@ export function countryFor(id: string): string | undefined {
 
 const COUNTRY_INFO: Record<string, { alpha2: string; name: string }> = {
   NGA: { alpha2: "ng", name: "Nigeria" },
+  COL: { alpha2: "co", name: "Colombia" },
+  KAZ: { alpha2: "kz", name: "Kazakhstan" },
   MEX: { alpha2: "mx", name: "Messico" },
   JPN: { alpha2: "jp", name: "Giappone" },
   IND: { alpha2: "in", name: "India" },

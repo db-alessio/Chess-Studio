@@ -10,7 +10,13 @@ import {
 import { EVIL_COMMENTS } from "./evil-comments";
 
 describe("Evil Elo", () => {
-  it("starts at 1200 and follows Elo updates in chronological order", () => {
+  it("does not count games against special bots", () => {
+    const estimate = estimateChessStudioElo([
+      { playedAt: "2026-01-01", result: "1-0", userColor: "w", opponentElo: 1500, opponentKind: "special" },
+    ]);
+    expect(estimate.validCount).toBe(0);
+  });
+  it("starts at 1100 and follows Elo updates in chronological order", () => {
     const games: EloGame[] = [
       { playedAt: "2026-01-02", result: "1-0", userColor: "w", opponentElo: 1200 },
       { playedAt: "2026-01-01", result: "0-1", userColor: "w", opponentElo: 1400 },
@@ -18,16 +24,16 @@ describe("Evil Elo", () => {
     const estimate = estimateChessStudioElo(games);
     expect(estimate.validCount).toBe(2);
     expect(estimate.provisional).toBe(true);
-    expect(estimate.elo).toBeGreaterThanOrEqual(600);
+    expect(estimate.elo).toBeGreaterThanOrEqual(100);
     expect(estimate.elo).toBeLessThanOrEqual(3150);
   });
 
-  it("clamps the estimate to 600 and 3150", () => {
+  it("clamps the estimate to 100 and 3150", () => {
     const weak = Array.from({ length: 20 }, (_, index) => ({
       playedAt: `2026-01-${String(index + 1).padStart(2, "0")}`,
       result: "0-1" as const,
       userColor: "w" as const,
-      opponentElo: 600,
+      opponentElo: 100,
     }));
     const strong = Array.from({ length: 20 }, (_, index) => ({
       playedAt: `2026-02-${String(index + 1).padStart(2, "0")}`,
@@ -35,7 +41,7 @@ describe("Evil Elo", () => {
       userColor: "w" as const,
       opponentElo: 3150,
     }));
-    expect(estimateChessStudioElo(weak).elo).toBeGreaterThanOrEqual(600);
+    expect(estimateChessStudioElo(weak).elo).toBeGreaterThanOrEqual(100);
     expect(estimateChessStudioElo(strong).elo).toBeLessThanOrEqual(3150);
   });
 });

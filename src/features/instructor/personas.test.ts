@@ -4,6 +4,12 @@ import { PERSONA_COMMENTS, PERSONA_END_GAME, PERSONA_THEORY_EXIT } from "./comme
 import { getPersonaForElo, PERSONAS } from "./personas";
 
 describe("instructor personas", () => {
+  it("uses only Coach Ada", () => {
+    expect(PERSONAS).toHaveLength(1);
+    expect(PERSONAS[0].id).toBe("ada");
+    expect(getPersonaForElo(600).name).toBe("Coach Ada");
+    expect(getPersonaForElo(2800).name).toBe("Coach Ada");
+  });
   it("assegna una sola persona a ogni Elo da 600 a 2800", () => {
     for (let elo = 600; elo <= 2800; elo += 100) {
       const matches = PERSONAS.filter(

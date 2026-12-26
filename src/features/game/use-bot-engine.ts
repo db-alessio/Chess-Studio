@@ -10,6 +10,12 @@ import { getRepertoireMove } from "@/features/instructor/repertoire";
 import type { BotLevel, BotStrength } from "./bot-strength";
 import { choosePersonalMove, type PersonalMoveBook } from "./evil";
 import { isSacrifice } from "@/lib/chess/tactics";
+import {
+  chooseBabboGiftMove,
+  chooseSpecialStyleMove,
+  getAlienGambitMove,
+  type EngineLineForStyle,
+} from "./special-bots";
 
 export type BotLevelConfig = {
   label: string;
@@ -37,10 +43,11 @@ type UseBotEngineOptions = {
   moves: readonly ChessMoveRecord[];
   turn: Color;
   isGameOver: boolean;
-  onMove: (move: ChessMoveRecord, source?: "book" | "engine" | "repertoire") => void;
+  onMove: (move: ChessMoveRecord, source?: "book" | "engine" | "repertoire" | "gift") => void;
   opening?: Opening | null;
   personalBook?: PersonalMoveBook | null;
   grandmasterId?: string;
+  specialBotId?: "alien" | "wall" | "kamikaze" | "exchanger" | "babbo";
 };
 
 export type BotEngineStatus = "idle" | "loading" | "ready" | "error";
@@ -90,6 +97,7 @@ export function useBotEngine({
   opening = null,
   personalBook = null,
   grandmasterId,
+  specialBotId,
 }: UseBotEngineOptions) {
   const engineRef = useRef<UciEngine | null>(null);
   const readyEngineRef = useRef<UciEngine | null>(null);
@@ -186,7 +194,36 @@ export function useBotEngine({
           if (!engine) return;
 
           let move: ChessMoveRecord;
-          if (Math.random() < strength.randomChance) {
+          if (specialBotId === "alien") {
+            const alienMove = getAlienGambitMove(moves);
+            if (alienMove) {
+              move = alienMove;
+            } else {
+              engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
+              move = parseBestMove(await engine.go(strength.limits));
+            }
+          } else if (specialBotId === "babbo") {
+            const botMoveCount = game.history({ verbose: true }).filter((item) => item.color === botColor).length;
+            const giftMove = (botMoveCount + 1) % 8 === 0
+              ? chooseBabboGiftMove(game.fen())
+              : null;
+            if (giftMove) {
+              if (active) onMove(giftMove, "gift");
+              return;
+            }
+            engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
+            move = parseBestMove(await engine.go(strength.limits));
+          } else if (specialBotId === "wall" || specialBotId === "kamikaze" || specialBotId === "exchanger") {
+            const limits: EngineSearchLimits = strength.limits;
+            engine.setPosition(moves.map((item) => `${item.from}${item.to}${item.promotion ?? ""}`));
+            await engine.setOptions({ "MultiPV": 3 });
+            const lines = await engine.goLines(limits, 3);
+            move = chooseSpecialStyleMove(
+              lines as EngineLineForStyle[],
+              specialBotId,
+              game.fen(),
+            ) ?? parseBestMove(await engine.go(limits));
+          } else if (Math.random() < strength.randomChance) {
             move = randomMove(game.moves({ verbose: true }).map(toChessMoveRecord));
           } else {
             const limits: EngineSearchLimits = strength.limits;
@@ -240,7 +277,7 @@ export function useBotEngine({
       queueMicrotask(() => setIsThinking(false));
       if (engine) void engine.stop();
     };
-  }, [botColor, engineStatus, enabled, grandmasterId, isGameOver, moves, onMove, opening, paused, personalBook, strength, turn]);
+  }, [botColor, engineStatus, enabled, grandmasterId, isGameOver, moves, onMove, opening, paused, personalBook, specialBotId, strength, turn]);
 
   return {
     engineStatus,

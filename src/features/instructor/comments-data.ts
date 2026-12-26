@@ -3,6 +3,19 @@ import type { MoveRank } from "@/lib/chess";
 type CommentVariants = Record<MoveRank, readonly [string, string, string]>;
 
 export const PERSONA_COMMENTS: Record<string, CommentVariants> = {
+  ada: {
+    brilliant: ["Che bella trovata!", "Hai visto una soluzione speciale.", "Ottimo! Questa idea funziona bene."],
+    great: ["Ottimo, stai usando una buona idea.", "Hai trovato un piano efficace.", "Bella scelta: ora mantiene la pressione."],
+    best: ["Esatta: è la scelta più utile.", "Molto bene, questa conserva i tuoi vantaggi.", "Corretta: continua con il piano."],
+    excellent: ["Molto bene, hai giocato con chiarezza.", "Ottima scelta per questa posizione.", "Buona precisione: procedi."],
+    good: ["Va bene, puoi continuare.", "Scelta solida.", "Ci sta: ora controlla la risposta."],
+    book: ["Questa è la linea preparata.", "Restiamo in teoria.", "Conosciamo già questa posizione."],
+    tricky: ["Occhio, qui la posizione può cambiare.", "C'è una possibilità da controllare.", "Prenditi tempo per vedere le risposte."],
+    inaccuracy: ["Quasi buona: c'era una scelta più precisa.", "Puoi migliorare la continuazione.", "Questa concedi qualcosa all'avversario."],
+    mistake: ["Attenzione: qui perdi un vantaggio.", "Fermati e cerca la continuazione migliore.", "Questa mossa indebolisce il tuo piano."],
+    miss: ["Hai lasciato passare un'occasione.", "C'era un'idea utile da vedere.", "Rivedi la minaccia principale."],
+    blunder: ["Errore grave: ricalcoliamo.", "Questa mossa cambia male la partita.", "Fermiamoci e correggiamo."],
+  },
   gino: {
     brilliant: ["Bravo, questa è una bella trovata!", "Che lampo: hai visto bene!", "Bravissimo, hai fatto una cosa speciale!"],
     great: ["Bravo, questa mi piace!", "Hai trovato una continuazione importante.", "Bella idea, vai avanti così!"],
@@ -71,6 +84,11 @@ export const PERSONA_COMMENTS: Record<string, CommentVariants> = {
 };
 
 export const PERSONA_END_GAME: Record<string, { win: readonly [string, string, string]; loss: readonly [string, string, string]; draw: readonly [string, string, string] }> = {
+  ada: {
+    win: ["Vittoria meritata: hai applicato il piano.", "Hai chiuso bene la partita. Bravo!", "Ottimo lavoro fino alla fine."],
+    loss: ["La partita finisce qui: scegliamo un punto da imparare.", "Sconfitta utile, rivediamo la svolta decisiva.", "Non mollare: individuiamo cosa migliorare."],
+    draw: ["Patta corretta: nessuno ha trovato un vantaggio decisivo.", "Pareggio equilibrato, controlliamo il piano.", "Finisce pari: segnalo cosa poteva cambiare."],
+  },
   gino: {
     win: ["Hai vinto, bravo! Quel proverbio diceva proprio così.", "Bella partita. Hai tenuto bene fino alla fine.", "Vittoria meritata: riposa, poi si riparte!"],
     loss: ["Hai perso, ma hai imparato qualcosa. Non mollare.", "Oggi no: rileggiamo i passaggi importanti.", "La partita finisce qui; l'errore da imparare resta utile."],
@@ -99,6 +117,7 @@ export const PERSONA_END_GAME: Record<string, { win: readonly [string, string, s
 };
 
 export const PERSONA_THEORY_EXIT: Record<string, readonly [string, string, string]> = {
+  ada: ["Siamo fuori teoria: usiamo il piano della posizione.", "La linea preparata finisce qui. Valuta struttura e iniziativa.", "Nessuna preparazione seguente: cerca la continuazione più coerente."],
   gino: ["Sei fuori dalla teoria. Ora usa la testa.", "Abbiamo lasciato la linea preparata: ragiona con calma.", "Questa non è più la teoria. Ti faccio compagnia nella scelta."],
   marta: ["Sei fuori dalla teoria: ora cerchiamo il perché della posizione.", "La linea preparata finisce qui. Valuta piano e risposte.", "Nessuna preparazione seguente: prenditi tempo e spiega la tua scelta."],
   luca: ["Fuori teoria. Ora comanda il piano.", "La linea è finita. Calcola e reagisci.", "Esci dal repertorio: concentrazione."],

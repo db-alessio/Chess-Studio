@@ -46,7 +46,17 @@ export function InstructorAvatar({
       >
         <circle cx="24" cy="24" r="21" fill="currentColor" opacity="0.12" />
         <circle cx="24" cy="24" r="15" fill="oklch(0.93 0.055 85)" />
-        {persona.id === "gino" ? (
+        {persona.id === "ada" ? (
+          <>
+            <path d="M12 22c0-10 5-14 12-14 8 0 12 6 12 15v12H12Z" fill="oklch(0.58 0.08 var(--avatar-hue))" />
+            <path d="M15 17c3-6 7-8 11-8 5 0 8 3 9 8-7-3-14-3-20 0Z" fill="oklch(0.38 0.08 var(--avatar-hue))" />
+            <g fill="none" stroke="oklch(0.25 0.02 90)" strokeWidth="1">
+              <rect x="13.5" y="21" width="8" height="6" rx="2" />
+              <rect x="26.5" y="21" width="8" height="6" rx="2" />
+              <path d="M21.5 24h5" />
+            </g>
+          </>
+        ) : persona.id === "gino" ? (
           <>
             <path d="M10 16c4-8 24-8 28 0l-3 4H13Z" fill="oklch(0.52 0.09 70)" />
             <path d="M13 20c1-8 7-12 11-12 6 0 11 4 12 12-7-4-16-4-23 0Z" fill="oklch(0.88 0.018 90)" />

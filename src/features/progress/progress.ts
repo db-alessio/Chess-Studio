@@ -25,7 +25,7 @@ export function filterByDays<T extends { playedAt: string }>(
 export function calculateEloTimeline(games: readonly EloGame[]): EloPoint[] {
   const valid = [...games]
     .filter((game) =>
-      game.opponentElo >= 600
+      game.opponentElo >= 100
       && game.opponentElo <= 3150
       && Number.isFinite(game.opponentElo),
     )
