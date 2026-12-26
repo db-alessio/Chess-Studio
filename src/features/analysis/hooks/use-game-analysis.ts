@@ -98,7 +98,6 @@ export function useGameAnalysis(
       controller.abort();
       engine.dispose();
       engineRef.current = null;
-      setStatus("idle");
     };
   }, [attempt, initialAnalyses, initialReady, key, moves]);
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { configureAndStartGame } from "./game-setup";
 
 async function squareCenter(page: Page, square: string) {
   const box = await page.locator(`[data-square="${square}"]`).boundingBox();
@@ -90,8 +91,7 @@ test("bot thinking keeps annotations and does not change moves", async ({ page }
     if (message.type() === "error") errors.push(message.text());
   });
   await page.goto("/gioca/bot");
-  await page.getByRole("button", { name: "Bianco" }).click();
-  await page.getByRole("button", { name: /Gioca contro/i }).click();
+  await configureAndStartGame(page, "bot", "Bianco", false);
   await page.locator('[data-square="e2"]').click();
   await page.locator('[data-square="e4"]').click();
 

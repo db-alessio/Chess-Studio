@@ -416,8 +416,12 @@ export function AnalysisScreen() {
     );
   }
 
-  const whiteName = loaded.headers.White ?? "Bianco";
-  const blackName = loaded.headers.Black ?? "Nero";
+  const whiteName = loaded.headers.White && loaded.headers.White !== "?"
+    ? loaded.headers.White
+    : "Bianco";
+  const blackName = loaded.headers.Black && loaded.headers.Black !== "?"
+    ? loaded.headers.Black
+    : "Nero";
   const userColor: "w" | "b" | null =
     whiteName === "Tu" ? "w" : blackName === "Tu" ? "b" : null;
   const isFinished = loaded.result !== "*";
@@ -521,9 +525,7 @@ export function AnalysisScreen() {
             <div className="analysis-panel-title">
               <h1>{whiteName} — {blackName}</h1>
               <p>Risultato: {loaded.result === "*" ? "Non indicato" : loaded.result}</p>
-              {analysis.status !== "done" && (
-                <p className="analysis-status" aria-live="polite">{statusLabel}</p>
-              )}
+              <p className="analysis-status" aria-live="polite">{statusLabel}</p>
             </div>
             <div className="analysis-panel-tools">
               <Button

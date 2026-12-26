@@ -57,8 +57,8 @@ export function SummaryPanel({
           {[
             { name: whiteName, avatar: whiteAvatar, data: summary.w, knownElo: whiteKnownElo },
             { name: blackName, avatar: blackAvatar, data: summary.b, knownElo: blackKnownElo },
-          ].map((player) => (
-            <section className="analysis-summary-player-card" key={player.name} aria-label={player.name}>
+          ].map((player, index) => (
+            <section className="analysis-summary-player-card" key={`${player.name}-${index}`} aria-label={player.name}>
               <div className="analysis-summary-avatar">{player.avatar}</div>
               <div className="analysis-summary-player-main">
                 <h2>{player.name}</h2>

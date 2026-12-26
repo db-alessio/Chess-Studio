@@ -1,5 +1,6 @@
 import { Chess, type Move } from "chess.js";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { configureAndStartGame } from "./game-setup";
 
 async function activate(page: Page, locator: Locator, isMobile: boolean) {
   if (isMobile) {
@@ -41,8 +42,7 @@ test.describe("instructor mode", () => {
     });
 
     await page.goto("/gioca/istruttore");
-    await activate(page, page.getByRole("button", { name: "Bianco" }), false);
-    await activate(page, page.getByRole("button", { name: /Gioca con/i }), false);
+    await configureAndStartGame(page, "instructor", "Bianco", false);
 
     await activate(page, page.locator('[data-square="e2"]'), false);
     await activate(page, page.locator('[data-square="e4"]'), false);
@@ -79,8 +79,7 @@ test.describe("instructor mode", () => {
     expect(consoleErrors.join("\n")).not.toContain("EngineCancelledError");
 
     await activate(page, page.getByRole("button", { name: "Nuova", exact: true }), false);
-    await activate(page, page.getByRole("button", { name: "Bianco" }), false);
-    await activate(page, page.getByRole("button", { name: /Gioca con/i }), false);
+    await configureAndStartGame(page, "instructor", "Bianco", false);
     await activate(page, page.locator('[data-square="d2"]'), false);
     await activate(page, page.locator('[data-square="d4"]'), false);
   });
@@ -89,8 +88,7 @@ test.describe("instructor mode", () => {
     test.skip(testInfo.project.name !== "Mobile Chrome", "Mobile-only smoke");
     await page.goto("/gioca/istruttore");
     await expect(page.locator("#instructor-elo")).toBeVisible();
-    await activate(page, page.getByRole("button", { name: "Bianco" }), true);
-    await activate(page, page.getByRole("button", { name: /Gioca con/i }), true);
+    await configureAndStartGame(page, "instructor", "Bianco", true);
     await expect(page.locator(".game-comment-card")).toBeVisible();
   });
 });
@@ -109,8 +107,7 @@ test("simple bot has no instructor and uses the canonical Stockfish files", asyn
 
   await page.goto("/gioca/bot");
   await expect(page.locator(".instructor-card")).toHaveCount(0);
-  await page.getByRole("button", { name: "Bianco" }).click();
-  await page.getByRole("button", { name: /Gioca contro/i }).click();
+  await configureAndStartGame(page, "bot", "Bianco", false);
   await page.locator('[data-square="e2"]').click();
   await page.locator('[data-square="e4"]').click();
 

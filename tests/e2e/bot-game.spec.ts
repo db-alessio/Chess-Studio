@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { activate, configureAndStartGame } from "./game-setup";
 
 async function activate(page: Page, locator: Locator, isMobile: boolean) {
   if (isMobile) {
@@ -9,14 +10,7 @@ async function activate(page: Page, locator: Locator, isMobile: boolean) {
 }
 
 async function configureBotGame(page: Page, color: "Bianco" | "Nero", isMobile: boolean) {
-  await activate(page, page.getByRole("button", { name: color }), isMobile);
-  await activate(
-    page,
-    page
-      .getByRole("tabpanel", { name: "Scegli l'avversario" })
-      .getByRole("button", { name: /Gioca contro/i }),
-    isMobile,
-  );
+  await configureAndStartGame(page, "bot", color, isMobile);
 }
 
 test("the bot responds when the player is white", async ({ page }, testInfo) => {
